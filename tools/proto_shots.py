@@ -69,6 +69,17 @@ SET = """(name) => {
     if (name === 'songl-done' || name === 'lessons-songl') song.learnt = 4; else les(2, n - 1);
     if (name === 'lessons-songl') ui.view = 'lessons';
   }
+  // a sound's screen: LEAD's, as it comes
+  if (name === 'sound') ui.view = 'sound';
+  // MAKE A SOUND (tests/scripts/soundl.txt): LEAD's sound open; the flute picked; its four knobs turned
+  if (name.indexOf('soundl-') === 0 || name === 'lessons-soundl') {
+    const n = name === 'soundl-1' ? 1 : name === 'soundl-2' ? 2 : name === 'soundl-4' ? 4 : 11;
+    if (n >= 2) ui.view = 'sound';
+    if (n >= 4) { song.snd[2] = 1; song.shp[2] = [4, 3, 4, 4]; }
+    if (n >= 11) song.shp[2] = [6, 2, 6, 7];
+    if (name === 'soundl-done' || name === 'lessons-soundl') song.learnt = 8; else les(3, n - 1);
+    if (name === 'lessons-soundl') ui.view = 'lessons';
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -76,7 +87,8 @@ SET = """(name) => {
 NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toast", "playing", "recording", "song-playing",
          "lessons", "lessons-2", "lesson-1", "lesson-4", "lesson-5", "lesson-8", "lesson-10",
          "beat-1", "beat-2", "beat-3", "beat-4", "beat-5", "beat-done", "lessons-beat",
-         "songl-1", "songl-5", "songl-7", "songl-9", "songl-10", "songl-11", "songl-done", "lessons-songl", "like-new"]
+         "songl-1", "songl-5", "songl-7", "songl-9", "songl-10", "songl-11", "songl-done", "lessons-songl",
+         "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl", "like-new"]
 
 
 def main():

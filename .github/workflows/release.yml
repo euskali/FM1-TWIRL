@@ -52,9 +52,20 @@ jobs:
       - name: Host tests
         run: sh tests/run_tests.sh
 
-      - name: Twirl's screens and sound, from the host (tests/scripts/twirl.txt)
+      - name: What ten voices cost, in instructions a sample (the runner's own counter, else valgrind's)
+        run: |
+          if DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-pipes.txt | grep '^perf'; then
+            DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-bees.txt | grep '^perf'
+          else
+            sudo apt-get install -y -q valgrind >/dev/null
+            python3 tests/perf_count.py tests/scripts/perf-pipes.txt tests/scripts/perf-bees.txt
+          fi
+
+      - name: Twirl's screens and sound, from the host (tests/scripts/twirl.txt), and every sound to listen to (sounds.txt)
         run: |
           rm -f build/host/*.png build/host/*.ppm build/host/*.wav
+          sh tests/run_host.sh tests/scripts/sounds.txt
+          mv build/host/twirl.wav build/host/sounds.wav
           sh tests/run_host.sh tests/scripts/twirl.txt
 
       - uses: actions/upload-artifact@v4
@@ -64,6 +75,7 @@ jobs:
           path: |
             build/host/twirl-*.png
             build/host/twirl.wav
+            build/host/sounds.wav
             build/host/look/*.png
           if-no-files-found: error
 

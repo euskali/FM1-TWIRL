@@ -17,6 +17,8 @@
  *   FX         undo                                                       SAVE  saves (and by itself, when it is quiet)
  *   SELECT     moves (lane, step, slot)   ALGORITHM  the track   PRESETS  the pattern   OCT- OCT+  the track's octave
  *   KNOB 1-4   note length, tempo, sound, track level
+ *   ENV        the selected track's sound, to shape: KNOB 1-4 are how it starts, how long it rings, how bright it
+ *              is and how much it wobbles; PRESETS picks another sound
  *   GLO        the lessons: things to try one after the other, the hint line says each and its button blinks (the
  *              first one by itself until it has been finished once)
  *   ARP held while switching on, through the opening screen: back to new (the demo song, the first lesson)
@@ -47,9 +49,9 @@ static void clock_rt(uint32_t st);
 #define MAXN 64u                                /* notes a track in a pattern */
 #define CHAIN_MAX 16u
 #define NDRUM 6u
-#define NSND 5u
+#define NSND 16u
 #define KEY0 53u                                /* key 0 = F3 */
-#define SONG_VER 0x54570001u
+#define SONG_VER 0x54570002u                    /* (2: a shape a track) */
 
 typedef struct { uint8_t s, l, n, x; } note_t;  /* step, length in steps, pitch (MIDI) or drum; x: just recorded, the
                                                  * sequencer leaves it out once (it sounded under the finger) */
@@ -59,6 +61,8 @@ typedef struct {
     uint8_t tempo, chain_len, snd[NTRK], lvl[NTRK];
     int8_t oct[NTRK];
     uint8_t learnt, rsv;                        /* learnt: bit i, lesson i has been gone through to its end once */
+    uint8_t shp[NTRK][4];                       /* a pitched track's sound, shaped: how fast a note starts, how long it
+                                                 * rings, how bright it is, how much it wobbles; each 0..8 */
     uint8_t chain[CHAIN_MAX];
     pat_t p[NPAT];
 } song_t;
@@ -66,7 +70,42 @@ static song_t song;
 _Static_assert(sizeof(song_t) <= SLOT_MAX, "the song fits a slot");
 
 static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS"};
-static const char *const SNAME[NSND] = {"BEEP", "FLUTE", "BUZZ", "BELL", "BASS"};
+/* The sounds. There are five ways of making one (the engines, further down), and a sound is one of them with a turn
+ * to it (var), a level, and the place its four shapes start from: so a new sound is a line here, and costs no time.
+ *   var, by engine:  BEEP  the part of the cycle the pulse is up, in 1/256 (0: half, a square)
+ *                    BUZZ  not 0: a second saw beside the first, a little sharp
+ *                    BELL  the second sine's pitch, in halves of the first's (7: 3.5 times); + FM_HELD: it does not
+ *                          die away by itself, it is held as the others are
+ * The first five are the engines as they come (and what a song saved before there were more means by 0..4) */
+enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS };
+enum { SH_START, SH_RING, SH_BRIGHT, SH_WOBBLE };
+#define FM_HELD 128u
+typedef struct { const char *name; uint8_t eng, var, shp[4]; int16_t peak; } sound_t;
+static const sound_t SOUND[] = {
+    /*                             start ring bright wobble */
+    {"BEEP",  S_BEEP,  0,            {2, 2, 4, 0}, 3200},   /* a square, its edge rounded */
+    {"FLUTE", S_FLUTE, 0,            {4, 3, 4, 4}, 8000},   /* a triangle that starts softly and wobbles a little */
+    {"BUZZ",  S_BUZZ,  0,            {2, 2, 4, 0}, 3600},   /* a saw through a filter that closes */
+    {"BELL",  S_BELL,  7,            {2, 4, 4, 0}, 6000},   /* two sines out of tune with each other, ringing on */
+    {"BASS",  S_BASS,  0,            {2, 2, 4, 0}, 9000},   /* a dull triangle with a little square */
+    {"GAME",  S_BEEP,  64,           {0, 1, 7, 0}, 3000},   /* a quarter pulse, sharp and bright: an old game console */
+    {"HONK",  S_BEEP,  32,           {2, 2, 6, 0}, 3600},   /* an eighth pulse: thin, through the nose */
+    {"MOON",  S_FLUTE, 0,            {6, 6, 2, 4}, 9000},   /* the flute slow, dull and long: for chords held under a tune */
+    {"UFO",   S_FLUTE, 0,            {5, 5, 4, 7}, 8000},   /* the flute with a wobble half a note wide */
+    {"HORN",  S_BUZZ,  0,            {4, 3, 6, 3}, 3600},   /* the buzz blown: a slower start, the filter left more open */
+    {"BEES",  S_BUZZ,  1,            {3, 4, 5, 0}, 5000},   /* two saws a little apart: they beat against each other */
+    {"STAR",  S_BELL,  14,           {0, 6, 3, 0}, 5000},   /* the second sine 7 times up: glassy, high */
+    {"XYLO",  S_BELL,  8,            {0, 2, 5, 0}, 7000},   /* 4 times up and gone at once: a bar of wood struck */
+    {"HARP",  S_BELL,  2,            {0, 6, 6, 0}, 6000},   /* the same pitch twice: bright as it is plucked, then plain */
+    {"PIPES", S_BELL,  2 | FM_HELD,  {2, 3, 5, 0}, 5000},   /* the same pitch twice, and held: an organ's pipes */
+    {"TUBA",  S_BASS,  0,            {4, 3, 6, 0}, 9000},   /* the bass blown: a slower start, brighter */
+};
+typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
+static void shape_reset(uint32_t t)             /* a sound chosen: its own shape */
+{
+    uint32_t i;
+    for (i = 0; i < 4u; i++) song.shp[t][i] = SOUND[song.snd[t] % NSND].shp[i];
+}
 
 static int note_find(const pat_t *p, uint32_t t, uint32_t s, uint32_t n)
 {
@@ -119,7 +158,7 @@ static void song_demo(void)
     song.ver = SONG_VER;
     song.tempo = 100;
     song.chain_len = 4;
-    for (i = 0; i < NTRK; i++) { song.snd[i] = SND[i]; song.lvl[i] = LVL[i]; song.oct[i] = OCT[i]; }
+    for (i = 0; i < NTRK; i++) { song.snd[i] = SND[i]; song.lvl[i] = LVL[i]; song.oct[i] = OCT[i]; shape_reset(i); }
     for (i = 0; i < 4u; i++) song.chain[i] = CHAIN[i];
     for (i = 0; i < sizeof DEMO / sizeof DEMO[0]; i++)
         note_add(&song.p[DEMO[i][0]], DEMO[i][1], DEMO[i][2], DEMO[i][3], DEMO[i][4], 0);
@@ -133,6 +172,9 @@ static int song_ok(void)                        /* what was loaded is a song of 
         if (song.chain[i] >= NPAT) return 0;
     for (t = 0; t < NTRK; t++)
         if (song.snd[t] >= NSND || song.lvl[t] > 8u || song.oct[t] < -3 || song.oct[t] > 2) return 0;
+    for (t = 0; t < NTRK; t++)
+        for (i = 0; i < 4u; i++)
+            if (song.shp[t][i] > 8u) return 0;
     for (i = 0; i < NPAT; i++)
         for (t = 0; t < NTRK; t++) {
             if (song.p[i].cnt[t] > MAXN) return 0;
@@ -160,18 +202,30 @@ static const uint32_t INC_C9[12] = {            /* MIDI 120..131 (C9..B9); lower
     1153098554u, 1221665363u, 1294309365u, 1371273005u, 1452813141u, 1539201906u};
 #define HZ(f) ((uint32_t)(f) * 97392u)          /* a phase step: f * 2^32 / 44100 */
 
-enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS };
 #define NV 10u                                  /* pitched voices, shared by the tracks */
 typedef struct {
-    uint32_t ph, ph2, inc, inc2, wait, age;
-    int32_t amp, gate, lp, lp2, env, atk, rel;  /* amp glides to gate; env: the bell's FM depth, the buzz's filter */
+    uint32_t ph, ph2, inc, inc2, wait, age, ea; /* ea: the part of a step of the level not yet taken (Q16) */
+    int32_t amp, gate, lp, lp2, env, atk, rel;  /* amp glides to gate by atk, rel (Q16 a frame); env: the bell's FM
+                                                 * depth, the buzz's filter */
+    int32_t tone, tone2;                        /* how bright, as each sound takes it (voice_start) */
     uint16_t ticks;                             /* 1/24 quarters until it is let go (0: a key holds it) */
-    uint8_t on, snd, note, trk, live, rls;
+    uint8_t on, snd, var, note, trk, live, rls, wob, ring;      /* snd: the engine; var: the sound's turn of it */
 } voice_t;
 static voice_t voice[NV];
 static uint32_t v_ages, lfo_ph;
-static const int16_t PEAK[NSND] = {3200, 8000, 3600, 6000, 9000};      /* a voice's level: several stay under full scale */
 static const uint16_t LVL_Q15[9] = {0, 1783, 4705, 8300, 12416, 16970, 21904, 27181, 32767};   /* (level / 8) ^ 1.4 */
+/* the shape, 0..8, as numbers. START and RING: the frames the level takes to rise and to fall (1 ms .. 0.6 s, 10 ms ..
+ * 4 s). BRIGHT, as each sound takes it: the beep's and the bass's filter; the flute's filter below the middle and a
+ * little square above it; where the buzz's filter starts and ends; how far the bell's second sine bends the first.
+ * In the middle (4) every sound is as it always was */
+static const uint16_t ATK_N[9] = {44, 88, 220, 530, 1500, 3500, 7000, 14000, 28000};
+static const uint32_t REL_N[9] = {440, 1100, 2600, 5000, 11000, 22000, 44100, 88200, 176400};
+static const uint16_t BR_BEEP[9] = {1200, 2200, 3800, 6000, 9500, 14000, 20000, 26000, 32767};
+static const uint16_t BR_BASS[9] = {700, 1100, 1600, 2200, 2900, 4200, 6500, 10000, 16000};
+static const uint16_t BR_FLUTE[9] = {2500, 4500, 8000, 14000, 32767, 32767, 32767, 32767, 32767};
+static const uint16_t BR_BUZZ_HI[9] = {3000, 4500, 6500, 9000, 12000, 16000, 21000, 27000, 32767};
+static const uint16_t BR_BUZZ_LO[9] = {700, 1000, 1500, 2200, 3110, 4500, 6500, 9500, 14000};
+static const uint16_t BR_BELL[9] = {1500, 3500, 6000, 9500, 13107, 18000, 24000, 30000, 36000};
 
 static int32_t trk_gain(uint32_t trk, int32_t peak, uint32_t live)
 {
@@ -179,18 +233,30 @@ static int32_t trk_gain(uint32_t trk, int32_t peak, uint32_t live)
     if (!l && live) l = 3;                      /* (a muted track is still heard under the fingers) */
     return (peak * (int32_t)LVL_Q15[l]) >> 15;
 }
+static int fm_rings(const voice_t *v) { return v->snd == S_BELL && !(v->var & FM_HELD); }   /* it dies away by itself */
+static uint32_t voice_inc2(const voice_t *v, uint32_t inc)      /* the second wave's step, from the first's */
+{
+    if (v->snd == S_BELL) return (inc >> 1) * (v->var & 127u);  /* the bell's second sine */
+    return inc + (inc >> 7);                    /* the buzz's second saw: 13 cents sharp */
+}
 static void voice_release(voice_t *v)
 {
     v->rls = 1; v->live = 0; v->ticks = 0;
-    if (v->snd != S_BELL) v->gate = 0;          /* (the bell rings out, faster once let go) */
+    if (!fm_rings(v)) v->gate = 0;              /* (a bell rings out, faster once let go) */
 }
 static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t ticks, uint32_t live)
 {
-    uint32_t v, pick = 0, best = 0xFFFFFFFFu, snd = song.snd[trk] % NSND;
-    int32_t peak = trk_gain(trk, PEAK[snd], live);
+    const sound_t *sd = &SOUND[song.snd[trk] % NSND];
+    uint32_t v, pick = 0, best = 0xFFFFFFFFu, snd = sd->eng;
+    uint32_t st = song.shp[trk][SH_START], rg = song.shp[trk][SH_RING], br = song.shp[trk][SH_BRIGHT], wb = song.shp[trk][SH_WOBBLE];
+    int32_t peak = trk_gain(trk, sd->peak, live);   /* (a voice's level: several stay under full scale) */
     voice_t *p;
     if (peak <= 0) return;
     if (note > 131u) note = 131;
+    if (st > 8u) st = 8;
+    if (rg > 8u) rg = 8;
+    if (br > 8u) br = 8;
+    if (wb > 8u) wb = 8;
     for (v = 0; v < NV; v++) {                  /* the same note again, else a free voice, else a released one, else the oldest */
         const voice_t *q = &voice[v];
         uint32_t score = !q->on ? 1u : (q->trk == trk && q->note == note) ? 0u
@@ -199,66 +265,114 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     }
     p = &voice[pick];
     if (!p->on) { p->ph = p->ph2 = 0; p->amp = 0; p->lp = p->lp2 = 0; }
-    p->snd = (uint8_t)snd; p->note = (uint8_t)note; p->trk = (uint8_t)trk; p->live = (uint8_t)live; p->rls = 0;
-    p->ticks = (uint16_t)ticks; p->wait = wait; p->age = ++v_ages;
+    p->snd = (uint8_t)snd; p->var = sd->var; p->note = (uint8_t)note; p->trk = (uint8_t)trk; p->live = (uint8_t)live; p->rls = 0;
+    p->ticks = (uint16_t)ticks; p->wait = wait; p->age = ++v_ages; p->ea = 0;
     p->inc = INC_C9[note % 12u] >> (10u - note / 12u);
-    p->inc2 = p->inc * 3u + (p->inc >> 1);      /* the bell's modulator: 3.5 times the pitch */
+    p->inc2 = voice_inc2(p, p->inc);
     p->gate = peak;
-    p->atk = snd == S_FLUTE ? peak / 1500 + 1 : peak / 220 + 1;        /* 35 ms, 5 ms */
-    p->rel = snd == S_FLUTE ? peak / 5000 + 1 : snd == S_BELL ? peak / 200 + 1 : peak / 2600 + 1;
-    p->env = snd == S_BUZZ ? 12000 : 32767;
+    p->atk = (int32_t)(((uint32_t)peak << 16) / ATK_N[st]) + 1;         /* (peak is under 15 bits: it fits) */
+    p->rel = (int32_t)(((uint32_t)peak << 16) / (fm_rings(p) ? 200u : REL_N[rg])) + 1;     /* (a bell's level follows its gate) */
+    p->ring = (uint8_t)rg;
+    p->wob = (uint8_t)wb;
+    p->tone2 = 0;
+    switch (snd) {
+    case S_BEEP: p->tone = BR_BEEP[br]; break;
+    case S_FLUTE: p->tone = BR_FLUTE[br]; p->tone2 = br > 4u ? (int32_t)(br - 4u) * 20 : 0; break;   /* (the square in it, of 256) */
+    case S_BUZZ: p->tone = BR_BUZZ_LO[br]; p->env = BR_BUZZ_HI[br]; break;
+    case S_BELL:                                /* (the second sine starts in step with the first: a sound whose
+                                                 * second is a whole number of times the first is the same every time) */
+        p->tone = BR_BELL[br]; p->env = 32767; p->ph2 = (p->ph >> 1) * (sd->var & 127u); break;
+    default: p->tone = BR_BASS[br]; break;
+    }
     p->on = 1;
 }
 static void voice_block(voice_t *v)             /* once a block: what moves slowly */
 {
+    static const uint8_t BELL_SH[9] = {2, 3, 3, 4, 5, 5, 6, 6, 7};      /* the bell's ring: its level falls by 1/2^n a block */
     if (v->wait) return;
     if (v->snd == S_BELL) {
+        uint32_t sh = BELL_SH[v->ring];
+        if (v->var & FM_HELD) return;           /* (held: nothing falls by itself) */
         v->env -= (v->env * 11) >> 8;
-        if (v->gate) { v->gate -= (v->gate >> (v->rls ? 2 : 5)) + 1; if (v->gate < 0) v->gate = 0; }
+        if (v->gate) { v->gate -= (v->gate >> (v->rls ? (sh > 4u ? sh - 3u : 1u) : sh)) + 1; if (v->gate < 0) v->gate = 0; }
     } else if (v->snd == S_BUZZ)
-        v->env -= (v->env - 3110) >> 3;         /* the filter closes: 3.2 kHz to 700 Hz */
+        v->env -= (v->env - v->tone) >> 3;      /* the filter closes (as it comes: 3.2 kHz to 700 Hz) */
 }
-#define ENV() do { if (amp < g) { amp += atk; if (amp > g) amp = g; } \
-                   else if (amp > g) { amp -= rel; if (amp < g) amp = g; } } while (0)
+#define ENV() do { if (amp < g) { ea += (uint32_t)atk; amp += (int32_t)(ea >> 16); ea &= 0xFFFFu; if (amp > g) amp = g; } \
+                   else if (amp > g) { ea += (uint32_t)rel; amp -= (int32_t)(ea >> 16); ea &= 0xFFFFu; if (amp < g) amp = g; } } while (0)
 #define MIX(s) do { out[2u * i] += (s); out[2u * i + 1u] += (s); } while (0)
 static void voice_render(voice_t *v, int32_t *out, uint32_t n)
 {
-    uint32_t i = 0, ph = v->ph, ph2 = v->ph2, inc = v->inc, inc2 = v->inc2;
-    int32_t amp = v->amp, g = v->gate, lp = v->lp, lp2 = v->lp2, atk = v->atk, rel = v->rel, k = v->env, s, x;
+    uint32_t i = 0, ph = v->ph, ph2 = v->ph2, inc = v->inc, inc2 = v->inc2, ea = v->ea;
+    int32_t amp = v->amp, g = v->gate, lp = v->lp, lp2 = v->lp2, atk = v->atk, rel = v->rel, k = v->env, tone = v->tone, s, x;
     if (v->wait) {                              /* it starts inside this block, or a later one */
         if (v->wait >= n) { v->wait -= n; return; }
         i = v->wait; v->wait = 0;
     }
+    if (v->wob) {                               /* the wobble: the pitch up and down, 5.2 times a second, for this block */
+        inc += (uint32_t)(((int32_t)(inc >> 15) * sine(lfo_ph)) >> (12u - v->wob));   /* (4, the flute's own: 7 cents) */
+        inc2 = voice_inc2(v, inc);
+    }
     switch (v->snd) {
-    case S_BEEP:                                /* a square, its edge rounded */
-        for (; i < n; i++) {
-            ENV(); ph += inc;
-            s = ph & 0x80000000u ? -amp : amp;
-            lp += ((s - lp) * 9500) >> 15;
-            MIX(lp);
+    case S_BEEP:                                /* a square, its edge rounded; or a narrower pulse */
+        if (!v->var) {
+            for (; i < n; i++) {
+                ENV(); ph += inc;
+                s = ph & 0x80000000u ? -amp : amp;
+                lp += ((s - lp) * tone) >> 15;
+                MIX(lp);
+            }
+        } else {
+            uint32_t pw = (uint32_t)v->var << 24;
+            x = 256 - 2 * (int32_t)v->var;      /* (what a narrow pulse is off its middle by, taken out: no thump) */
+            for (; i < n; i++) {
+                ENV(); ph += inc;
+                s = (ph < pw ? amp : -amp) + ((amp * x) >> 8);
+                lp += ((s - lp) * tone) >> 15;
+                MIX(lp);
+            }
         }
         break;
-    case S_FLUTE:                               /* a triangle with a slow vibrato */
-        inc += (uint32_t)(((int32_t)(inc >> 15) * sine(lfo_ph)) >> 8);
-        for (; i < n; i++) {
-            ENV(); ph += inc;
-            x = (int32_t)ph >> 16; x = (x < 0 ? -x : x) - 16384;
-            s = (x * amp) >> 14;
-            MIX(s);
+    case S_FLUTE:                               /* a triangle; duller through a filter, brighter with some square in it */
+        x = v->tone2;
+        if (tone >= 32767 && !x) {              /* as it comes: the triangle alone */
+            for (; i < n; i++) {
+                ENV(); ph += inc;
+                s = (int32_t)ph >> 16; s = (s < 0 ? -s : s) - 16384;
+                s = (s * amp) >> 14;
+                MIX(s);
+            }
+        } else {
+            for (; i < n; i++) {
+                ENV(); ph += inc;
+                s = (int32_t)ph >> 16; s = (s < 0 ? -s : s) - 16384;
+                s = ((s * amp) >> 14) + (ph & 0x80000000u ? -((amp * x) >> 8) : (amp * x) >> 8);
+                lp += ((s - lp) * tone) >> 15;
+                MIX(lp);
+            }
         }
         break;
-    case S_BUZZ:                                /* a saw through a filter that closes */
-        for (; i < n; i++) {
-            ENV(); ph += inc;
-            s = (((int32_t)ph >> 16) * amp) >> 15;
-            lp += ((s - lp) * k) >> 15; lp2 += ((lp - lp2) * k) >> 15;
-            MIX(lp2);
+    case S_BUZZ:                                /* a saw through a filter that closes; or two saws a little apart */
+        if (!v->var) {
+            for (; i < n; i++) {
+                ENV(); ph += inc;
+                s = (((int32_t)ph >> 16) * amp) >> 15;
+                lp += ((s - lp) * k) >> 15; lp2 += ((lp - lp2) * k) >> 15;
+                MIX(lp2);
+            }
+        } else {
+            for (; i < n; i++) {
+                ENV(); ph += inc; ph2 += inc2;
+                s = ((((int32_t)ph >> 16) + ((int32_t)ph2 >> 16)) * amp) >> 16;
+                lp += ((s - lp) * k) >> 15; lp2 += ((lp - lp2) * k) >> 15;
+                MIX(lp2);
+            }
         }
         break;
     case S_BELL:                                /* two sines, one bending the other: the first taste of FM */
         for (; i < n; i++) {
             ENV(); ph += inc; ph2 += inc2;
-            x = ((sine(ph2) * k) >> 15) * 13107;
+            x = ((sine(ph2) * k) >> 15) * tone;
             s = (sine(ph + (uint32_t)x) * amp) >> 15;
             MIX(s);
         }
@@ -268,11 +382,11 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
             ENV(); ph += inc;
             x = (int32_t)ph >> 16; x = (x < 0 ? -x : x) - 16384;
             s = ((x * amp) >> 14) + (ph & 0x80000000u ? -((amp * 56) >> 8) : (amp * 56) >> 8);
-            lp += ((s - lp) * 2900) >> 15;
+            lp += ((s - lp) * tone) >> 15;
             MIX(lp);
         }
     }
-    v->ph = ph; v->ph2 = ph2; v->amp = amp; v->lp = lp; v->lp2 = lp2;
+    v->ph = ph; v->ph2 = ph2; v->amp = amp; v->lp = lp; v->lp2 = lp2; v->ea = ea;
     if (!amp && !g) v->on = 0;
 }
 
@@ -424,7 +538,7 @@ static void app_audio(int32_t *out, uint32_t n)
         sq_step = 0xFF;
     }
     was_run = clk_run;
-    lfo_ph += 129646000u;                       /* the flute's vibrato: 5.2 Hz (a block is 256 frames) */
+    lfo_ph += 129646000u;                       /* the wobble: 5.2 Hz (a block is 256 frames) */
     for (v = 0; v < NV; v++)
         if (voice[v].on) { voice_block(&voice[v]); voice_render(&voice[v], out, n); }
     for (v = 0; v < NDRUM; v++)
@@ -439,7 +553,7 @@ static int quiet(void)                          /* nothing sounds, not even a re
 }
 
 /* ---- what the player sees and does */
-enum { V_TRACKS, V_EDIT, V_SONG, V_LESSONS };
+enum { V_TRACKS, V_EDIT, V_SONG, V_LESSONS, V_SOUND };
 static struct {
     uint8_t view, trk, pat, cur, slot, len, rec;
     uint8_t top[NTRK], last[NTRK];              /* the editor: the top row's note, the last note played (255: none) */
@@ -506,9 +620,12 @@ static int32_t clampi(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : 
  * A step is done by something she does (lesson_did, from where it happens), or by how things then stand
  * (lesson_state, looked at on every pass) */
 enum { LE_PLAY, LE_STOP, LE_TRACK, LE_EDIT, LE_NOTE, LE_MOVE, LE_UNDO, LE_HOME, LE_SONG, LE_PLAYSONG, LE_COPY, LE_BAR,
+       LE_KEY, LE_SOUND, LE_SHAPE,              /* on the sound's screen: a key played, a sound picked, a knob turned */
+       LE_SHAPE_END = LE_SHAPE + 3,             /* (LE_SHAPE + which of the four) */
        LS_DRUMS,                                /* from here on: how things stand. The drums are open in the editor; */
        LS_KICKS, LS_SNARES, LS_HATS,            /* a kick on every beat; a snare on 2 and on 4; four hats; */
-       LS_EDITOPEN, LS_PLUS };                  /* the editor is open; the song's cursor is on the + */
+       LS_EDITOPEN, LS_PLUS,                    /* the editor is open; the song's cursor is on the +; */
+       LS_SOUNDOPEN };                          /* the sound's screen is open */
 #define L_NOBTN 255u                            /* a step done with a knob: nothing to light */
 #define L_KEYS 254u                             /* a step done on the keys: they all glow */
 #define L_DRUMKEYS 240u                         /* + a drum: the keys that play that drum glow */
@@ -547,11 +664,26 @@ static const lstep_t L_SONG[] = {               /* a song is parts in a row: hea
     {"PRESETS", " ADDS IT", L_NOBTN, V_SONG, LE_BAR},
     {"PLAY", " PLAYS THE SONG", BTN_PLAY, V_SONG, LE_PLAYSONG},
 };
-#define NLESSON 3u
+static const lstep_t L_SOUND[] = {              /* a sound, shaped: pick one, then the four knobs, one at a time, and
+                                                 * a key after each to hear what it did */
+    {"ENV", " OPENS THE SOUND", BTN_ENV, L_ANYVIEW, LS_SOUNDOPEN},
+    {"KEYS", " PLAY IT", L_KEYS, V_SOUND, LE_KEY},
+    {"PRESETS", " PICKS ONE", L_NOBTN, V_SOUND, LE_SOUND},
+    {"KNOB 1", " IS THE START", L_NOBTN, V_SOUND, LE_SHAPE + SH_START},
+    {"KEYS", " PLAY IT", L_KEYS, V_SOUND, LE_KEY},
+    {"KNOB 2", " IS THE RING", L_NOBTN, V_SOUND, LE_SHAPE + SH_RING},
+    {"KEYS", " PLAY IT", L_KEYS, V_SOUND, LE_KEY},
+    {"KNOB 3", " IS HOW BRIGHT", L_NOBTN, V_SOUND, LE_SHAPE + SH_BRIGHT},
+    {"KEYS", " PLAY IT", L_KEYS, V_SOUND, LE_KEY},
+    {"KNOB 4", " IS THE WOBBLE", L_NOBTN, V_SOUND, LE_SHAPE + SH_WOBBLE},
+    {"KEYS", " PLAY IT", L_KEYS, V_SOUND, LE_KEY},
+};
+#define NLESSON 4u
 static const struct { const char *name; const lstep_t *step; uint8_t n; } LESSONS[NLESSON] = {
     {"FIRST STEPS", L_FIRST, sizeof L_FIRST / sizeof L_FIRST[0]},
     {"MAKE A BEAT", L_BEAT, sizeof L_BEAT / sizeof L_BEAT[0]},
     {"MAKE A SONG", L_SONG, sizeof L_SONG / sizeof L_SONG[0]},
+    {"MAKE A SOUND", L_SOUND, sizeof L_SOUND / sizeof L_SOUND[0]},
 };
 static uint8_t lesson_on, lesson_which, lesson_step;
 static int pat_empty(uint32_t i) { return !(song.p[i].cnt[0] | song.p[i].cnt[1] | song.p[i].cnt[2] | song.p[i].cnt[3]); }
@@ -559,7 +691,7 @@ static void lesson_start(uint32_t which)
 {
     uint32_t i, j = NPAT;
     if (which >= NLESSON) return;
-    if (which) {                                /* a beat is made in an empty pattern, a part is copied into one */
+    if (which == 1u || which == 2u) {           /* a beat is made in an empty pattern, a part is copied into one */
         for (i = which == 2u; i < NPAT && j == NPAT; i++)
             if (pat_empty((ui.pat + i) % NPAT)) j = (ui.pat + i) % NPAT;
         if (j == NPAT) { say("NO EMPTY PATTERN", TK_WARN); return; }
@@ -567,6 +699,7 @@ static void lesson_start(uint32_t which)
     }
     if (clk_run) clock_stop();
     if (which == 1u) { ui.pat = (uint8_t)j; ui.trk = 0; ui.cur = 0; }   /* MAKE A BEAT: that pattern, the drums, step 1 */
+    if (which == 3u && !ui.trk) ui.trk = 2;     /* MAKE A SOUND: a track with a sound to shape */
     ui.view = V_TRACKS;
     lesson_which = (uint8_t)which;
     lesson_step = 0;
@@ -600,6 +733,7 @@ static int lesson_state(uint32_t ev)            /* how things stand, for the ste
     case LS_HATS: for (i = 0; i < p->cnt[0]; i++) n += p->n[0][i].n == 4u; return n >= 4u;
     case LS_EDITOPEN: return ui.view == V_EDIT;
     case LS_PLUS: return ui.view == V_SONG && ui.slot == song.chain_len;
+    case LS_SOUNDOPEN: return ui.view == V_SOUND;
     default: return 0;
     }
 }
@@ -618,6 +752,7 @@ static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it as
     if (q->view != L_ANYVIEW && q->view != ui.view) {       /* not on the screen where the step is done: first the way there */
         if (q->view == V_TRACKS) { *ctl = "HOME"; *words = " GOES BACK"; return BTN_HOME; }
         if (q->view == V_EDIT) { *ctl = "EDIT"; *words = " OPENS IT"; return BTN_EDIT; }
+        if (q->view == V_SOUND) { *ctl = "ENV"; *words = " OPENS THE SOUND"; return BTN_ENV; }
         *ctl = "SEQ"; *words = " SHOWS THE SONG"; return BTN_SEQ;
     }
     if (drums && ui.trk && ui.view == V_EDIT) { *ctl = "ALGORITHM"; *words = " TO DRUM"; return L_NOBTN; }   /* another track is open */
@@ -696,6 +831,7 @@ static void key_down(uint32_t k)
     ev_put(EV_ON, t, n);
     ui.last[t] = (uint8_t)n;
     ensure_visible(t, n);
+    if (ui.view == V_SOUND) lesson_did(LE_KEY);
     if (ui.rec && clk_run && sq_step < NSTEP) { /* recording: at the step that sounds now, or the next if it is nearer */
         uint32_t tick = sq_tick, tb = tick % 96u, st = (tb + 3u) / 6u % NSTEP, pat = sq_pat;
         pat_t *p = &song.p[pat];
@@ -741,7 +877,7 @@ static void key_up(uint32_t k)
 /* the buttons */
 static void erase_tap(void)
 {
-    if (ui.view == V_LESSONS) return;           /* (nothing to erase among the lessons) */
+    if (ui.view == V_LESSONS || ui.view == V_SOUND) return;   /* (nothing to erase among the lessons, or in a sound) */
     if (ui.view == V_EDIT) {
         pat_t *p = &song.p[ui.pat];
         uint32_t t = ui.trk, i, hit = 0;
@@ -765,7 +901,7 @@ static void erase_tap(void)
 }
 static void erase_hold(void)
 {
-    if (ui.view == V_SONG || ui.view == V_LESSONS) return;
+    if (ui.view == V_SONG || ui.view == V_LESSONS || ui.view == V_SOUND) return;
     if (!song.p[ui.pat].cnt[ui.trk]) { say("TRACK IS EMPTY", TK_WARN); return; }
     undo_push(ui.pat);
     song.p[ui.pat].cnt[ui.trk] = 0;
@@ -835,7 +971,12 @@ static void btn_press(uint32_t b)
     case BTN_FX: undo_pop(); break;
     case BTN_OCT_DOWN: octave(-1); break;
     case BTN_OCT_UP: octave(1); break;
-    default: say("NOT USED YET", TK_INFO); break;       /* ENV, LFO */
+    case BTN_ENV:                               /* the selected track's sound, to shape; again: back to the tracks */
+        if (ui.view == V_SOUND) ui.view = V_TRACKS;
+        else if (!ui.trk) say("NOT FOR THE DRUMS", TK_WARN);
+        else ui.view = V_SOUND;
+        break;
+    default: say("NOT USED YET", TK_INFO); break;       /* LFO */
     }
     redraw = 1;
 }
@@ -846,16 +987,33 @@ static void enc_turn(uint32_t enc, int32_t d)
 {
     uint32_t t = ui.trk, i;
     int32_t v;
+    if (ui.view == V_SOUND && t) {              /* the sound's screen: the four knobs shape it, PRESETS picks another */
+        int32_t k = enc == ENC_KNOB1 ? SH_START : enc == ENC_KNOB2 ? SH_RING : enc == ENC_KNOB3 ? SH_BRIGHT : enc == ENC_KNOB4 ? SH_WOBBLE : -1;
+        if (k >= 0) {
+            v = clampi((int32_t)song.shp[t][k] + d, 0, 8);
+            if (v != song.shp[t][k]) { song.shp[t][k] = (uint8_t)v; edited(); lesson_did(LE_SHAPE + (uint32_t)k); }
+            redraw = 1;
+            return;
+        }
+        if (enc == ENC_PRESETS) {
+            v = ((int32_t)song.snd[t] + d) % (int32_t)NSND;
+            song.snd[t] = (uint8_t)(v < 0 ? v + (int32_t)NSND : v);
+            shape_reset(t);
+            edited();
+            lesson_did(LE_SOUND);
+            return;
+        }
+    }
     switch (enc) {
     case ENC_SELECT:
         if (ui.view == V_TRACKS) { ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3); if (ui.trk != t) lesson_did(LE_TRACK); }
         else if (ui.view == V_EDIT) { ui.cur = (uint8_t)(((int32_t)ui.cur + d) & 15); lesson_did(LE_MOVE); }
         else if (ui.view == V_LESSONS) ui.lsn = (uint8_t)clampi((int32_t)ui.lsn + d, 0, (int32_t)NLESSON - 1);
-        else ui.slot = (uint8_t)clampi((int32_t)ui.slot + d, 0, song.chain_len < CHAIN_MAX ? song.chain_len : CHAIN_MAX - 1);
+        else if (ui.view == V_SONG) ui.slot = (uint8_t)clampi((int32_t)ui.slot + d, 0, song.chain_len < CHAIN_MAX ? song.chain_len : CHAIN_MAX - 1);
         break;
     case ENC_ALGORITHM:
         if (ui.view != V_SONG) {
-            ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3);
+            ui.trk = (uint8_t)clampi((int32_t)t + d, ui.view == V_SOUND, 3);   /* (the drums have no sound to shape) */
             if (ui.view == V_TRACKS && ui.trk != t) lesson_did(LE_TRACK);
             break;
         }
@@ -895,8 +1053,9 @@ static void enc_turn(uint32_t enc, int32_t d)
         if (!t) { say("ONE KIT FOR NOW", TK_WARN); break; }
         v = ((int32_t)song.snd[t] + d) % (int32_t)NSND;
         song.snd[t] = (uint8_t)(v < 0 ? v + (int32_t)NSND : v);
+        shape_reset(t);
         edited();
-        say_s("SOUND ", SNAME[song.snd[t]], TK_INFO);
+        say_s("SOUND ", SOUND[song.snd[t]].name, TK_INFO);
         break;
     case ENC_KNOB4: {
         char s[24];
@@ -1040,6 +1199,7 @@ static void draw_hint(void)
         return;
     }
     if (ui.view == V_LESSONS) { d_hint("GLO", K_TEXT, " STARTS IT"); return; }
+    if (ui.view == V_SOUND) { d_hint("KNOBS", K_TEXT, " SHAPE IT"); return; }
     if (ui.rec) d_hint("REC", K_RECORD, clk_run ? " PLAY THE KEYS" : " PRESS PLAY");
     else if (ui.view == V_EDIT) d_hint("KEYS", K_TEXT, ui.trk ? " ADD NOTES" : " ADD HITS");
     else if (ui.view == V_SONG) d_hint("PRESETS", K_TEXT, ui.slot >= song.chain_len ? " ADDS A BAR" : " CHANGES IT");
@@ -1120,7 +1280,7 @@ static void draw_edit(void)
     top = ui.top[t];
     g_rect(0, 0, 6, 32, col);
     g_text(&TW_SMALL, 10, 0, TNAME[t], K_TEXT);
-    g_text(&TW_SMALL, 10, 16, t ? SNAME[song.snd[t] % NSND] : "KIT", K_TEXT_2);
+    g_text(&TW_SMALL, 10, 16, t ? SOUND[song.snd[t] % NSND].name : "KIT", K_TEXT_2);
     pat_tile(67, 0, 40, 32, ui.pat, 0);
     if (ui.rec) d_rec(113, 8);
     for (i = 0; i < q->cnt[t]; i++)             /* the note at the cursor (the highest), else the last one played */
@@ -1218,6 +1378,29 @@ static void draw_lessons(void)                  /* the lessons, a row each as a 
     }
 }
 
+static void draw_sound(void)                    /* a track's sound: its name and picture, and its four shapes as four
+                                                 * columns of eight pieces, one a knob, filled from the bottom */
+{
+    static const uint8_t SICON[5] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS};     /* (a sound has its engine's picture) */
+    static const char *const SHNAME[4] = {"START", "RING", "BRIGHT", "WOBBLE"};
+    uint32_t t = ui.trk ? ui.trk : 1u, snd = song.snd[t] % NSND, c, i;
+    int32_t xr = 238 - g_text_w(&TW_DISPLAY, SOUND[snd].name);
+    char s[2] = {0, 0};
+    g_rect(0, 0, 6, 32, TCOL[t]);
+    g_text(&TW_SMALL, 10, 0, TNAME[t], K_TEXT);
+    g_text(&TW_SMALL, 10, 16, "SOUND", K_TEXT_2);
+    g_text(&TW_DISPLAY, xr, 0, SOUND[snd].name, K_TEXT);
+    g_bits(xr - 28, 4, TW_ICON[SICON[SOUND[snd].eng]], 24, 24, TCOL[t]);
+    for (c = 0; c < 4u; c++) {
+        int32_t xc = 30 + 60 * (int32_t)c;
+        for (i = 0; i < 8u; i++)
+            g_block(xc - 18, 40 + 16 * (7 - (int32_t)i), 36, 14, i < song.shp[t][c] ? TCOL[t] : K_OUTLINE, 1);
+        g_text_c(&TW_TINY, xc, 172, SHNAME[c], K_TEXT_2);
+        s[0] = (char)('1' + c);
+        g_text_c(&TW_SMALL, xc, 184, s, K_TEXT);
+    }
+}
+
 static void draw_boot(void)                     /* the mark, the name, the four tracks' pictures */
 {
     uint32_t i;
@@ -1242,7 +1425,8 @@ static void render(void)
         if (ui.view == V_TRACKS) draw_tracks();
         else if (ui.view == V_EDIT) draw_edit();
         else if (ui.view == V_SONG) draw_song();
-        else draw_lessons();
+        else if (ui.view == V_LESSONS) draw_lessons();
+        else draw_sound();
         draw_hint();
         if (ui.rec && clk_run) g_frame(0, 0, 240, 240, K_RECORD, 2, 0);   /* recording: a red border round it all */
         if ((int32_t)(toast_until - fm1_ms) > 0) d_toast();
@@ -1273,6 +1457,7 @@ static void leds(void)
     if (clk_ui_beat != beat_seen) { beat_seen = clk_ui_beat; beat_t = fm1_ms; }   /* PLAY: out for a moment on each beat */
     fm1_led_key(BTN_PLAY, clk_run && fm1_ms - beat_t > 90u);
     fm1_led_key(BTN_GLO, lesson_on || ui.view == V_LESSONS);
+    fm1_led_key(BTN_ENV, ui.view == V_SOUND);
     if (lesson_on) {                            /* a lesson: the button it asks for blinks; for the keys, they glow: all
                                                  * of them, or the white ones that play the drum it asks for */
         const char *a, *b;

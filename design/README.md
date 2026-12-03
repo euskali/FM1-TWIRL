@@ -58,7 +58,11 @@ and push: `tests/look_test.py` says whether the firmware followed.
   10 x 5 bar in one of six rows. Twirl draws the design's 11 x 11 picture of the drum instead, in three bands at y + 1, y + 13 and y + 25
   (kick and tom low, snare and clap, the hats high), so a child sees which drum it is without learning which row
   is which. A second drum of one band on a step takes the next free band; a fourth on one step is a dot.
-- The 22 x 22 drum pictures and the sound and extra kit icons are in `twirl-lcd.json` but not drawn yet.
+- The 22 x 22 drum pictures and the extra kit icons are in `twirl-lcd.json` but not drawn yet.
+- **The sound's screen is Twirl's own** and not in the hand-over (docs/TWIRL-DESIGN.md lays it out): the editor's
+  header with the sound's name in the display face, the design's four sound icons and the bass's (a sound shows the
+  picture of the engine it is made with, so eleven of the sixteen share a picture with another), and four columns
+  of eight stepped blocks for the four knobs. A picture for each sound would be the design system's to draw.
 - The words of most toasts, and of one hint (REC PRESS PLAY, when REC is on and nothing plays), are Twirl's, in
   the design's voice.
 - **The lessons are Twirl's own** and not in the hand-over: their hints, in the hint line's form; the bar at y 222

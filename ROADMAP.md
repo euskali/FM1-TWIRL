@@ -7,10 +7,10 @@ Last updated 2026-12-03.
 
 ## Where Twirl stands
 
-- The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, five
-  sounds and a drum kit.
-- Three lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT and MAKE A
-  SONG. GLO shows them.
+- The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, a drum
+  kit and sixteen sounds, each track's shaped with four knobs (ENV).
+- Four lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG
+  and MAKE A SOUND. GLO shows them.
 - Back to new: ARP held while switching on.
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
@@ -33,7 +33,9 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       the opening screen and colours right way up and the right colours; every key, button and knob doing what the
       screen says, the knobs turning the right way. (S)
 - [ ] **Sound:** ten voices and the drums at once without crackle or dropouts. If the audio interrupt runs out of
-      time, fewer voices or cheaper ones. (S to M)
+      time, fewer voices or cheaper ones. Try it with PIPES, the dearest sound: ten keys held, then PLAY. On a
+      computer that case counts 770 instructions a sample, where the base says about 1000 to 1500 fit (below), so
+      it should; the FM-1 has the last word. (S to M)
 - [ ] **Screen speed:** a view is drawn whole and sent on every step. At 200 BPM that is a full screen every 75 ms.
       If it lags or the keys feel slow, redraw only what moved: the playhead's column, the lane that changed. (M)
 - [ ] Saving: make a song, switch off, switch on. Then the same after an install of another firmware and back. (S)
@@ -45,10 +47,14 @@ Done when: a pattern can be made, played, saved and found again after a power cy
 
 ## 2. Sounds worth playing
 
-Nobody has listened to Twirl's sounds yet. The numbers are right; the ears have not been asked.
+Nobody has listened to Twirl's sounds yet. The numbers are right, and the tests measure them
+(`tests/sound_test.py`); the ears have not been asked.
 
-- [ ] Listen to the five voices and the kit on the FM-1's own output and tune them: levels between tracks, the
-      kick's weight, the hats' length, the bell's ring. (M)
+- [ ] Listen to `sounds.wav` (every sound in turn, the firmware's own; in a workflow run's `twirl-host` artifact)
+      and say which of the sixteen earn their names, which need another, and which should go. A sound is one line
+      of a table. (S)
+- [ ] Listen to the sixteen sounds and the kit on the FM-1's own output and tune them: levels between tracks and
+      between sounds, the kick's weight, the hats' length, the bell's ring. (M)
 - [ ] A count-in or a click for recording, so the first note has something to land on. (S)
 - [ ] The level knob in more useful steps, and level 0 as a clear mute. (S)
 
@@ -70,18 +76,22 @@ Roughly in order of how much they add for how much they cost.
 - [x] More lessons, chosen from a list: MAKE A BEAT and MAKE A SONG.
 - [ ] More lessons still: recording with REC; a bass line under a beat; a tune over both. A lesson is a table of
       steps. (S each)
-- [ ] **Shaping sounds, and a lesson on it.** Twirl has five ready sounds and nothing to shape them with. Give
-      each pitched track four things to turn on the four knobs while ENV is held down or lit: how fast a note
-      starts, how long it rings, how bright it is, how much it wobbles. Then MAKE A SOUND teaches them one at a
-      time. This changes the sound code, which nobody has heard on an FM-1 yet, so it comes after step 1. (M, then S)
-- [ ] A sound picker with the design's sound icons (beep, flute, buzz, bell are drawn and waiting). (S)
+- [x] **Shaping sounds, and a lesson on it.** ENV opens a track's sound; the four knobs are how fast a note
+      starts, how long it rings, how bright it is, how much it wobbles; MAKE A SOUND teaches them one at a time.
+      Done ahead of step 1, so it has the same standing as the rest of the sound: measured, not heard.
+- [x] More sounds: sixteen, from the five engines turned and shaped, with the design's sound icons on the sound's
+      screen.
+- [ ] A picture for each sound (now a sound shows its engine's, so several share one): for the design system. (S)
+- [ ] Sounds whose pitch slides: a zap, a drop, a siren. Needs one more thing a sound can do, a pitch that starts
+      high or low and settles. (S)
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
 - [ ] Swing. (S)
 - [ ] Patterns of 32 steps, or two bars side by side. (L: it touches every screen)
-- [ ] **FM voices.** The FM-1 is an FM synth and Twirl does not use that yet. A small FM voice with a few named
-      presets, not an editor. (L)
-- [ ] A job each for ENV, LFO and GLO, once the above says what is missing most. (S each)
+- [ ] **Fuller FM voices.** Five of the sixteen sounds are two sines, one bending the other. The FM-1 is an FM
+      synth with more of them a voice; a fuller voice with a few named sounds, not an editor, if the chip has the
+      time for it. (L)
+- [ ] A job for LFO, once the above says what is missing most. (S)
 
 ## 5. A release, and the Firmware Hub
 
@@ -130,15 +140,27 @@ Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
 
 | | Used | Of | Free |
 | --- | --- | --- | --- |
-| Program (code, letters, pictures) | 80 KB | 568 KB | 86 % |
+| Program (code, letters, pictures) | 83 KB | 568 KB | 85 % |
 | Memory while it runs | 47 KB | 96 KB | half |
 | The pool (big buffers; the screen's canvas is in it) | 113 KB | 336 KB | two thirds |
 | Songs | 1 slot (a song is 8 KB) | 8 slots of 16 KB | 7 slots |
 | Other saved data | none | 4 KB of settings, 8 blobs of 4 KB | all |
 
-There are no samples: every sound is worked out as it plays, which is why it is small. The three lessons cost
-about three kilobytes together. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
+There are no samples: every sound is worked out as it plays, which is why it is small. The first three lessons cost
+about three kilobytes together; shaping sounds, its screen, its lesson and the eleven new sounds another 2.3. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
 and the chip has no floating point.
+
+What the sound costs, counted on a computer in the workflow (`tests/perf_count.py`; a computer's instructions,
+not the FM-1's, but the base's yardstick is in the same: engines of about 1000 to 1500 a sample fit its audio
+interrupt):
+
+| Ten voices of | Instructions a sample, the whole program | Of that, the voices |
+| --- | --- | --- |
+| PIPES (two sines a voice: the dearest) | 770 | 640 |
+| BEES (two saws and two filters a voice) | 410 | 280 |
+| nothing | 130 | |
+
+The drums on top of ten voices are not counted yet.
 
 ## Keeping things in step
 
@@ -152,4 +174,5 @@ and the chip has no floating point.
 - 64 notes a track in a pattern; undo goes back eight steps.
 - A track at level 0 still sounds quietly under the fingers.
 - Four drums on one step: the tracks screen shows three pictures and a dot.
-- One song. Three lessons, none on sounds.
+- One song.
+- The sounds' names are from how they are built, not from how they sound: nobody has heard them yet.

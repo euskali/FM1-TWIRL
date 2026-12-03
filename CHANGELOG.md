@@ -5,6 +5,17 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Sounds to shape.** ENV opens the selected track's sound: its name and picture, and four columns for the four
+  knobs. START is how fast a note comes in, RING how long it stays after it is let go, BRIGHT how dull or sharp it
+  is, WOBBLE how much its pitch moves. Each track keeps its own shape, saved with the song.
+- **Sixteen sounds** instead of five. The first five are as before; eleven more are the same five ways of making a
+  sound, turned and shaped: GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA. KNOB 3 goes through
+  them as before; on the sound's screen PRESETS does. Choosing a sound sets the four knobs to where that sound
+  starts from.
+- **A fourth lesson, MAKE A SOUND:** open the sound, play it, pick another, then the four knobs one at a time with
+  a key after each to hear what it did.
+- The tests measure the sounds (`tests/sound_test.py`): each knob does what it is called, every sound sounds and
+  stays under full scale, and no two measure alike. The workflow keeps `sounds.wav`, every sound played in turn.
 - **Two more lessons.** MAKE A BEAT: a drum beat from nothing in an empty pattern, a kick on every beat, a snare on
   2 and 4, hats in between; the keys that play the drum asked for glow. MAKE A SONG: hear the song, copy a part,
   change the copy, add it to the end. GLO now shows the lessons; GLO again starts the one under the cursor.

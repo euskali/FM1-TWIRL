@@ -1,0 +1,79 @@
+# What the sounds are, for tests/sound_test.py to measure in build/host/twirl.wav: LEAD's sound open (ENV), and the
+# same key (A4, bit 16) every time, so each note takes the voice of the one before.
+#   1000  the beep as it comes            2000  START all the way up (it rises for 0.6 s)
+#   4000  RING all the way up (it falls for 4 s; let go at 4200)
+#   6000  BRIGHT all the way down         7000  BRIGHT all the way up
+#   8000  WOBBLE all the way up
+#   10000 + 1500 n: sound n as it comes (PRESETS one on before each), 0.3 s
+# (buttons: 4 ENV, 7 GLO; encoders: 2..5 KNOB 1..4, 6 PRESETS)
+300 btn 7
+400 btn 4
+1000 keys 0x10000
+1400 keys 0
+1900 enc 2 6
+2000 keys 0x10000
+3000 keys 0
+3400 enc 2 -6
+3500 enc 3 6
+4000 keys 0x10000
+4200 keys 0
+5300 enc 3 -6
+5400 enc 4 -4
+6000 keys 0x10000
+6400 keys 0
+6500 enc 4 8
+7000 keys 0x10000
+7400 keys 0
+7500 enc 4 -4
+7600 enc 5 8
+8000 keys 0x10000
+8800 keys 0
+8900 enc 5 -8
+10000 keys 0x10000
+10300 keys 0
+11300 enc 6 1
+11500 keys 0x10000
+11800 keys 0
+12800 enc 6 1
+13000 keys 0x10000
+13300 keys 0
+14300 enc 6 1
+14500 keys 0x10000
+14800 keys 0
+15800 enc 6 1
+16000 keys 0x10000
+16300 keys 0
+17300 enc 6 1
+17500 keys 0x10000
+17800 keys 0
+18800 enc 6 1
+19000 keys 0x10000
+19300 keys 0
+20300 enc 6 1
+20500 keys 0x10000
+20800 keys 0
+21800 enc 6 1
+22000 keys 0x10000
+22300 keys 0
+23300 enc 6 1
+23500 keys 0x10000
+23800 keys 0
+24800 enc 6 1
+25000 keys 0x10000
+25300 keys 0
+26300 enc 6 1
+26500 keys 0x10000
+26800 keys 0
+27800 enc 6 1
+28000 keys 0x10000
+28300 keys 0
+29300 enc 6 1
+29500 keys 0x10000
+29800 keys 0
+30800 enc 6 1
+31000 keys 0x10000
+31300 keys 0
+32300 enc 6 1
+32500 keys 0x10000
+32800 keys 0
+34500 end
