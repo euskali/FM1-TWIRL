@@ -7,7 +7,7 @@ lanes, notes are blocks you drop in with the keys, and patterns chain into a son
 
 > **Status: not yet tried on an FM-1.**
 > The tracker runs and wears its own look: the three screens, note entry, recording with a count-in, eight songs,
-> sixteen sounds to shape and a drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
+> twenty sounds to shape and a drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
 > never on the hardware, so there is no release to install yet. The screens below are the firmware's own, from
 > that host run. What comes next is in [ROADMAP.md](ROADMAP.md).
 
@@ -30,9 +30,9 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums, each
   named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
-- **Sixteen sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and eleven more made from the same
-  five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA). No samples: each is worked out as it
-  plays.
+- **Twenty sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and fifteen more made from the same
+  five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA, and four whose pitch slides into the
+  note: ZAP, JUMP, BOMB, SLIDE). No samples: each is worked out as it plays.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
   RING (how long it stays), BRIGHT (dull to sharp) and WOBBLE (how much the pitch moves), drawn as four columns
   that fill as a knob is turned. Each track keeps its own.
@@ -46,7 +46,8 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Lessons built in:** FIRST STEPS walks a new player through ten things to try, from PLAY to a first note to the
   song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats. MAKE A SONG shows what a song is made of:
   hear it, copy a part, change the copy, add it to the end. MAKE A SOUND goes through the four knobs of a sound,
-  one at a time, with a key after each to hear it. The line at the bottom says each step, its button
+  one at a time, with a key after each to hear it. RECORD A TUNE is REC, the count-in, the keys along with the
+  music, and hearing it back. The line at the bottom says each step, its button
   blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
   runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
 - **Back to new:** hold ARP while switching on, through the opening screen. The demo song is back and the first
@@ -58,7 +59,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | PLAY | Loops the pattern; from the song view, plays the chain |
 | REC | While playing, the keys record into the pattern. PLAY with REC on: a bar is counted in first |
 | ARP | Erases at the cursor; held, clears the track |
-| SEL | Copies the pattern into the next empty one |
+| SEL | Copies the pattern into the next empty one. On the songs' screen: the song, into the next free place |
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
 | KNOB 1 to 4 | Note length, tempo, sound, track level |
@@ -75,7 +76,7 @@ Open [prototype/index.html](prototype/index.html) in a browser. It draws the FM-
 pictures and letters as the firmware and uses only controls the FM-1 has. The firmware was written from it, and it
 is still the quickest place to try a change. Its sounds are the browser's, built from the same parts and numbers
 as the firmware's, but not the firmware's: `sounds.wav` in a workflow run's `twirl-host` artifact is the firmware
-itself playing all sixteen.
+itself playing all twenty.
 
 ## Your saved work
 

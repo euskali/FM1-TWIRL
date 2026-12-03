@@ -131,10 +131,10 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td>SELECT</td><td>Move: lane, step or song slot</td></tr>
           <tr><td>ALGORITHM</td><td>Change track</td></tr>
           <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the slot</td></tr>
-          <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (16 of them), track level</td></tr>
+          <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (20 of them), track level</td></tr>
           <tr><td>ENV</td><td>The track's sound, to shape: knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound</td></tr>
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
-          <tr><td>SEL</td><td>Copy this pattern into the next empty one</td></tr>
+          <tr><td>SEL</td><td>Copy this pattern into the next empty one. On the songs' screen: copy the song into the next free place</td></tr>
           <tr><td>FX</td><td>Undo</td></tr>
           <tr><td>GLO</td><td>The lessons. Again starts the one under the cursor; while one runs, ends it</td></tr>
           <tr><td>LFO</td><td>The songs, eight of them. Again opens the one under the cursor; a + makes a new one. ARP held there erases a song, FX there brings it back</td></tr>
@@ -185,7 +185,8 @@ const TR = [
 const PCOL = ['pink','cobalt','aqua','berry','lilac','teal','sky','grape'];
 const DEEP = {cobalt:1, berry:1, teal:1, grape:1};
 /* the sounds, as firmware/src/twirl.c's SOUND, line for line: [name, engine, its turn (var), [start, ring, bright,
-   wobble], level]. Five engines; a sound is one of them, turned and shaped */
+   wobble], level, bend, glide]. Five engines; a sound is one of them, turned and shaped. bend, glide: a pitch that
+   slides into the note, from bend/256 of it above, by 1/2^glide of what is left a block of 256 frames */
 const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, FM_HELD = 128;
 const SOUND = [
   ['BEEP',  S_BEEP,  0,           [2, 2, 4, 0], 3200],
@@ -203,7 +204,11 @@ const SOUND = [
   ['XYLO',  S_BELL,  8,           [0, 2, 5, 0], 7000],
   ['HARP',  S_BELL,  2,           [0, 6, 6, 0], 6000],
   ['PIPES', S_BELL,  2 | FM_HELD, [2, 3, 5, 0], 5000],
-  ['TUBA',  S_BASS,  0,           [4, 3, 6, 0], 9000]
+  ['TUBA',  S_BASS,  0,           [4, 3, 6, 0], 9000],
+  ['ZAP',   S_BEEP,  64,          [0, 1, 7, 0], 3000, 768, 3],
+  ['JUMP',  S_BEEP,  0,           [0, 1, 5, 0], 3200, -128, 4],
+  ['BOMB',  S_FLUTE, 0,           [0, 3, 4, 0], 8000, 768, 6],
+  ['SLIDE', S_FLUTE, 0,           [2, 3, 4, 3], 8000, -128, 5]
 ];
 const SND_ICON = ['beep','flute','buzz','bell','bass'];     /* (a sound has its engine's picture) */
 const SHAPES = ['START','RING','BRIGHT','WOBBLE'];
@@ -304,7 +309,8 @@ let bootUntil = performance.now() + 1500;
    looked at on every frame). A step: the control, the words, what blinks, the screen it is done on, what does it */
 const LE = {PLAY:0, STOP:1, TRACK:2, EDIT:3, NOTE:4, MOVE:5, UNDO:6, HOME:7, SONG:8, PLAYSONG:9, COPY:10, BAR:11,
             KEY:12, SOUND:13, SHAPE:14,       /* on the sound's screen: a key played, a sound picked, a knob turned (SHAPE + which) */
-            DRUMS:18, KICKS:19, SNARES:20, HATS:21, EDITOPEN:22, PLUS:23, SOUNDOPEN:24};  /* from DRUMS on: how things stand */
+            RECNOTE:18,                       /* a key was recorded */
+            DRUMS:19, KICKS:20, SNARES:21, HATS:22, EDITOPEN:23, PLUS:24, SOUNDOPEN:25, RECON:26, RECOFF:27};  /* from DRUMS on: how things stand */
 const L_FIRST = [                   /* what the controls are: ten of them, once each */
   ['PLAY', ' STARTS IT', 'PLAY', null, LE.PLAY],
   ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
@@ -351,7 +357,16 @@ const L_SOUND = [                   /* a sound, shaped: pick one, then the four 
   ['KNOB 4', ' IS THE WOBBLE', 'K4', 'sound', LE.SHAPE + 3],
   ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY]
 ];
-const LESSONS = [['FIRST STEPS', L_FIRST], ['MAKE A BEAT', L_BEAT], ['MAKE A SONG', L_SONG], ['MAKE A SOUND', L_SOUND]];
+const L_REC = [                     /* recording: REC, PLAY counts in, the keys along with it, and back */
+  ['REC', ' IS FOR RECORDING', 'REC', null, LE.RECON],
+  ['PLAY', ' COUNTS YOU IN', 'PLAY', null, LE.PLAY],
+  ['KEYS', ' PLAY ALONG', 'KEYS', null, LE.RECNOTE],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
+  ['REC', ' SWITCHES IT OFF', 'REC', null, LE.RECOFF],
+  ['PLAY', ' PLAYS IT BACK', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP]
+];
+const LESSONS = [['FIRST STEPS', L_FIRST], ['MAKE A BEAT', L_BEAT], ['MAKE A SONG', L_SONG], ['MAKE A SOUND', L_SOUND], ['RECORD A TUNE', L_REC]];
 const lesson = {on:false, which:0, step:0};
 const patEmpty = i => song.p[i].t.every(l => !l.length);
 const learnt = i => ((shelf.learnt | 0) >> i & 1) === 1;
@@ -388,6 +403,8 @@ function lessonState(ev){           /* how things stand, for the steps that are 
   if (ev === LE.EDITOPEN) return ui.view === 'edit';
   if (ev === LE.PLUS) return ui.view === 'song' && ui.slot === song.chain.length;
   if (ev === LE.SOUNDOPEN) return ui.view === 'sound';
+  if (ev === LE.RECON) return ui.rec;
+  if (ev === LE.RECOFF) return !ui.rec;
   return false;
 }
 function lessonPoll(){              /* every frame */
@@ -482,6 +499,10 @@ function voiceOn(tr, midi, t, lvl){
     const lp = onePole(BR_BASS[br]), g2 = gain(56 / 256);
     mk('triangle', 1).connect(lp); mk('square', 1).connect(g2); g2.connect(lp); lp.connect(out);
   }
+  if (S[5]) bent.forEach(x => {     /* the slide: every pitch in it starts off the note and comes to it */
+    x[0].setValueAtTime(f * x[1] * (1 + S[5] / 256), t);
+    x[0].setTargetAtTime(f * x[1], t, 256 / 44100 * Math.pow(2, S[6]));
+  });
   if (wb) {                         /* the wobble: every pitch in it up and down together */
     const l = ac.createOscillator(); l.frequency.value = 5.2;
     bent.forEach(x => { const vg = gain(f * x[1] / Math.pow(2, 12 - wb)); l.connect(vg); vg.connect(x[0]); });
@@ -639,6 +660,7 @@ function keyDown(k){
         h.note = {s:0, l:1, n, _skip:play.next + stepDur() * 0.3}; list.push(h.note);
       });
       h.t0 = play.next;
+      lessonDid(LE.RECNOTE);
     }
   } else if (ui.rec && play.on && ok) {
     const st = recStep(), list = song.p[play.vPat].t[tr];
@@ -647,6 +669,7 @@ function keyDown(k){
       h.note = {s:st, l:1, n, _skip:ac.currentTime + stepDur() * 1.3}; list.push(h.note);
     });
     h.t0 = ac.currentTime;
+    lessonDid(LE.RECNOTE);
   } else if (ui.view === 'edit') {
     const list = pat().t[tr], i = list.findIndex(x => x.s === ui.cur && x.n === n);
     edit(() => {
@@ -723,6 +746,18 @@ function songBack(){
   gone = null;
   say('Song ' + (j + 1) + ' is back', 'ok');
 }
+function copySong(j){               /* as it stands, into the next free place; the cursor goes with it */
+  const open = j === shelf.cur;
+  if (!shelf.songs[j] && !open) { say('Nothing here', 'warn'); return; }
+  let to = -1;
+  for (let i = 1; i < NSONG && to < 0; i++) { const k = (j + i) % NSONG; if (!shelf.songs[k] && k !== shelf.cur) to = k; }
+  if (to < 0) { say('No free place', 'warn'); return; }
+  stopPlay();
+  if (!open || (gone && gone.slot === to)) gone = null;   /* (as the firmware: its spare is needed for a copy) */
+  shelf.songs[to] = copyOf(open ? song : shelf.songs[j]); persist();
+  ui.sng = to;
+  say('Copied to ' + (to + 1), 'ok');
+}
 function copyPattern(){
   let to = -1;
   for (let i = 1; i < NPAT; i++) { const j = (ui.pat + i) % NPAT; if (song.p[j].t.every(l => !l.length)) { to = j; break; } }
@@ -758,7 +793,7 @@ function press(b){
   }
   else if (b === 'REC') ui.rec = !ui.rec;       /* the red disc and the hint line say it */
   else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); }
-  else if (b === 'SEL') copyPattern();
+  else if (b === 'SEL') { if (ui.view === 'songs') copySong(ui.sng); else copyPattern(); }
   else if (b === 'FX') { if (ui.view === 'songs') songBack(); else doUndo(); }
   else if (b === 'OCT-' || b === 'OCT+') {
     const tr = ui.tr;
@@ -1063,12 +1098,12 @@ function drawSongs(){               /* the songs, a tile each: its number, and i
 function drawLessons(){             /* the lessons, a row each as a track has: a green bar and DONE once it has been gone through */
   text('display', 0, 0, 'LESSONS', 'text');
   for (let i = 0; i < LESSONS.length; i++) {
-    const y = 36 + 40 * i, done = learnt(i);
-    rect(0, y, 240, 38, 'surface');
-    rect(0, y, 6, 38, done ? 'play' : 'outline');
-    text('small', 10, y + 11, LESSONS[i][0], i === ui.lsn ? 'text' : 'text-2');
-    if (done) textR('small', 232, y + 11, 'DONE', 'play');
-    if (i === ui.lsn) cursor(0, y, 240, 38);
+    const y = 36 + 31 * i, done = learnt(i);      /* (rows of 29 on a pitch of 31: six fit above the hint line) */
+    rect(0, y, 240, 29, 'surface');
+    rect(0, y, 6, 29, done ? 'play' : 'outline');
+    text('small', 10, y + 6, LESSONS[i][0], i === ui.lsn ? 'text' : 'text-2');
+    if (done) textR('small', 232, y + 6, 'DONE', 'play');
+    if (i === ui.lsn) cursor(0, y, 240, 29);
   }
 }
 function drawSound(){               /* a track's sound: its name and picture, and its four shapes as four columns of eight pieces, one a knob */

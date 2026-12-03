@@ -1,4 +1,4 @@
-# Every sound, to listen to: C4 E4 G4 and a longer C5 on LEAD, then KNOB 3 one on, sixteen times (2 s a sound, in
+# Every sound, to listen to: C4 E4 G4 and a longer C5 on LEAD, then KNOB 3 one on, once for each sound (2 s a sound, in
 # the order of SOUND in firmware/src/twirl.c). The release workflow keeps the result as sounds.wav.
 # (buttons: 7 GLO; encoders: 4 KNOB 3; keys: bit 7 = C4, 11 = E4, 14 = G4, 19 = C5)
 300 btn 7
@@ -145,4 +145,40 @@
 31720 keys 0
 31750 keys 0x80000
 32250 keys 0
-33500 end
+32850 enc 4 1
+33000 keys 0x80
+33220 keys 0
+33250 keys 0x800
+33470 keys 0
+33500 keys 0x4000
+33720 keys 0
+33750 keys 0x80000
+34250 keys 0
+34850 enc 4 1
+35000 keys 0x80
+35220 keys 0
+35250 keys 0x800
+35470 keys 0
+35500 keys 0x4000
+35720 keys 0
+35750 keys 0x80000
+36250 keys 0
+36850 enc 4 1
+37000 keys 0x80
+37220 keys 0
+37250 keys 0x800
+37470 keys 0
+37500 keys 0x4000
+37720 keys 0
+37750 keys 0x80000
+38250 keys 0
+38850 enc 4 1
+39000 keys 0x80
+39220 keys 0
+39250 keys 0x800
+39470 keys 0
+39500 keys 0x4000
+39720 keys 0
+39750 keys 0x80000
+40250 keys 0
+41500 end
