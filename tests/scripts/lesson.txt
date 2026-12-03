@@ -1,0 +1,25 @@
+# The lesson, start to end, as a child would go through it the first time (nothing saved yet, so it is on): each
+# thing it asks for is done, and the stills on the way are compared dot for dot with design/screens by
+# tests/look_test.py lesson. PLAY, PLAY again, SELECT to the next track, EDIT, a key (C4), SELECT along, FX, HOME,
+# SEQ, PLAY: WELL DONE, and the lesson is over.
+# (buttons: 2 FX, 6 EDIT, 8 HOME, 11 SEQ, 12 PLAY; encoders: 0 SELECT; keys: bit 7 = C4)
+300 btn 8
+500 shot
+600 btn 12
+1200 btn 12
+1400 enc 0 1
+1600 shot
+1700 btn 6
+1900 shot
+2000 keys 0x80
+2200 keys 0
+2400 enc 0 1
+2600 btn 2
+4000 shot
+4100 btn 8
+4200 btn 11
+4400 shot
+4500 btn 12
+5900 btn 12
+6100 shot
+6500 end

@@ -66,11 +66,41 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | ALGORITHM | Changes the track |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot |
 | KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level |
-| ENV, LFO, GLO | Not used yet |
+| GLO | The lesson: starts it from the beginning, or ends it |
+| ENV, LFO | Not used yet |
 
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
   cursor moves on by the note length, so a chord lands on one step.
 - On the drum track the white keys from F3 go through the six drums in turn.
+
+## The lesson
+
+A first walk through Twirl, for someone who has never seen it. It starts by itself when no song has been saved yet
+(the first time the FM-1 is switched on with Twirl), and GLO starts it again or ends it.
+
+- Ten steps, each one thing to do. The hint line says it, the button it names blinks (for the keys, all of them
+  glow), and a bar of ten pieces above the hint shows how far along: green done, white now, grey to come.
+- Nothing is locked. Every control works as ever; the lesson only watches for the thing it asked for, and moves on
+  when it happens. Anything else she tries is hers to try.
+- If she is on another screen than the step needs, the hint first says the way there (HOME GOES BACK, EDIT OPENS
+  IT, SEQ SHOWS THE SONG).
+- It works on the real song. What she adds during the lesson stays (the lesson has her take one note back with FX).
+
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | PLAY STARTS IT | the music starts |
+| 2 | PLAY STOPS IT | it stops |
+| 3 | SELECT PICKS A TRACK | another lane is selected on the tracks screen |
+| 4 | EDIT OPENS IT | the editor is open |
+| 5 | KEYS ADD NOTES (on the drums: KEYS ADD HITS) | a key has put a note at the cursor |
+| 6 | SELECT MOVES ALONG | the cursor has moved |
+| 7 | FX TAKES IT BACK | a change is undone |
+| 8 | HOME GOES BACK | HOME is pressed |
+| 9 | SEQ SHOWS THE SONG | the song is open |
+| 10 | PLAY PLAYS THE SONG | the song starts from the song screen: WELL DONE |
+
+The steps are a table in `twirl.c` (`LESSON`) and in the prototype; `tests/scripts/lesson.txt` goes through all ten
+on the host and the tests compare what the screen shows on the way.
 
 ## The chip's budget
 
@@ -86,7 +116,7 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 
 ## Not decided
 
-- What ENV, LFO and GLO do.
+- What ENV and LFO do.
 - How songs are named and chosen among the save slots.
 
 What comes next is in [../ROADMAP.md](../ROADMAP.md).

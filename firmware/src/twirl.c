@@ -17,6 +17,7 @@
  *   FX         undo                                                       SAVE  saves (and by itself, when it is quiet)
  *   SELECT     moves (lane, step, slot)   ALGORITHM  the track   PRESETS  the pattern   OCT- OCT+  the track's octave
  *   KNOB 1-4   note length, tempo, sound, track level
+ *   GLO        the lesson: ten things to try, the hint line says each and its button blinks (by itself the first time)
  *
  * The audio interrupt owns the voices: the main loop asks for a live note through a small queue (ev_put), and the
  * sequencer (seq_tick, 24 times a quarter from kit_clock.h) starts the pattern's notes. The main loop owns the song
@@ -492,6 +493,54 @@ static void say(const char *s, uint32_t kind)
 static void say_u(const char *a, uint32_t v) { char s[32]; put_u(put(s, a), v); say(s, TK_INFO); }
 static void say_s(const char *a, const char *b, uint32_t kind) { char s[40]; put(put(s, a), b); say(s, kind); }
 static void edited(void) { dirty = 1; t_change = fm1_ms; redraw = 1; }
+
+/* the lesson: ten small things to do, one after the other. The hint line says the next and its button blinks; a
+ * bar above the hint shows how far she is. Nothing is locked: every control works as ever, and the lesson only
+ * watches for the thing it asked for. It starts by itself the first time (no song saved yet), and GLO starts and
+ * ends it */
+enum { L_PLAY, L_STOP, L_TRACK, L_EDIT, L_NOTE, L_MOVE, L_UNDO, L_HOME, L_SONG, L_PLAYSONG, L_N };
+#define L_NOBTN 255u                            /* a step done with a knob: nothing to light */
+#define L_KEYS 254u                             /* a step done on the keys: they all glow */
+#define L_ANYVIEW 255u
+static const struct { const char *ctl, *words; uint8_t btn, view; } LESSON[L_N] = {
+    {"PLAY", " STARTS IT", BTN_PLAY, L_ANYVIEW},
+    {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW},
+    {"SELECT", " PICKS A TRACK", L_NOBTN, V_TRACKS},
+    {"EDIT", " OPENS IT", BTN_EDIT, L_ANYVIEW},
+    {"KEYS", " ADD NOTES", L_KEYS, V_EDIT},
+    {"SELECT", " MOVES ALONG", L_NOBTN, V_EDIT},
+    {"FX", " TAKES IT BACK", BTN_FX, L_ANYVIEW},
+    {"HOME", " GOES BACK", BTN_HOME, L_ANYVIEW},
+    {"SEQ", " SHOWS THE SONG", BTN_SEQ, L_ANYVIEW},
+    {"PLAY", " PLAYS THE SONG", BTN_PLAY, V_SONG},
+};
+static uint8_t lesson_on, lesson_step;
+static void lesson_start(void)
+{
+    if (clk_run) clock_stop();
+    ui.view = V_TRACKS;
+    lesson_step = 0;
+    lesson_on = 1;
+    redraw = 1;
+}
+static void lesson_did(uint32_t what)           /* she did this: if it is what the lesson asked for, on to the next */
+{
+    if (!lesson_on || lesson_step != what) return;
+    if (++lesson_step == L_N) { lesson_on = 0; say("WELL DONE", TK_OK); }
+    redraw = 1;
+}
+static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it asks for now -> its button, L_KEYS or L_NOBTN */
+{
+    uint32_t v = LESSON[lesson_step].view;
+    if (v != L_ANYVIEW && v != ui.view) {       /* not on the screen where the step is done: first the way there */
+        if (v == V_TRACKS) { *ctl = "HOME"; *words = " GOES BACK"; return BTN_HOME; }
+        if (v == V_EDIT) { *ctl = "EDIT"; *words = " OPENS IT"; return BTN_EDIT; }
+        *ctl = "SEQ"; *words = " SHOWS THE SONG"; return BTN_SEQ;
+    }
+    *ctl = LESSON[lesson_step].ctl;
+    *words = lesson_step == L_NOTE && !ui.trk ? " ADD HITS" : LESSON[lesson_step].words;
+    return LESSON[lesson_step].btn;
+}
 static int32_t clampi(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 /* undo: the pattern that is about to change, and the chain, eight times back */
@@ -521,6 +570,7 @@ static void undo_pop(void)
     ui.fit_pat = 255;
     edited();
     say("UNDONE", TK_OK);
+    lesson_did(L_UNDO);
 }
 
 /* the editor's window: twelve rows, where the pattern's notes are */
@@ -577,7 +627,7 @@ static void key_down(uint32_t k)
         if (l > NSTEP - ui.cur) l = NSTEP - ui.cur;
         undo_push(ui.pat);
         if ((i = note_find(p, t, ui.cur, n)) >= 0) note_del(p, t, (uint32_t)i);
-        else if (note_add(p, t, ui.cur, l, n, 0) >= 0) pending_adv = 1;
+        else if (note_add(p, t, ui.cur, l, n, 0) >= 0) { pending_adv = 1; lesson_did(L_NOTE); }
         else say("PATTERN IS FULL", TK_WARN);
         edited();
     }
@@ -673,17 +723,23 @@ static void octave(int32_t d)
 static void btn_press(uint32_t b)
 {
     switch (b) {
-    case BTN_HOME: ui.view = V_TRACKS; break;
-    case BTN_EDIT: ui.view = V_EDIT; break;
-    case BTN_SEQ: ui.view = V_SONG; if (ui.slot > song.chain_len) ui.slot = song.chain_len; break;
+    case BTN_HOME: ui.view = V_TRACKS; lesson_did(L_HOME); break;
+    case BTN_EDIT: ui.view = V_EDIT; lesson_did(L_EDIT); break;
+    case BTN_SEQ: ui.view = V_SONG; if (ui.slot > song.chain_len) ui.slot = song.chain_len; lesson_did(L_SONG); break;
     case BTN_PLAY:
-        if (clk_run) clock_stop();
+        if (clk_run) { clock_stop(); lesson_did(L_STOP); }
         else {
             sq_song = ui.view == V_SONG;
             sq_slot_req = ui.slot < song.chain_len ? ui.slot : (uint8_t)(song.chain_len - 1u);
             sq_pat_req = ui.pat;
             clock_start();
+            lesson_did(L_PLAY);
+            if (sq_song) lesson_did(L_PLAYSONG);
         }
+        break;
+    case BTN_GLO:                               /* the lesson, from its start; again: enough of it */
+        if (lesson_on) { lesson_on = 0; say("LESSON OFF", TK_INFO); }
+        else lesson_start();
         break;
     case BTN_REC: ui.rec ^= 1u; break;         /* (the red disc and the hint line say it) */
     case BTN_SAVE: save_req = 1; if (clk_run || !quiet()) say("SAVES WHEN QUIET", TK_INFO); break;
@@ -691,7 +747,7 @@ static void btn_press(uint32_t b)
     case BTN_FX: undo_pop(); break;
     case BTN_OCT_DOWN: octave(-1); break;
     case BTN_OCT_UP: octave(1); break;
-    default: say("NOT USED YET", TK_INFO); break;       /* ENV, LFO, GLO */
+    default: say("NOT USED YET", TK_INFO); break;       /* ENV, LFO */
     }
     redraw = 1;
 }
@@ -704,12 +760,16 @@ static void enc_turn(uint32_t enc, int32_t d)
     int32_t v;
     switch (enc) {
     case ENC_SELECT:
-        if (ui.view == V_TRACKS) ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3);
-        else if (ui.view == V_EDIT) ui.cur = (uint8_t)(((int32_t)ui.cur + d) & 15);
+        if (ui.view == V_TRACKS) { ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3); if (ui.trk != t) lesson_did(L_TRACK); }
+        else if (ui.view == V_EDIT) { ui.cur = (uint8_t)(((int32_t)ui.cur + d) & 15); lesson_did(L_MOVE); }
         else ui.slot = (uint8_t)clampi((int32_t)ui.slot + d, 0, song.chain_len < CHAIN_MAX ? song.chain_len : CHAIN_MAX - 1);
         break;
     case ENC_ALGORITHM:
-        if (ui.view != V_SONG) { ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3); break; }
+        if (ui.view != V_SONG) {
+            ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3);
+            if (ui.view == V_TRACKS && ui.trk != t) lesson_did(L_TRACK);
+            break;
+        }
         /* fall through: in the song it changes the slot, as PRESETS */
     case ENC_PRESETS:
         if (ui.view == V_SONG) {
@@ -880,6 +940,16 @@ static void draw_hint(void)
 {
     const pat_t *q = &song.p[ui.pat];
     char s[24];
+    if (lesson_on) {                            /* the lesson says what is next, and how far along she is: a piece
+                                                 * a step, green done, white now, grey to come */
+        const char *a, *b;
+        uint32_t i;
+        lesson_ask(&a, &b);
+        d_hint(a, K_TEXT, b);
+        for (i = 0; i < L_N; i++)
+            g_rect(1 + 24 * (int32_t)i, 222, 22, 2, i < lesson_step ? K_PLAY : i == lesson_step ? K_TEXT : K_OUTLINE);
+        return;
+    }
     if (ui.rec) d_hint("REC", K_RECORD, clk_run ? " PLAY THE KEYS" : " PRESS PLAY");
     else if (ui.view == V_EDIT) d_hint("KEYS", K_TEXT, ui.trk ? " ADD NOTES" : " ADD HITS");
     else if (ui.view == V_SONG) d_hint("PRESETS", K_TEXT, ui.slot >= song.chain_len ? " ADDS A BAR" : " CHANGES IT");
@@ -1095,6 +1165,13 @@ static void leds(void)
     fm1_led_key(BTN_REC, ui.rec);
     if (clk_ui_beat != beat_seen) { beat_seen = clk_ui_beat; beat_t = fm1_ms; }   /* PLAY: out for a moment on each beat */
     fm1_led_key(BTN_PLAY, clk_run && fm1_ms - beat_t > 90u);
+    fm1_led_key(BTN_GLO, lesson_on);
+    if (lesson_on) {                            /* the lesson: the button it asks for blinks; for the keys, they all glow */
+        const char *a, *b;
+        uint32_t btn = lesson_ask(&a, &b), on = fm1_ms / 300u & 1u;
+        if (btn == L_KEYS) { for (k = 0; k < 27u; k++) fm1_led_key_glow(KEY_LED(k), on || (glow >> k & 1u)); }
+        else if (btn != L_NOBTN) fm1_led_key(btn, (int)on);
+    }
 }
 
 static void app_main(void)
@@ -1102,7 +1179,10 @@ static void app_main(void)
     static const uint8_t ENCS[7] = {ENC_SELECT, ENC_ALGORITHM, ENC_PRESETS, ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4};
     uint32_t prev = 0, k, sig, drawn = ~0u, arp_down = 0, arp_done = 0, arp_t0 = 0, boot_t0 = fm1_ms;
 
-    if (slot_load(0, &song, sizeof song) || !song_ok()) song_demo();   /* (a failed load leaves rubbish: start fresh) */
+    if (slot_load(0, &song, sizeof song) || !song_ok()) {              /* (a failed load leaves rubbish: start fresh) */
+        song_demo();
+        lesson_start();                         /* nothing saved yet: the first time, so the lesson */
+    }
     clk_tempo = song.tempo;
 
     for (;;) {

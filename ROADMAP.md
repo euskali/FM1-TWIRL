@@ -9,6 +9,7 @@ Last updated 2026-12-03.
 
 - The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, five
   sounds and a drum kit.
+- A lesson walks a new player through ten first things to try (GLO, and by itself the first time).
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
 - **It has never run on an FM-1.** Everything so far is the base's host mode on a computer. That is the first
@@ -58,6 +59,8 @@ Done when: the demo song sounds like something one would want to add to.
 
 Roughly in order of how much they add for how much they cost.
 
+- [ ] More lessons, chosen from a small list: recording with REC, building a song with PRESETS, copying a pattern
+      with SEL. The first one is a table of ten steps; another is another table. (S each)
 - [ ] A sound picker with the design's sound icons (beep, flute, buzz, bell are drawn and waiting). (S)
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
@@ -107,6 +110,22 @@ Then:
       `fmhub.json` as `verify`. (S)
 - [ ] Nice to have on the card: the quick-reference card as `cheat`, the prototype hosted somewhere public as
       `play`, a one-minute video. (S each)
+
+## Room to grow
+
+Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
+
+| | Used | Of | Free |
+| --- | --- | --- | --- |
+| Program (code, letters, pictures) | 80 KB | 568 KB | 86 % |
+| Memory while it runs | 47 KB | 96 KB | half |
+| The pool (big buffers; the screen's canvas is in it) | 113 KB | 336 KB | two thirds |
+| Songs | 1 slot (a song is 8 KB) | 8 slots of 16 KB | 7 slots |
+| Other saved data | none | 4 KB of settings, 8 blobs of 4 KB | all |
+
+There are no samples: every sound is worked out as it plays, which is why it is small. The lesson cost about a
+kilobyte. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
+and the chip has no floating point.
 
 ## Keeping things in step
 

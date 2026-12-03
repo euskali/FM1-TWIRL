@@ -9,7 +9,7 @@ firmware is then held to these by tests/look_test.py. Needs Playwright and Pillo
     pip install playwright pillow && playwright install chromium
     python3 tools/proto_shots.py
 
-The states are the ones tests/scripts/look.txt brings the firmware to, and a few more for the documents.
+The states are the ones tests/scripts/look.txt and lesson.txt bring the firmware to, and a few more for the documents.
 """
 import base64
 import io
@@ -25,6 +25,7 @@ SET = """(name) => {
   const f = window.__fm1; f.song = f.demoSong();
   Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:''});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
+  Object.assign(f.lesson, {on:false, step:0});
   const o = {};
   if (name === 'boot') o.boot = true;
   if (name === 'notes-pitched') Object.assign(f.ui, {view:'edit', tr:2, cur:4});
@@ -35,9 +36,15 @@ SET = """(name) => {
   if (name === 'playing') Object.assign(f.play, {on:true, vStep:6, vPat:0});
   if (name === 'recording') { Object.assign(f.ui, {view:'edit', tr:3, cur:8, len:4, rec:true}); Object.assign(f.play, {on:true, vStep:9, vPat:0}); }
   if (name === 'song-playing') { f.song.chain = [0, 0, 1, 0, 2, 2, 1, 3, 4, 5, 6, 7]; Object.assign(f.ui, {view:'song', slot:6}); Object.assign(f.play, {on:true, songMode:true, vStep:3, vPat:2, vChain:5}); }
+  if (name === 'lesson-1') Object.assign(f.lesson, {on:true, step:0});
+  if (name === 'lesson-4') { f.ui.tr = 3; Object.assign(f.lesson, {on:true, step:3}); }
+  if (name === 'lesson-5') { Object.assign(f.ui, {view:'edit', tr:3}); Object.assign(f.lesson, {on:true, step:4}); }
+  if (name === 'lesson-8') { Object.assign(f.ui, {view:'edit', tr:3, cur:3}); f.ui.last[3] = 48; Object.assign(f.lesson, {on:true, step:7}); }
+  if (name === 'lesson-10') { Object.assign(f.ui, {view:'song', tr:3}); Object.assign(f.lesson, {on:true, step:9}); }
   return f.frame(o);
 }"""
-NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toast", "playing", "recording", "song-playing"]
+NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toast", "playing", "recording", "song-playing",
+         "lesson-1", "lesson-4", "lesson-5", "lesson-8", "lesson-10"]
 
 
 def main():

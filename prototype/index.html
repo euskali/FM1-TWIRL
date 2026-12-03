@@ -59,6 +59,9 @@ button:focus-visible, input:focus-visible{ outline:2px solid var(--text); outlin
 .pb.lit{ background:var(--play); border-color:var(--play); }
 .pb.recon{ background:var(--record); border-color:var(--record); }
 .pb.lit .nm, .pb.lit .role, .pb.recon .nm, .pb.recon .role{ color:var(--ground); }
+.pb.on{ border-color:var(--text); }
+.ask{ animation:ask .6s steps(1) infinite; }
+@keyframes ask{ 50%{ border-color:var(--text); box-shadow:0 0 0 2px var(--text); } }
 .master{ background:var(--surface-2); border-radius:14px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; }
 .master label{ font-family:var(--font-display); font-weight:700; font-size:10px; letter-spacing:.06em; }
 .master input{ width:100%; accent-color:var(--text); }
@@ -88,7 +91,7 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
   .keys{ height:92px; }
   .btns{ grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
-@media (prefers-reduced-motion:reduce){ .pm button:active, .pb:active{ transform:none; } }
+@media (prefers-reduced-motion:reduce){ .pm button:active, .pb:active{ transform:none; } .ask{ animation:none; border-color:var(--text); box-shadow:0 0 0 2px var(--text); } }
 </style>
 </head>
 <body>
@@ -111,7 +114,8 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
       <div class="card">
         <h2>Try this first</h2>
         <ol>
-          <li>Press <kbd>Space</kbd> to play the demo pattern.</li>
+          <li>Follow the lesson: the line at the bottom of the screen says what to do, and that control blinks. <kbd>G</kbd> starts it again.</li>
+          <li>Or on your own: press <kbd>Space</kbd> to play the demo pattern.</li>
           <li>Use <kbd>↑</kbd> <kbd>↓</kbd> to pick a lane, then <kbd>Enter</kbd> to open it.</li>
           <li>Move with <kbd>←</kbd> <kbd>→</kbd> and play keys to drop notes. Play the same key again to take one away.</li>
           <li>Press <kbd>Tab</kbd> for the song, then <kbd>Space</kbd> to hear the whole chain.</li>
@@ -129,7 +133,8 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one</td></tr>
           <tr><td>FX</td><td>Undo</td></tr>
-          <tr><td>ENV, LFO, GLO</td><td>Not used yet</td></tr>
+          <tr><td>GLO</td><td>The lesson: ten things to try. Again to end it</td></tr>
+          <tr><td>ENV, LFO</td><td>Not used yet</td></tr>
         </table>
       </div>
       <div class="card">
@@ -147,6 +152,7 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td><kbd>-</kbd> <kbd>=</kbd></td><td>OCT down, OCT up</td></tr>
           <tr><td><kbd>Backspace</kbd></td><td>ARP, erase</td></tr>
           <tr><td><kbd>P</kbd> <kbd>U</kbd></td><td>SEL copy, FX undo</td></tr>
+          <tr><td><kbd>G</kbd></td><td>GLO, the lesson</td></tr>
         </table>
       </div>
       <div class="card">
@@ -207,7 +213,8 @@ function save(){ try { localStorage.setItem(STORE, snap()); return true; } catch
 let saveTimer = 0;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); }
 
-let song = load() || demoSong();
+const saved = load();
+let song = saved || demoSong();
 const ui = {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, oct:[0,-2,0,-1], top:[0,47,71,59], last:[null,null,null,null], fitKey:''};
 const play = {on:false, songMode:false, step:0, chainPos:0, pat:0, next:0, vis:[], vStep:-1, vPat:0, vChain:0, vT:0, timer:0};
 const undo = [];
@@ -217,6 +224,35 @@ let pendingAdvance = false;
 let toast = {msg:'', kind:'info', until:0};
 const say = (m, kind, ms) => { toast = {msg:String(m).toUpperCase(), kind:kind || 'info', until:performance.now() + (ms || 1200)}; };
 let bootUntil = performance.now() + 1500;
+/* the lesson: ten small things to do, one after the other. The hint line says the next and its control blinks; a bar
+   above the hint shows how far along. Nothing is locked: the lesson only watches for the thing it asked for. It
+   starts by itself the first time (no song saved yet), and GLO starts and ends it.
+   A step: the control, the words, what blinks, the screen it is done on (if it matters) */
+const L = {PLAY:0, STOP:1, TRACK:2, EDIT:3, NOTE:4, MOVE:5, UNDO:6, HOME:7, SONG:8, PLAYSONG:9};
+const LESSON = [
+  ['PLAY', ' STARTS IT', 'PLAY', null],
+  ['PLAY', ' STOPS IT', 'PLAY', null],
+  ['SELECT', ' PICKS A TRACK', 'SELECT', 'tracks'],
+  ['EDIT', ' OPENS IT', 'EDIT', null],
+  ['KEYS', ' ADD NOTES', 'KEYS', 'edit'],
+  ['SELECT', ' MOVES ALONG', 'SELECT', 'edit'],
+  ['FX', ' TAKES IT BACK', 'FX', null],
+  ['HOME', ' GOES BACK', 'HOME', null],
+  ['SEQ', ' SHOWS THE SONG', 'SEQ', null],
+  ['PLAY', ' PLAYS THE SONG', 'PLAY', 'song']
+];
+const lesson = {on:false, step:0};
+function lessonStart(){ stopPlay(); ui.view = 'tracks'; lesson.step = 0; lesson.on = true; }
+function lessonDid(what){           /* she did this: if it is what the lesson asked for, on to the next */
+  if (!lesson.on || lesson.step !== what) return;
+  if (++lesson.step === LESSON.length) { lesson.on = false; say('Well done', 'ok'); }
+}
+function lessonAsk(){               /* what it asks for now: [the control, the words, what blinks] */
+  const S = LESSON[lesson.step];
+  if (S[3] && S[3] !== ui.view)     /* not on the screen where the step is done: first the way there */
+    return S[3] === 'tracks' ? ['HOME', ' GOES BACK', 'HOME'] : S[3] === 'edit' ? ['EDIT', ' OPENS IT', 'EDIT'] : ['SEQ', ' SHOWS THE SONG', 'SEQ'];
+  return [S[0], lesson.step === L.NOTE && TR[ui.tr].kind === 'drum' ? ' ADD HITS' : S[1], S[2]];
+}
 const pat = () => song.p[ui.pat];
 const stepDur = () => 60 / song.tempo / 4;
 function edit(fn){ undo.push(snap()); if (undo.length > 40) undo.shift(); fn(); saveSoon(); }
@@ -224,6 +260,7 @@ function doUndo(){
   const s = undo.pop();
   if (!s) { say('Nothing to undo', 'warn'); return; }
   song = JSON.parse(s); ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); ui.fitKey = ''; saveSoon(); say('Undone', 'ok');
+  lessonDid(L.UNDO);
 }
 
 /* ---------- sound ---------- */
@@ -414,7 +451,7 @@ function keyDown(k){
     const list = pat().t[tr], i = list.findIndex(x => x.s === ui.cur && x.n === n);
     edit(() => {
       if (i >= 0) list.splice(i, 1);
-      else { list.push({s:ui.cur, l:drum ? 1 : Math.min(ui.len, STEPS - ui.cur), n}); pendingAdvance = true; }
+      else { list.push({s:ui.cur, l:drum ? 1 : Math.min(ui.len, STEPS - ui.cur), n}); pendingAdvance = true; lessonDid(L.NOTE); }
     });
   }
 }
@@ -460,10 +497,14 @@ function copyPattern(){
 function press(b){
   bootUntil = 0;
   ensureAudio();
-  if (b === 'HOME') ui.view = 'tracks';
-  else if (b === 'EDIT') ui.view = 'edit';
-  else if (b === 'SEQ') { ui.view = 'song'; ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); }
-  else if (b === 'PLAY') { if (play.on) stopPlay(); else startPlay(); }
+  if (b === 'HOME') { ui.view = 'tracks'; lessonDid(L.HOME); }
+  else if (b === 'EDIT') { ui.view = 'edit'; lessonDid(L.EDIT); }
+  else if (b === 'SEQ') { ui.view = 'song'; ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); lessonDid(L.SONG); }
+  else if (b === 'PLAY') {
+    if (play.on) { stopPlay(); lessonDid(L.STOP); }
+    else { startPlay(); if (play.on) { lessonDid(L.PLAY); if (play.songMode) lessonDid(L.PLAYSONG); } }
+  }
+  else if (b === 'GLO') { if (lesson.on) { lesson.on = false; say('Lesson off'); } else lessonStart(); }   /* the lesson, from its start; again: enough of it */
   else if (b === 'REC') ui.rec = !ui.rec;       /* the red disc and the hint line say it */
   else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); }
   else if (b === 'SEL') copyPattern();
@@ -480,10 +521,13 @@ function turn(e, d){
   bootUntil = 0;
   ensureAudio();
   if (e === 'SELECT') {
-    if (ui.view === 'tracks') ui.tr = clamp(ui.tr + d, 0, 3);
-    else if (ui.view === 'edit') ui.cur = (ui.cur + d + STEPS) % STEPS;
+    if (ui.view === 'tracks') { const was = ui.tr; ui.tr = clamp(ui.tr + d, 0, 3); if (ui.tr !== was) lessonDid(L.TRACK); }
+    else if (ui.view === 'edit') { ui.cur = (ui.cur + d + STEPS) % STEPS; lessonDid(L.MOVE); }
     else ui.slot = clamp(ui.slot + d, 0, Math.min(song.chain.length, CHAIN_MAX - 1));
-  } else if (e === 'ALGORITHM' && ui.view !== 'song') ui.tr = clamp(ui.tr + d, 0, 3);
+  } else if (e === 'ALGORITHM' && ui.view !== 'song') {
+    const was = ui.tr; ui.tr = clamp(ui.tr + d, 0, 3);
+    if (ui.view === 'tracks' && ui.tr !== was) lessonDid(L.TRACK);
+  }
   else if (e === 'PRESETS' || e === 'ALGORITHM') {
     if (ui.view === 'song') {
       if (ui.slot >= song.chain.length) edit(() => { song.chain.push(ui.pat); });
@@ -601,6 +645,7 @@ function transport(rec){
 function hintLine(parts){ let x = 4; parts.forEach(p => { x = text('small', x, 224, p[0], p[1] || 'text-2'); }); }
 function hintParts(){
   const n = song.chain.length;
+  if (lesson.on) { const a = lessonAsk(); return [[a[0], 'text'], [a[1]]]; }
   if (ui.rec) return [['REC', 'record'], [play.on ? ' PLAY THE KEYS' : ' PRESS PLAY']];
   if (ui.view === 'edit') return [['KEYS', 'text'], [TR[ui.tr].kind === 'drum' ? ' ADD HITS' : ' ADD NOTES']];
   if (ui.view === 'song') return [['PRESETS', 'text'], [ui.slot >= n ? ' ADDS A BAR' : ' CHANGES IT']];
@@ -740,6 +785,8 @@ function drawScreen(now){
   if (now < bootUntil) { drawBoot(); return; }
   if (ui.view === 'tracks') drawTracks(); else if (ui.view === 'edit') drawNotes(); else drawSong();
   hintLine(hintParts());
+  if (lesson.on)                      /* how far along the lesson: a piece a step, green done, white now, grey to come */
+    for (let i = 0; i < LESSON.length; i++) rect(1 + 24 * i, 222, 22, 2, i < lesson.step ? 'play' : i === lesson.step ? 'text' : 'outline');
   if (ui.rec && play.on) frame(0, 0, 240, 240, 'record', 2, 0);
   if (now < toast.until) toastTile(toast.msg, toast.kind);
 }
@@ -761,10 +808,15 @@ function updateGlow(){
       for (let k = 0; k < 27; k++) if (keyValue(k) === n.n && (!drum || !BLACK[pc(KEY0 + k)])) mask |= 1 << k;
     }
   }
-  const sig = mask + '|' + Object.keys(held).join(',') + '|' + (play.on ? 1 : 0) + (ui.rec ? 1 : 0) + ui.tr;
+  const ask = lesson.on ? lessonAsk()[2] : '';
+  const sig = mask + '|' + Object.keys(held).join(',') + '|' + (play.on ? 1 : 0) + (ui.rec ? 1 : 0) + ui.tr + (lesson.on ? 1 : 0) + ask;
   if (sig === glowSig) return; glowSig = sig;
   keyEls.forEach((el, k) => { el.classList.toggle('glow', !!(mask & (1 << k))); el.classList.toggle('down', !!held[k]); });
   btnEls.PLAY.classList.toggle('lit', play.on); btnEls.REC.classList.toggle('recon', ui.rec);
+  btnEls.GLO.classList.toggle('on', lesson.on);
+  Object.keys(btnEls).forEach(id => btnEls[id].classList.toggle('ask', id === ask));     /* what the lesson asks for blinks */
+  Object.keys(encEls).forEach(id => encEls[id].classList.toggle('ask', id === ask));
+  document.getElementById('keys').classList.toggle('ask', ask === 'KEYS');
   document.documentElement.style.setProperty('--trk', COL[TR[ui.tr].color]);
 }
 function draw(){
@@ -782,7 +834,7 @@ function draw(){
 })();
 
 /* ---------- panel ---------- */
-const btnEls = {}, keyEls = [];
+const btnEls = {}, encEls = {}, keyEls = [];
 function el(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 function addEnc(parent, id, name, role){
   const box = el('div', 'enc'); box.append(el('span', 'nm', name), el('span', 'role', role));
@@ -794,7 +846,7 @@ function addEnc(parent, id, name, role){
   });
   box.append(pm);
   box.addEventListener('wheel', ev => { ev.preventDefault(); turn(id, ev.deltaY > 0 ? -1 : 1); }, {passive:false});
-  parent.append(box);
+  encEls[id] = box; parent.append(box);
 }
 let arpTimer = 0, arpHeld = false, arpDone = false;
 function arpDown(){ if (arpHeld) return; arpHeld = true; arpDone = false; arpTimer = setTimeout(() => { arpDone = true; eraseHold(); }, 700); }
@@ -820,7 +872,7 @@ function addBtn(parent, id, role){
   const o = el('div', 'octs'); addBtn(o, 'OCT-', 'Lower'); addBtn(o, 'OCT+', 'Higher'); L.append(o);
   const ks = document.getElementById('btns');
   [['K1','Length'],['K2','Tempo'],['K3','Sound'],['K4','Level']].forEach(k => addEnc(R, k[0], 'KNOB ' + k[0][1], k[1]));
-  [['FX','Undo'],['SEL','Copy'],['ENV',''],['LFO',''],['EDIT','Notes'],['GLO',''],['HOME','Tracks'],['SAVE','Save'],['ARP','Erase'],['SEQ','Song'],['PLAY','Play'],['REC','Record']]
+  [['FX','Undo'],['SEL','Copy'],['ENV',''],['LFO',''],['EDIT','Notes'],['GLO','Lesson'],['HOME','Tracks'],['SAVE','Save'],['ARP','Erase'],['SEQ','Song'],['PLAY','Play'],['REC','Record']]
     .forEach(b => addBtn(ks, b[0], b[1]));
   const K = document.getElementById('keys'), W = 100 / 16;
   let w = 0;
@@ -837,7 +889,7 @@ function addBtn(parent, id, role){
 })();
 
 const NOTE_KEYS = ['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyF','KeyV','KeyB','KeyH','KeyN','KeyJ','KeyM','Comma','KeyL','Period','Semicolon','Slash','Quote','KeyQ','KeyW','Digit3','KeyE','Digit4','KeyR','KeyT','Digit6','KeyY'];
-const BTN_KEYS = {Space:'PLAY', KeyK:'REC', Escape:'HOME', Enter:'EDIT', Tab:'SEQ', Minus:'OCT-', Equal:'OCT+', KeyP:'SEL', KeyU:'FX'};
+const BTN_KEYS = {Space:'PLAY', KeyK:'REC', Escape:'HOME', Enter:'EDIT', Tab:'SEQ', Minus:'OCT-', Equal:'OCT+', KeyP:'SEL', KeyU:'FX', KeyG:'GLO'};
 const ENC_KEYS = {ArrowLeft:['SELECT',-1], ArrowRight:['SELECT',1], ArrowUp:['ALGORITHM',-1], ArrowDown:['ALGORITHM',1], BracketLeft:['PRESETS',-1], BracketRight:['PRESETS',1],
   Digit1:['K1',-1], Digit2:['K1',1], Digit7:['K2',-1], Digit8:['K2',1], Digit9:['K3',-1], Digit0:['K3',1]};
 window.addEventListener('keydown', ev => {
@@ -869,11 +921,12 @@ resetBtn.addEventListener('click', () => {
   if (Date.now() < resetArmed) {
     stopPlay(); undo.length = 0; song = demoSong(); ui.pat = 0; ui.slot = 0; ui.cur = 0; ui.fitKey = ''; save();
     resetBtn.textContent = 'Reset to the demo song'; resetArmed = 0; say('Demo song loaded', 'ok');
+    lessonStart();
   } else { resetArmed = Date.now() + 3000; resetBtn.textContent = 'Click again to replace your song'; setTimeout(() => { if (resetArmed) { resetArmed = 0; resetBtn.textContent = 'Reset to the demo song'; } }, 3000); }
 });
 /* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
    o.boot: the opening screen; o.toast: [words, kind] */
-window.__fm1 = {ui, play, get song(){ return song; }, set song(s){ song = s; ui.fitKey = ''; }, demoSong, press, turn, keyDown, keyUp, textW,
+window.__fm1 = {ui, play, lesson, get song(){ return song; }, set song(s){ song = s; ui.fitKey = ''; }, demoSong, press, turn, keyDown, keyUp, textW,
   frame(o){
     o = o || {};
     bootUntil = o.boot ? 2e6 : 0;
@@ -882,6 +935,7 @@ window.__fm1 = {ui, play, get song(){ return song; }, set song(s){ song = s; ui.
     bootUntil = 0; toast.until = 0;
     return lcd.toDataURL('image/png');
   }};
+if (!saved) lessonStart();          /* nothing saved yet: the first time, so the lesson */
 requestAnimationFrame(draw);
 })();
 </script>

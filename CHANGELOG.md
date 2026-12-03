@@ -5,6 +5,10 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **A lesson.** The first time Twirl is switched on (no song saved yet) it walks through ten things to try: PLAY,
+  stop, pick a track, open it, add a note, move along, undo, back, the song, play the song. The hint line says each
+  one, its button blinks, a bar shows how far along. Nothing is locked while it runs. GLO starts it again or ends
+  it.
 - **Twirl's own look**, from its design system (`design/`): 16 colours, three bitmap faces, pictures for the tracks
   and the drums, the mark and an opening screen. Tracks have a colour each, patterns are lettered tiles, the cursor
   is white, the playhead green, recording red. Play, stop and record are shapes. A line at the bottom names the

@@ -35,6 +35,9 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Saves by itself** when nothing sounds, and with SAVE. FX takes back the last eight changes.
 - **Says what to press:** one line at the bottom of every screen names the control that matters now. Colour means
   one thing each: white is the cursor, green is the music, red is recording.
+- **A lesson built in:** the first time it is switched on, Twirl walks through ten things to try, from PLAY to a
+  first note to the song. The line at the bottom says each one, its button blinks, and a bar shows how far along
+  she is. Nothing is locked while it runs. GLO starts it again, or ends it.
 
 | Control | Does |
 | --- | --- |
@@ -46,6 +49,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
 | KNOB 1 to 4 | Note length, tempo, sound, track level |
+| GLO | The lesson: starts it, or ends it |
 
 The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
 
