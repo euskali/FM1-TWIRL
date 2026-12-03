@@ -53,7 +53,9 @@ Done when: the demo song sounds like something one would want to add to.
 
 - [ ] Seven more songs in the slots that are already there, and a way to choose one that a child can use: a grid of
       tiles like the song screen, a colour or a picture each rather than a typed name. (M)
-- [ ] A new, empty song, and a way to get the demo back. (S)
+- [ ] Back to new: the demo song again, and the lesson starting by itself again. Wanted before a unit that has
+      been tried out is given away. (S)
+- [ ] A new, empty song. (S)
 - [ ] The backup page (the kit's `kit_backup.h` is already in): try it, and say in the README how. (S)
 
 ## 4. More to play with
@@ -140,4 +142,4 @@ and the chip has no floating point.
 - 64 notes a track in a pattern; undo goes back eight steps.
 - A track at level 0 still sounds quietly under the fingers.
 - Four drums on one step: the tracks screen shows three pictures and a dot.
-- One song.
+- One song, one lesson, and no way back to new yet.
