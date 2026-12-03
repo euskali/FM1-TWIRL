@@ -1,4 +1,4 @@
-# The lesson, start to end, as a child would go through it the first time (nothing saved yet, so it is on): each
+# The lesson, start to end, as a child would go through it the first time (it starts with the FM-1): each
 # thing it asks for is done, and the stills on the way are compared dot for dot with design/screens by
 # tests/look_test.py lesson. PLAY, PLAY again, SELECT to the next track, EDIT, a key (D4), SELECT along, FX, HOME,
 # SEQ, PLAY: WELL DONE, and the lesson is over.

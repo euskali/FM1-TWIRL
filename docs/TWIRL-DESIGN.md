@@ -75,8 +75,9 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 
 ## The lesson
 
-A first walk through Twirl, for someone who has never seen it. It starts by itself when no song has been saved yet
-(the first time the FM-1 is switched on with Twirl), and GLO starts it again or ends it.
+A first walk through Twirl, for someone who has never seen it. It starts each time the FM-1 is switched on until
+it has been gone through to its end once (that is saved with the song); GLO starts it again at any time, or ends
+it for now.
 
 - Ten steps, each one thing to do. The hint line says it, the button it names blinks (for the keys, all of them
   glow), and a bar of ten pieces above the hint shows how far along: green done, white now, grey to come.

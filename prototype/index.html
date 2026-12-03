@@ -226,7 +226,8 @@ const say = (m, kind, ms) => { toast = {msg:String(m).toUpperCase(), kind:kind |
 let bootUntil = performance.now() + 1500;
 /* the lesson: ten small things to do, one after the other. The hint line says the next and its control blinks; a bar
    above the hint shows how far along. Nothing is locked: the lesson only watches for the thing it asked for. It
-   starts by itself the first time (no song saved yet), and GLO starts and ends it.
+   starts with the page until it has been gone through to its end once (song.learnt, saved with the song), and GLO
+   starts and ends it.
    A step: the control, the words, what blinks, the screen it is done on (if it matters) */
 const L = {PLAY:0, STOP:1, TRACK:2, EDIT:3, NOTE:4, MOVE:5, UNDO:6, HOME:7, SONG:8, PLAYSONG:9};
 const LESSON = [
@@ -245,7 +246,7 @@ const lesson = {on:false, step:0};
 function lessonStart(){ stopPlay(); ui.view = 'tracks'; lesson.step = 0; lesson.on = true; }
 function lessonDid(what){           /* she did this: if it is what the lesson asked for, on to the next */
   if (!lesson.on || lesson.step !== what) return;
-  if (++lesson.step === LESSON.length) { lesson.on = false; say('Well done', 'ok'); }
+  if (++lesson.step === LESSON.length) { lesson.on = false; if (!song.learnt) { song.learnt = true; saveSoon(); } say('Well done', 'ok'); }
 }
 function lessonAsk(){               /* what it asks for now: [the control, the words, what blinks] */
   const S = LESSON[lesson.step];
@@ -936,7 +937,7 @@ window.__fm1 = {ui, play, lesson, get song(){ return song; }, set song(s){ song 
     bootUntil = 0; toast.until = 0;
     return lcd.toDataURL('image/png');
   }};
-if (!saved) lessonStart();          /* nothing saved yet: the first time, so the lesson */
+if (!song.learnt) lessonStart();    /* until the lesson has been finished once, it starts with the page */
 requestAnimationFrame(draw);
 })();
 </script>

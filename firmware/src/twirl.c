@@ -17,7 +17,8 @@
  *   FX         undo                                                       SAVE  saves (and by itself, when it is quiet)
  *   SELECT     moves (lane, step, slot)   ALGORITHM  the track   PRESETS  the pattern   OCT- OCT+  the track's octave
  *   KNOB 1-4   note length, tempo, sound, track level
- *   GLO        the lesson: ten things to try, the hint line says each and its button blinks (by itself the first time)
+ *   GLO        the lesson: ten things to try, the hint line says each and its button blinks (by itself until it
+ *              has been finished once)
  *
  * The audio interrupt owns the voices: the main loop asks for a live note through a small queue (ev_put), and the
  * sequencer (seq_tick, 24 times a quarter from kit_clock.h) starts the pattern's notes. The main loop owns the song
@@ -56,7 +57,7 @@ typedef struct {
     uint32_t ver;
     uint8_t tempo, chain_len, snd[NTRK], lvl[NTRK];
     int8_t oct[NTRK];
-    uint8_t rsv[2];
+    uint8_t learnt, rsv;                        /* learnt: the lesson has been gone through to its end once */
     uint8_t chain[CHAIN_MAX];
     pat_t p[NPAT];
 } song_t;
@@ -496,8 +497,8 @@ static void edited(void) { dirty = 1; t_change = fm1_ms; redraw = 1; }
 
 /* the lesson: ten small things to do, one after the other. The hint line says the next and its button blinks; a
  * bar above the hint shows how far she is. Nothing is locked: every control works as ever, and the lesson only
- * watches for the thing it asked for. It starts by itself the first time (no song saved yet), and GLO starts and
- * ends it */
+ * watches for the thing it asked for. It starts with the FM-1 until it has been gone through to its end once
+ * (song.learnt, saved with the song), and GLO starts and ends it */
 enum { L_PLAY, L_STOP, L_TRACK, L_EDIT, L_NOTE, L_MOVE, L_UNDO, L_HOME, L_SONG, L_PLAYSONG, L_N };
 #define L_NOBTN 255u                            /* a step done with a knob: nothing to light */
 #define L_KEYS 254u                             /* a step done on the keys: they all glow */
@@ -526,7 +527,11 @@ static void lesson_start(void)
 static void lesson_did(uint32_t what)           /* she did this: if it is what the lesson asked for, on to the next */
 {
     if (!lesson_on || lesson_step != what) return;
-    if (++lesson_step == L_N) { lesson_on = 0; say("WELL DONE", TK_OK); }
+    if (++lesson_step == L_N) {                 /* all ten: over, and from now on it only comes when asked for */
+        lesson_on = 0;
+        if (!song.learnt) { song.learnt = 1; edited(); }
+        say("WELL DONE", TK_OK);
+    }
     redraw = 1;
 }
 static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it asks for now -> its button, L_KEYS or L_NOBTN */
@@ -1179,10 +1184,8 @@ static void app_main(void)
     static const uint8_t ENCS[7] = {ENC_SELECT, ENC_ALGORITHM, ENC_PRESETS, ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4};
     uint32_t prev = 0, k, sig, drawn = ~0u, arp_down = 0, arp_done = 0, arp_t0 = 0, boot_t0 = fm1_ms;
 
-    if (slot_load(0, &song, sizeof song) || !song_ok()) {              /* (a failed load leaves rubbish: start fresh) */
-        song_demo();
-        lesson_start();                         /* nothing saved yet: the first time, so the lesson */
-    }
+    if (slot_load(0, &song, sizeof song) || !song_ok()) song_demo();   /* (a failed load leaves rubbish: start fresh) */
+    if (!song.learnt) lesson_start();           /* until the lesson has been finished once, it starts with the FM-1 */
     clk_tempo = song.tempo;
 
     for (;;) {

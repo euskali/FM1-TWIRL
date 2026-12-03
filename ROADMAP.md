@@ -9,7 +9,8 @@ Last updated 2026-12-03.
 
 - The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, five
   sounds and a drum kit.
-- A lesson walks a new player through ten first things to try (GLO, and by itself the first time).
+- A lesson walks a new player through ten first things to try (GLO, and by itself until it has been finished
+  once).
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
 - **It has never run on an FM-1.** Everything so far is the base's host mode on a computer. That is the first
