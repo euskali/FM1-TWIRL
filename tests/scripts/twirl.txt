@@ -1,0 +1,36 @@
+# Twirl: the tracks, a pattern playing, the editor and a note put in, the drums, the song playing, a pattern copied
+# and the copy undone, a kick recorded while it plays, then quiet long enough for the song to be saved
+# The lesson has not been finished yet, so it is on: GLO ends it first (tests/scripts/lesson.txt goes through it).
+# (buttons: 2 FX, 3 SEL, 6 EDIT, 7 GLO, 8 HOME, 11 SEQ, 12 PLAY, 13 REC; encoders: 0 SELECT; keys: bit 7 = C4, bit 11 = E4)
+300 shot
+350 btn 7
+400 btn 12
+1750 shot
+1800 btn 12
+2000 btn 6
+2100 shot
+2200 enc 0 1
+2300 keys 0x80
+2500 keys 0
+2600 shot
+2700 btn 8
+2800 enc 0 -2
+2900 btn 6
+3000 shot
+3100 btn 11
+3200 shot
+3300 btn 12
+5300 shot
+5400 btn 12
+5500 btn 8
+5600 btn 3
+5700 shot
+5800 btn 2
+6000 btn 13
+6100 btn 12
+6700 keys 0x800
+6900 keys 0
+8600 btn 12
+8700 btn 6
+8800 shot
+11500 end

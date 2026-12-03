@@ -1,0 +1,25 @@
+# Twirl's look, held to its design: the screens that stand still, each compared dot for dot with design/screens by
+# tests/look_test.py (which names each shot below). The opening screen; the tracks; LEAD's notes, the cursor on
+# step 5; the drums; an empty pattern; the song; SAVED over it.
+# The lesson has not been finished yet, so it is on: GLO ends it first, and its LESSON OFF is gone by the next shot.
+# (buttons: 6 EDIT, 7 GLO, 8 HOME, 9 SAVE, 11 SEQ; encoders: 0 SELECT, 1 ALGORITHM, 6 PRESETS)
+200 shot
+300 btn 7
+1800 shot
+1900 btn 6
+2000 enc 0 4
+2200 shot
+2300 btn 8
+2400 enc 1 -2
+2500 btn 6
+2700 shot
+2800 btn 8
+2900 enc 1 2
+3000 enc 6 2
+3200 shot
+3300 enc 6 -2
+3400 btn 11
+3600 shot
+3700 btn 9
+3900 shot
+5500 end

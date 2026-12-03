@@ -52,6 +52,21 @@ jobs:
       - name: Host tests
         run: sh tests/run_tests.sh
 
+      - name: Twirl's screens and sound, from the host (tests/scripts/twirl.txt)
+        run: |
+          rm -f build/host/*.png build/host/*.ppm build/host/*.wav
+          sh tests/run_host.sh tests/scripts/twirl.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()             # (when a screen is not as designed, its shot and what differs are in here)
+        with:
+          name: twirl-host
+          path: |
+            build/host/twirl-*.png
+            build/host/twirl.wav
+            build/host/look/*.png
+          if-no-files-found: error
+
       - name: Release package (tags only, the FM-1)
         if: github.ref_type == 'tag'
         run: |
