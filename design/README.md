@@ -61,5 +61,7 @@ and push: `tests/look_test.py` says whether the firmware followed.
 - The 22 x 22 drum pictures and the sound and extra kit icons are in `twirl-lcd.json` but not drawn yet.
 - The words of most toasts, and of one hint (REC PRESS PLAY, when REC is on and nothing plays), are Twirl's, in
   the design's voice.
-- **The lesson is Twirl's own** and not in the hand-over: its hints, in the hint line's form, and its bar of ten
-  pieces at y 222 (2 dots tall, 22 wide on a pitch of 24 from x 1: green done, white now, outline to come).
+- **The lessons are Twirl's own** and not in the hand-over: their hints, in the hint line's form; the bar at y 222
+  (2 dots tall, a piece a step with 2 dots between, across x 1 to 238: green done, white now, outline to come);
+  and the LESSONS screen (the title in the display face, a row a lesson laid out as a lane: a 6-dot bar, outline or
+  green once done, the name, DONE in green at the right, the cursor round the row).

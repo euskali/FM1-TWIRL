@@ -1,0 +1,10 @@
+# Back to new: ARP held from switching on through the opening screen. Meanwhile the pattern is changed (PRESETS) and
+# the tempo (KNOB 2), so that there is something to put back: afterwards it is pattern A at 100 again, the first
+# lesson is on, and LIKE NEW says so. Compared dot for dot by tests/look_test.py new.
+# (buttons: 10 ARP; encoders: 3 KNOB 2, 6 PRESETS)
+100 btndown 10
+200 enc 6 1
+300 enc 3 5
+1700 btnup 10
+1800 shot
+3200 end

@@ -1,0 +1,51 @@
+# The lesson MAKE A BEAT, start to end: GLO ends the first lesson, GLO shows the lessons, SELECT to the second, GLO
+# starts it in the first empty pattern (C) on the drums. EDIT; a kick on 1 2 3 4; a snare on 2 and 4; four hats in
+# between; PLAY, PLAY: WELL DONE. The stills on the way are compared dot for dot by tests/look_test.py beat.
+# (buttons: 6 EDIT, 7 GLO, 12 PLAY; encoders: 0 SELECT; keys: bit 0 = F3 the kick, bit 4 = A3 the snare, bit 7 = C4
+# the hat; a hit put in moves the cursor on by one)
+300 btn 7
+1600 btn 7
+1700 enc 0 1
+1900 shot
+2000 btn 7
+2200 shot
+2300 btn 6
+2500 shot
+2600 keys 0x1
+2700 keys 0
+2800 enc 0 3
+2900 keys 0x1
+3000 keys 0
+3100 enc 0 3
+3200 keys 0x1
+3300 keys 0
+3400 enc 0 3
+3500 keys 0x1
+3600 keys 0
+3800 shot
+3900 enc 0 -9
+4000 keys 0x10
+4100 keys 0
+4200 enc 0 7
+4300 keys 0x10
+4400 keys 0
+4600 shot
+4700 enc 0 -11
+4800 keys 0x80
+4900 keys 0
+5000 enc 0 3
+5100 keys 0x80
+5200 keys 0
+5300 enc 0 3
+5400 keys 0x80
+5500 keys 0
+5600 enc 0 3
+5700 keys 0x80
+5800 keys 0
+6000 shot
+6100 btn 12
+6800 btn 12
+8200 shot
+8300 btn 7
+8500 shot
+9000 end

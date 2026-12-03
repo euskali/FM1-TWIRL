@@ -25,8 +25,10 @@ run "Twirl: the tracks, the editor, the drums, the song, a copy undone, a record
 run "Twirl's look, baked: the firmware's tables and the prototype's are what design/twirl-lcd.json gives" python3 tools/design_gen.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
-run "Twirl's lesson, gone through: every step done as it asks (tests/scripts/lesson.txt)" sh tests/run_host.sh tests/scripts/lesson.txt
-run "Twirl's lesson, held: what it shows on the way against design/screens, dot for dot" python3 tests/look_test.py lesson
+for s in lesson beat songl new; do              # the three lessons gone through, every step done as it asks; back to new
+    run "Twirl, tests/scripts/$s.txt: gone through on the host" sh tests/run_host.sh tests/scripts/$s.txt
+    run "Twirl, tests/scripts/$s.txt: what it shows on the way against design/screens, dot for dot" python3 tests/look_test.py $s
+done
 run "MIDI clock sync: locked to a master for 5 minutes, no drift (kit_clock.h)" python3 tests/clock_sync_test.py
 $CC -Ifirmware/hal -Ifirmware/src -o "$OUT/backup_test" tests/backup_test.c
 run "backup over SysEx: HELLO, READ, ERASE, WRITE, DONE, the region guard (kit_backup.h)" "$OUT/backup_test"

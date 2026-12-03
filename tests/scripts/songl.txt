@@ -1,0 +1,32 @@
+# The lesson MAKE A SONG, start to end: GLO ends the first lesson, GLO shows the lessons, SELECT to the third, GLO
+# starts it. SEQ; PLAY, PLAY; HOME; SEL copies A to C; EDIT; a key (D4) changes the copy; SEQ; SELECT to the +;
+# PRESETS adds the copy as a fifth bar; PLAY: WELL DONE. The stills on the way are compared dot for dot by
+# tests/look_test.py songl.
+# (buttons: 3 SEL, 6 EDIT, 7 GLO, 8 HOME, 11 SEQ, 12 PLAY; encoders: 0 SELECT, 6 PRESETS; keys: bit 9 = D4)
+300 btn 7
+1600 btn 7
+1700 enc 0 2
+1800 btn 7
+2000 shot
+2100 btn 11
+2200 btn 12
+2800 btn 12
+2900 btn 8
+3100 shot
+3200 btn 3
+3300 btn 6
+4600 shot
+4700 keys 0x200
+4900 keys 0
+5000 btn 11
+5200 shot
+5300 enc 0 4
+5500 shot
+5600 enc 6 1
+5800 shot
+5900 btn 12
+6600 btn 12
+8000 shot
+8100 btn 7
+8300 shot
+8800 end

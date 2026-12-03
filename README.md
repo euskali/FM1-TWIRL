@@ -35,9 +35,13 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Saves by itself** when nothing sounds, and with SAVE. FX takes back the last eight changes.
 - **Says what to press:** one line at the bottom of every screen names the control that matters now. Colour means
   one thing each: white is the cursor, green is the music, red is recording.
-- **A lesson built in:** Twirl walks a new player through ten things to try, from PLAY to a first note to the
-  song. The line at the bottom says each one, its button blinks, and a bar shows how far along she is. Nothing is
-  locked while it runs. It starts with the FM-1 until it has been finished once; GLO starts it again, or ends it.
+- **Lessons built in:** FIRST STEPS walks a new player through ten things to try, from PLAY to a first note to the
+  song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats. MAKE A SONG shows what a song is made of:
+  hear it, copy a part, change the copy, add it to the end. The line at the bottom says each step, its button
+  blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
+  runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
+- **Back to new:** hold ARP while switching on, through the opening screen. The demo song is back and the first
+  lesson starts again. The song that was there is gone.
 
 | Control | Does |
 | --- | --- |
@@ -49,7 +53,8 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
 | KNOB 1 to 4 | Note length, tempo, sound, track level |
-| GLO | The lesson: starts it, or ends it |
+| GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
+| ARP held while switching on | Back to new |
 
 The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
 
@@ -82,6 +87,7 @@ git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
 tests/run_host.sh tests/scripts/twirl.txt   # Twirl on your computer: build/host/twirl.wav and screen PNGs
 ./build.sh                                  # -> build/twirl.fwsc (fails on what would brick the FM-1)
 tests/run_tests.sh                          # the host tests (after a build of every board, as the workflow does)
+python3 tools/fm1_install.py build/twirl.fwsc   # onto an FM-1 over USB; asks before it writes (--info: what runs there)
 ```
 
 The host tests also hold the firmware's screens to the design, dot for dot (`tests/look_test.py` against

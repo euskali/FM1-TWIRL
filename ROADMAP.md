@@ -9,8 +9,9 @@ Last updated 2026-12-03.
 
 - The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, five
   sounds and a drum kit.
-- A lesson walks a new player through ten first things to try (GLO, and by itself until it has been finished
-  once).
+- Three lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT and MAKE A
+  SONG. GLO shows them.
+- Back to new: ARP held while switching on.
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
 - **It has never run on an FM-1.** Everything so far is the base's host mode on a computer. That is the first
@@ -26,7 +27,9 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       firmware, and the USB rescue (hold OCT- while switching on). (S)
 - [ ] Boot the development package in an FM-1 emulator before the hardware, if one runs it. The hub's knowledge
       base names one that takes a `.fwsc`. (S)
-- [ ] Install the development package (`twirl-fwsc` from a workflow run) and go through the screens. Look for:
+- [ ] Install the development package (`twirl-fwsc` from a workflow run; over USB with
+      `python3 tools/fm1_install.py twirl.fwsc`, which needs `mido` and `python-rtmidi`) and go through the
+      screens. Look for:
       the opening screen and colours right way up and the right colours; every key, button and knob doing what the
       screen says, the knobs turning the right way. (S)
 - [ ] **Sound:** ten voices and the drums at once without crackle or dropouts. If the audio interrupt runs out of
@@ -35,6 +38,8 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       If it lags or the keys feel slow, redraw only what moved: the playhead's column, the lane that changed. (M)
 - [ ] Saving: make a song, switch off, switch on. Then the same after an install of another firmware and back. (S)
 - [ ] MIDI in plays the selected track; the MIDI clock runs the transport. (S)
+- [ ] The lessons' lights: the button a step asks for blinks, the keys it asks for glow. And back to new: ARP held
+      while switching on shows LIKE NEW. Neither can be seen on a computer. (S)
 
 Done when: a pattern can be made, played, saved and found again after a power cycle, on the unit it is meant for.
 
@@ -53,8 +58,8 @@ Done when: the demo song sounds like something one would want to add to.
 
 - [ ] Seven more songs in the slots that are already there, and a way to choose one that a child can use: a grid of
       tiles like the song screen, a colour or a picture each rather than a typed name. (M)
-- [ ] Back to new: the demo song again, and the lesson starting by itself again. Wanted before a unit that has
-      been tried out is given away. (S)
+- [x] Back to new: the demo song again, and the first lesson starting by itself again (ARP held while switching
+      on).
 - [ ] A new, empty song. (S)
 - [ ] The backup page (the kit's `kit_backup.h` is already in): try it, and say in the README how. (S)
 
@@ -62,8 +67,13 @@ Done when: the demo song sounds like something one would want to add to.
 
 Roughly in order of how much they add for how much they cost.
 
-- [ ] More lessons, chosen from a small list: recording with REC, building a song with PRESETS, copying a pattern
-      with SEL. The first one is a table of ten steps; another is another table. (S each)
+- [x] More lessons, chosen from a list: MAKE A BEAT and MAKE A SONG.
+- [ ] More lessons still: recording with REC; a bass line under a beat; a tune over both. A lesson is a table of
+      steps. (S each)
+- [ ] **Shaping sounds, and a lesson on it.** Twirl has five ready sounds and nothing to shape them with. Give
+      each pitched track four things to turn on the four knobs while ENV is held down or lit: how fast a note
+      starts, how long it rings, how bright it is, how much it wobbles. Then MAKE A SOUND teaches them one at a
+      time. This changes the sound code, which nobody has heard on an FM-1 yet, so it comes after step 1. (M, then S)
 - [ ] A sound picker with the design's sound icons (beep, flute, buzz, bell are drawn and waiting). (S)
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
@@ -126,8 +136,8 @@ Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
 | Songs | 1 slot (a song is 8 KB) | 8 slots of 16 KB | 7 slots |
 | Other saved data | none | 4 KB of settings, 8 blobs of 4 KB | all |
 
-There are no samples: every sound is worked out as it plays, which is why it is small. The lesson cost about a
-kilobyte. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
+There are no samples: every sound is worked out as it plays, which is why it is small. The three lessons cost
+about three kilobytes together. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
 and the chip has no floating point.
 
 ## Keeping things in step
@@ -142,4 +152,4 @@ and the chip has no floating point.
 - 64 notes a track in a pattern; undo goes back eight steps.
 - A track at level 0 still sounds quietly under the fingers.
 - Four drums on one step: the tracks screen shows three pictures and a dot.
-- One song, one lesson, and no way back to new yet.
+- One song. Three lessons, none on sounds.
