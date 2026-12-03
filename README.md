@@ -119,4 +119,5 @@ M. Geisler (genkigenki); the loader's screen is after Skiff (illuminus5); the ki
 ## Licence
 
 GPL-3.0-only, as Dinghy, Felucca and SLOOP: you may change and share it, and whoever gets the firmware gets its
-source. Details, credits and third-party parts are in [LICENSING.md](LICENSING.md).
+source. A changed version goes out under its own name and its own mark: "Twirl" and the Twirl mark stand for this
+project. Details, credits and third-party parts are in [LICENSING.md](LICENSING.md).

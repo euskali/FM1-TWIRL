@@ -88,7 +88,5 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 
 - What ENV, LFO and GLO do.
 - How songs are named and chosen among the save slots.
-- Whether the drum lane keeps its pictures or goes to the hand-over's bars with a picture legend
-  ([../design/README.md](../design/README.md)).
 
 What comes next is in [../ROADMAP.md](../ROADMAP.md).

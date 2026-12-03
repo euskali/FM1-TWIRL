@@ -55,7 +55,8 @@ def make_c(d):
     o.append(" * Twirl's look as tables: the 16 colours, the three bitmap faces, the icons and the mark.")
     o.append(" * Written by tools/design_gen.py from design/twirl-lcd.json: change that, not this.")
     o.append(" * The faces are baked from Unbounded and Atkinson Hyperlegible (SIL Open Font License 1.1,")
-    o.append(" * design/licenses/); the smallest is hand-set. A bitmap is rows of bytes, the left dot in the top bit. */")
+    o.append(" * design/licenses/); the smallest is hand-set. A bitmap is rows of bytes, the left dot in the top bit.")
+    o.append(" * The name Twirl and the mark below: additional terms under section 7 of the GPL, in LICENSING.md. */")
     o.append("enum { " + ", ".join("K_" + c_ident(p["name"]) for p in d["palette"]) + ", K_N };")
     o.append("static const uint16_t TW_PAL[K_N] = {" + ", ".join(p["rgb565"] for p in d["palette"]) + "};")
     for p in d["palette"]:

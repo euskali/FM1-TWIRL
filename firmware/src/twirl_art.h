@@ -3,7 +3,8 @@
  * Twirl's look as tables: the 16 colours, the three bitmap faces, the icons and the mark.
  * Written by tools/design_gen.py from design/twirl-lcd.json: change that, not this.
  * The faces are baked from Unbounded and Atkinson Hyperlegible (SIL Open Font License 1.1,
- * design/licenses/); the smallest is hand-set. A bitmap is rows of bytes, the left dot in the top bit. */
+ * design/licenses/); the smallest is hand-set. A bitmap is rows of bytes, the left dot in the top bit.
+ * The name Twirl and the mark below: additional terms under section 7 of the GPL, in LICENSING.md. */
 enum { K_GROUND, K_SURFACE, K_OUTLINE, K_TEXT_2, K_TEXT, K_PLAY, K_WARN, K_RECORD, K_LILAC, K_SKY, K_PINK, K_AQUA, K_COBALT, K_BERRY, K_TEAL, K_GRAPE, K_N };
 static const uint16_t TW_PAL[K_N] = {0x0000, 0x10A2, 0x2945, 0x9CD3, 0xF79E, 0x3E8D, 0xF586, 0xFAEB, 0xD5DF, 0x4CFF, 0xFAD8, 0x2F3E, 0x12D8, 0xB8ED, 0x038D, 0x90DC};
 

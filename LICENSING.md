@@ -31,15 +31,25 @@ everything below the first row of the table is Dinghy's own account of who made 
 | Martian Mono (Copyright 2020 The Martian Mono Project Authors): Twirl's `tiny` face is hand-set after it, and the prototype's page loads it, Unbounded and Atkinson Hyperlegible from Google Fonts | SIL OFL 1.1 | `design/licenses/OFL-MartianMono.txt` |
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
 
-## The logo
+## The name and the mark
 
 Dinghy's logo (the designburg signet, all rights reserved, not under the GPL) marks Dinghy itself and is not in this
 repository.
 
 Twirl's mark (headphones over a face with a twirled mustache, of the MustacheOS family) is by euskali. The firmware
 draws it, so its dots are in the source (`design/twirl-lcd.json`, `firmware/src/twirl_art.h`, the prototype) and
-come under the GPL with it. The GPL is a copyright licence: it says nothing about using the name Twirl or the mark
-to name another project.
+come under the GPL with the rest: an unchanged Twirl may be passed on as it is, name and mark included.
+
+The name and the mark stand for this project. For what euskali added (the first row of the table above), these
+terms apply on top of the GPL, as its section 7 allows:
+
+- **A changed version is marked as different** (section 7c): give it another name than Twirl and another mark than
+  Twirl's, and say that it is based on Twirl.
+- **No trademark rights** (section 7e): nothing here grants a right under trademark law to the names "Twirl" and
+  "MustacheOS" or to the Twirl mark.
+
+Twirl is free and is meant to stay free. The GPL lets anyone pass it on, also for money, but only with its source
+and under this same licence, so nobody can make it theirs alone.
 
 ## Trademarks
 

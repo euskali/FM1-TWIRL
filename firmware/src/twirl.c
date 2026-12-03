@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Twirl: a friendly tracker for the M-VAVE FM-1. Copyright (C) 2026 euskali.
+ * The name Twirl and its mark: additional terms under section 7 of the GPL, in LICENSING.md.
  * On Dinghy's platform (zvenson; Felucca: Leo Kuroshita; SLOOP: isod89), see LICENSING.md. The way this file polls,
  * talks to the audio interrupt and saves only when nothing sounds is Dinghy's dinghy.c.
  *

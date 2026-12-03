@@ -54,8 +54,8 @@ and push: `tests/look_test.py` says whether the firmware followed.
 
 ## Where Twirl departs from the hand-over
 
-- **Drum hits on the tracks screen are pictures, not bars.** The hand-over draws a hit as a 10 x 5 bar in one of six
-  rows. Twirl draws the design's 11 x 11 picture of the drum instead, in three bands at y + 1, y + 13 and y + 25
+- **Drum hits on the tracks screen are pictures, not bars** (decided 2026-12-03). The hand-over draws a hit as a
+  10 x 5 bar in one of six rows. Twirl draws the design's 11 x 11 picture of the drum instead, in three bands at y + 1, y + 13 and y + 25
   (kick and tom low, snare and clap, the hats high), so a child sees which drum it is without learning which row
   is which. A second drum of one band on a step takes the next free band; a fourth on one step is a dot.
 - The 22 x 22 drum pictures and the sound and extra kit icons are in `twirl-lcd.json` but not drawn yet.
