@@ -20,7 +20,7 @@ HOST = ROOT / "build" / "host"
 
 def count(script):              # -> (instructions in all, frames of sound)
     out = HOST / "perf"
-    r = subprocess.run(["valgrind", "--tool=callgrind", "--callgrind-out=%s" % (HOST / "perf.callgrind"),
+    r = subprocess.run(["valgrind", "--tool=callgrind", "--callgrind-out-file=%s" % (HOST / "perf.callgrind"),
                         str(HOST / "twirl"), str(out), str(script)], capture_output=True, text=True)
     ir = re.search(r"Collected\s*:\s*(\d+)", r.stderr)
     fr = re.search(r"\((\d+) frames\)", r.stdout)
