@@ -275,7 +275,7 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
 /* the drums: one voice each, made of a swept sine or of filtered noise. Levels and pitches move every 16 frames */
 typedef struct { uint32_t ph, inc, inc_end, tph, tinc, t, wait; int32_t a, a2, pk, lp, lp2; uint8_t on; } drum_t;
 static drum_t drum[NDRUM];
-static uint32_t rng = 0x2545F491u;
+static uint32_t nz_seed = 0x2545F491u;
 static const int16_t DPEAK[NDRUM] = {14000, 9000, 8000, 7500, 4500, 4000};
 
 static void drum_trig(uint32_t d, uint32_t wait, uint32_t live)
@@ -320,8 +320,8 @@ static void drum_render(uint32_t d, int32_t *out, uint32_t n)
             q->ph += q->inc;
             s = (sine(q->ph) * (q->a >> 8)) >> 15;
         } else {
-            rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
-            nz = (int32_t)rng >> 16;
+            nz_seed ^= nz_seed << 13; nz_seed ^= nz_seed >> 17; nz_seed ^= nz_seed << 5;
+            nz = (int32_t)nz_seed >> 16;
             if (d == 2u) {                      /* noise around 1.9 kHz, and a short falling tone */
                 q->lp += ((nz - q->lp) * 11400) >> 15; q->lp2 += ((nz - q->lp2) * 3950) >> 15;
                 q->tph += q->tinc;
@@ -667,7 +667,7 @@ static void octave(int32_t d)
     s[7] = o < 0 ? '-' : '+'; s[8] = (char)('0' + (o < 0 ? -o : o));
     say(s);
 }
-static void press(uint32_t b)
+static void btn_press(uint32_t b)
 {
     switch (b) {
     case BTN_HOME: ui.view = V_TRACKS; break;
@@ -695,7 +695,7 @@ static void press(uint32_t b)
 
 /* the knobs */
 static const uint8_t LENS[5] = {1, 2, 4, 8, 16};
-static void turn(uint32_t enc, int32_t d)
+static void enc_turn(uint32_t enc, int32_t d)
 {
     uint32_t t = ui.trk, i;
     int32_t v;
@@ -782,7 +782,7 @@ static const uint16_t PCOL[NPAT] = {RGB(255, 107, 107), RGB(255, 169, 77), RGB(2
 
 static void txt(int32_t x, int32_t y, const char *s, uint16_t c) { cv_text(x, y, &FONT_S, s, c); }
 static void txt_r(int32_t xr, int32_t y, const char *s, uint16_t c) { cv_text(xr - text_w(&FONT_S, s), y, &FONT_S, s, c); }
-static void frame(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c, int32_t t)
+static void box_frame(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c, int32_t t)
 {
     cv_rect(x, y, w, t, c); cv_rect(x, y + h - t, w, t, c);
     cv_rect(x, y, t, h, c); cv_rect(x + w - t, y, t, h, c);
@@ -846,7 +846,7 @@ static void draw_tracks(void)
                 cv_rect(GX + q->n[t][i].s * SW + 1, y, q->n[t][i].l * SW - 2, 4, col);
             }
         }
-        if (t == ui.trk) frame(0, y0, 240, h, C_WHITE, 1);
+        if (t == ui.trk) box_frame(0, y0, 240, h, C_WHITE, 1);
     }
     if (playing_here()) cv_rect(GX + sq_step * SW, 36, 2, 158, C_WHITE);
     txt(0, 202, "SONG", T_DIM);
@@ -918,7 +918,7 @@ static void draw_edit(void)
             cv_rect(x, y, 2, rh - 3, T_FG);                        /* where it starts */
         }
     }
-    frame(cx, gy, SW, gh, C_WHITE, 1);
+    box_frame(cx, gy, SW, gh, C_WHITE, 1);
     if (playing_here()) cv_rect(GX + sq_step * SW, gy, 2, gh, C_WHITE);
     for (b = 0; b < 4u; b++) { s[0] = (char)('1' + b); s[1] = 0; tiny(GX + (int32_t)b * 48 + 3, 208, s, T_DIM, 2); }
     cv_rect(cx + 2, 205, 8, 2, C_WHITE);
@@ -948,10 +948,10 @@ static void draw_song(void)
             tiny(x + 3, y + 3, s, C_BLACK, 1);
             if (clk_run && sq_song && sq_slot == i) cv_rect(x + 4, y + h - 6, w - 8, 3, C_BLACK);
         } else if (i == n) {
-            frame(x, y, w, h, T_BEAT, 1);
+            box_frame(x, y, w, h, T_BEAT, 1);
             cv_text(x + 20, y + 5, &FONT_L, "+", T_DIM);
-        } else frame(x, y, w, h, T_LINE, 1);
-        if (i == ui.slot) frame(x - 2, y - 2, w + 4, h + 4, C_WHITE, 2);
+        } else box_frame(x, y, w, h, T_LINE, 1);
+        if (i == ui.slot) box_frame(x - 2, y - 2, w + 4, h + 4, C_WHITE, 2);
     }
     txt(0, 224, ui.slot >= n ? "PRESETS ADDS A BAR" : "PRESETS CHANGES  ARP CUTS", T_DIM);
 }
@@ -1034,14 +1034,14 @@ static void app_main(void)
         for (k = 0; k < 14u; k++) {
             if (!(b >> k & 1u)) continue;
             if (k == BTN_ARP) { arp_down = 1; arp_done = 0; arp_t0 = fm1_ms; }   /* a tap erases, a hold clears: on the way up */
-            else press(k);
+            else btn_press(k);
         }
         if (arp_down) {
             if (rel >> BTN_ARP & 1u) { arp_down = 0; if (!arp_done) erase_tap(); }
             else if (!arp_done && fm1_ms - arp_t0 > 700u) { arp_done = 1; erase_hold(); }
         }
         for (k = 0; k < 7u; k++)
-            if ((e = fm1_enc_take(ENCS[k])) != 0) turn(ENCS[k], e);
+            if ((e = fm1_enc_take(ENCS[k])) != 0) enc_turn(ENCS[k], e);
 
         midi_poll(0);
         leds();
