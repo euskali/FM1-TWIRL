@@ -11,6 +11,8 @@ Last updated 2026-12-03.
   kit and sixteen sounds, each track's shaped with four knobs (ENV).
 - Four lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG
   and MAKE A SOUND. GLO shows them.
+- Eight songs, picked from a screen of tiles (LFO); a new one in any free place; erase, and a way back.
+- A count-in and a click for recording.
 - Back to new: ARP held while switching on.
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
@@ -55,18 +57,24 @@ Nobody has listened to Twirl's sounds yet. The numbers are right, and the tests 
       of a table. (S)
 - [ ] Listen to the sixteen sounds and the kit on the FM-1's own output and tune them: levels between tracks and
       between sounds, the kick's weight, the hats' length, the bell's ring. (M)
-- [ ] A count-in or a click for recording, so the first note has something to land on. (S)
+- [x] A count-in and a click for recording, so the first note has something to land on.
+- [ ] Listen to the click: its pitch, its level against the tracks, and whether it should stop once there are
+      drums to play to. (S)
 - [ ] The level knob in more useful steps, and level 0 as a clear mute. (S)
 
 Done when: the demo song sounds like something one would want to add to.
 
 ## 3. More than one song
 
-- [ ] Seven more songs in the slots that are already there, and a way to choose one that a child can use: a grid of
-      tiles like the song screen, a colour or a picture each rather than a typed name. (M)
-- [x] Back to new: the demo song again, and the first lesson starting by itself again (ARP held while switching
-      on).
-- [ ] A new, empty song. (S)
+- [x] Seven more songs in the slots that were already there, chosen from a grid of tiles (LFO). A song is told by
+      its number and by its bars drawn small in their patterns' colours.
+- [x] Back to new: the demo song again, alone, and the first lesson starting by itself again (ARP held while
+      switching on).
+- [x] A new, empty song: any free place. Erasing a song (ARP held), and FX to bring it back.
+- [ ] On an FM-1: open, erase and bring back songs and listen for how long the sound stops (a song is four sectors
+      of flash, some 0.2 s to write); switch off and on and find the open song open. (S)
+- [ ] A song's own colour or picture, if numbers and bars are not enough to tell eight apart. (S)
+- [ ] Copy a song into a free place, to try something on a copy. (S)
 - [ ] The backup page (the kit's `kit_backup.h` is already in): try it, and say in the README how. (S)
 
 ## 4. More to play with
@@ -143,7 +151,7 @@ Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
 | Program (code, letters, pictures) | 83 KB | 568 KB | 85 % |
 | Memory while it runs | 47 KB | 96 KB | half |
 | The pool (big buffers; the screen's canvas is in it) | 113 KB | 336 KB | two thirds |
-| Songs | 1 slot (a song is 8 KB) | 8 slots of 16 KB | 7 slots |
+| Songs | up to 8, one a slot (a song is 8 KB) | 8 slots of 16 KB | half of each slot |
 | Other saved data | none | 4 KB of settings, 8 blobs of 4 KB | all |
 
 There are no samples: every sound is worked out as it plays, which is why it is small. The first three lessons cost
@@ -174,5 +182,4 @@ The drums on top of ten voices are not counted yet.
 - 64 notes a track in a pattern; undo goes back eight steps.
 - A track at level 0 still sounds quietly under the fingers.
 - Four drums on one step: the tracks screen shows three pictures and a dot.
-- One song.
 - The sounds' names are from how they are built, not from how they sound: nobody has heard them yet.

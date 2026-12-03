@@ -22,11 +22,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
-  const f = window.__fm1; f.song = f.demoSong();
-  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0});
+  const f = window.__fm1; f.fresh();
+  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
   Object.assign(f.lesson, {on:false, which:0, step:0});
-  const o = {}, ui = f.ui, song = f.song;
+  const o = {}, ui = f.ui, shelf = f.shelf;
+  let song = f.song;
   const les = (which, step) => Object.assign(f.lesson, {on:true, which, step});
   const hits = (d, steps) => steps.forEach(s => song.p[2].t[0].push({s, l:1, n:d}));
   const copyA = () => { song.p[2] = JSON.parse(JSON.stringify(song.p[0])); };
@@ -56,7 +57,7 @@ SET = """(name) => {
     if (n >= 4) { hits(2, [4, 12]); ui.last[0] = 2; }
     if (n >= 5) { hits(4, [2, 6, 10, 14]); ui.cur = 15; ui.last[0] = 4; }
     if (name === 'beat-1') ui.view = 'tracks';
-    if (name === 'beat-done' || name === 'lessons-beat') song.learnt = 2; else les(1, n - 1);
+    if (name === 'beat-done' || name === 'lessons-beat') shelf.learnt = 2; else les(1, n - 1);
     if (name === 'lessons-beat') ui.view = 'lessons';
   }
   // MAKE A SONG (tests/scripts/songl.txt): A copied to C, a note more in the copy, the copy added as a fifth bar
@@ -66,7 +67,7 @@ SET = """(name) => {
     if (n >= 9) { song.p[2].t[2].push({s:0, l:2, n:62}); Object.assign(ui, {view:'song', cur:2}); ui.last[2] = 62; }
     if (n >= 10) ui.slot = 4;
     if (n >= 11) song.chain.push(2);
-    if (name === 'songl-done' || name === 'lessons-songl') song.learnt = 4; else les(2, n - 1);
+    if (name === 'songl-done' || name === 'lessons-songl') shelf.learnt = 4; else les(2, n - 1);
     if (name === 'lessons-songl') ui.view = 'lessons';
   }
   // a sound's screen: LEAD's, as it comes
@@ -77,8 +78,35 @@ SET = """(name) => {
     if (n >= 2) ui.view = 'sound';
     if (n >= 4) { song.snd[2] = 1; song.shp[2] = [4, 3, 4, 4]; }
     if (n >= 11) song.shp[2] = [6, 2, 6, 7];
-    if (name === 'soundl-done' || name === 'lessons-soundl') song.learnt = 8; else les(3, n - 1);
+    if (name === 'soundl-done' || name === 'lessons-soundl') shelf.learnt = 8; else les(3, n - 1);
     if (name === 'lessons-soundl') ui.view = 'lessons';
+  }
+  // the songs (tests/scripts/songs.txt): the first day; the cursor on an empty one; a new song in 3, a note put in it;
+  // song 1 opened again; song 3 erased; and brought back
+  if (name === 'songs' || name === 'songs-new') { ui.view = 'songs'; ui.sng = name === 'songs' ? 0 : 2; }
+  if (name === 'song-new' || name === 'songs-two' || name === 'song-1' || name.indexOf('songs-') === 0 && name !== 'songs-new') {
+    const three = f.newSong();
+    shelf.songs[0] = f.demoSong();
+    if (name === 'song-new') { shelf.cur = 2; f.song = three; o.toast = ['NEW SONG', 'ok']; }
+    else {
+      three.p[0].t[2].push({s:0, l:2, n:60});
+      if (name === 'songs-two') { shelf.cur = 2; f.song = three; Object.assign(ui, {view:'songs', sng:2}); }
+      else {
+        if (name !== 'songs-erased') shelf.songs[2] = three;
+        if (name === 'song-1') o.toast = ['SONG 1', 'info']; else Object.assign(ui, {view:'songs', sng:2});
+        if (name === 'songs-erased') o.toast = ['SONG 3 ERASED', 'danger'];
+        if (name === 'songs-back') o.toast = ['SONG 3 IS BACK', 'ok'];
+      }
+    }
+    song = f.song;
+  }
+  // the count-in (tests/scripts/rec.txt): REC on; PLAY: the first beat, the third; the pattern, on its third step
+  if (name === 'rec-armed' || name.indexOf('count-') === 0 || name === 'rec-step-3') {
+    ui.rec = true;
+    if (name !== 'rec-armed') f.play.on = true;
+    if (name === 'count-1') o.count = 1;
+    if (name === 'count-3') o.count = 3;
+    if (name === 'rec-step-3') Object.assign(f.play, {vStep:2, vPat:0});
   }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
@@ -88,7 +116,9 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "lessons", "lessons-2", "lesson-1", "lesson-4", "lesson-5", "lesson-8", "lesson-10",
          "beat-1", "beat-2", "beat-3", "beat-4", "beat-5", "beat-done", "lessons-beat",
          "songl-1", "songl-5", "songl-7", "songl-9", "songl-10", "songl-11", "songl-done", "lessons-songl",
-         "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl", "like-new"]
+         "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
+         "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1",
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new"]
 
 
 def main():

@@ -5,6 +5,12 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Eight songs.** LFO shows them, a tile each: its number, and its bars as small blocks in their patterns'
+  colours. LFO again opens the one under the cursor; on a + it makes a new, empty song. ARP held there erases a
+  song, and FX there brings the last one erased back. The song that is open and the lessons done are remembered
+  when the FM-1 is switched off. Back to new erases all of them.
+- **A count-in.** PLAY with REC on counts a bar in before the pattern starts: four clicks, the beat on a red tile.
+  A click keeps the beat for as long as it records. A key a moment before the first beat lands on it.
 - **Sounds to shape.** ENV opens the selected track's sound: its name and picture, and four columns for the four
   knobs. START is how fast a note comes in, RING how long it stays after it is let go, BRIGHT how dull or sharp it
   is, WOBBLE how much its pitch moves. Each track keeps its own shape, saved with the song.

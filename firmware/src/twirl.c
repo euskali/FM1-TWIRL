@@ -13,15 +13,18 @@
  *              cursor moves on when the keys are let go
  *   SEQ        the song: PRESETS changes a slot, or adds one on the +
  *   PLAY       loops the pattern; from the song, plays the chain          REC   while it plays, the keys record
+ *              (PLAY with REC on: a bar is counted in first, and a click keeps the beat while it records)
  *   ARP        erases at the cursor, held: the whole track                SEL   copies the pattern to the next empty one
  *   FX         undo                                                       SAVE  saves (and by itself, when it is quiet)
  *   SELECT     moves (lane, step, slot)   ALGORITHM  the track   PRESETS  the pattern   OCT- OCT+  the track's octave
  *   KNOB 1-4   note length, tempo, sound, track level
  *   ENV        the selected track's sound, to shape: KNOB 1-4 are how it starts, how long it rings, how bright it
  *              is and how much it wobbles; PRESETS picks another sound
+ *   LFO        the songs, eight of them, a tile each; again: the one under the cursor is opened (a + : a new one).
+ *              ARP held there erases a song, FX there brings the last one erased back
  *   GLO        the lessons: things to try one after the other, the hint line says each and its button blinks (the
  *              first one by itself until it has been finished once)
- *   ARP held while switching on, through the opening screen: back to new (the demo song, the first lesson)
+ *   ARP held while switching on, through the opening screen: back to new (the demo song alone, the first lesson)
  *
  * The audio interrupt owns the voices: the main loop asks for a live note through a small queue (ev_put), and the
  * sequencer (seq_tick, 24 times a quarter from kit_clock.h) starts the pattern's notes. The main loop owns the song
@@ -60,7 +63,7 @@ typedef struct {
     uint32_t ver;
     uint8_t tempo, chain_len, snd[NTRK], lvl[NTRK];
     int8_t oct[NTRK];
-    uint8_t learnt, rsv;                        /* learnt: bit i, lesson i has been gone through to its end once */
+    uint8_t rsv[2];
     uint8_t shp[NTRK][4];                       /* a pitched track's sound, shaped: how fast a note starts, how long it
                                                  * rings, how bright it is, how much it wobbles; each 0..8 */
     uint8_t chain[CHAIN_MAX];
@@ -68,6 +71,17 @@ typedef struct {
 } song_t;
 static song_t song;
 _Static_assert(sizeof(song_t) <= SLOT_MAX, "the song fits a slot");
+
+/* More than one song: one a slot (store.h has NSLOT of them), one of them open and worked on in `song`. What is not
+ * a song's own is in the settings: which one is open, and the lessons gone through to their end (a bit each) */
+#define NSONG NSLOT
+#define SET_VER 0x54570101u
+typedef struct { uint32_t ver; uint8_t cur, learnt, rsv[2]; } set_t;
+static set_t prefs = {SET_VER, 0, 0, {0, 0}};
+static struct { uint8_t used, len, chain[CHAIN_MAX]; } shelf[NSONG];    /* each saved song as the songs' screen shows it */
+static song_t spare __attribute__((section(".pool")));  /* a second song: one read to be looked at, and the one erased
+                                                         * last (FX on the songs' screen brings it back) */
+static uint8_t gone_ok, gone_slot, set_dirty;
 
 static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS"};
 /* The sounds. There are five ways of making one (the engines, further down), and a sound is one of them with a turn
@@ -149,43 +163,55 @@ static const uint8_t DEMO[][5] = {              /* pattern, track, step, length,
     {1, 3, 0, 8, 45}, {1, 3, 0, 8, 48}, {1, 3, 0, 8, 52}, {1, 3, 8, 4, 45}, {1, 3, 8, 4, 48}, {1, 3, 8, 4, 53},
     {1, 3, 12, 4, 47}, {1, 3, 12, 4, 50}, {1, 3, 12, 4, 55},
 };
-static void song_demo(void)
+static void song_new(void)                      /* a song with nothing in it: one bar, of pattern A */
 {
-    static const uint8_t SND[NTRK] = {0, 4, 0, 3}, LVL[NTRK] = {6, 6, 6, 4}, CHAIN[4] = {0, 0, 1, 0};
+    static const uint8_t SND[NTRK] = {0, 4, 0, 3}, LVL[NTRK] = {6, 6, 6, 4};
     static const int8_t OCT[NTRK] = {0, -2, 0, -1};
     uint32_t i;
     memset(&song, 0, sizeof song);
     song.ver = SONG_VER;
     song.tempo = 100;
-    song.chain_len = 4;
+    song.chain_len = 1;
     for (i = 0; i < NTRK; i++) { song.snd[i] = SND[i]; song.lvl[i] = LVL[i]; song.oct[i] = OCT[i]; shape_reset(i); }
+}
+static void song_demo(void)
+{
+    static const uint8_t CHAIN[4] = {0, 0, 1, 0};
+    uint32_t i;
+    song_new();
+    song.chain_len = 4;
     for (i = 0; i < 4u; i++) song.chain[i] = CHAIN[i];
     for (i = 0; i < sizeof DEMO / sizeof DEMO[0]; i++)
         note_add(&song.p[DEMO[i][0]], DEMO[i][1], DEMO[i][2], DEMO[i][3], DEMO[i][4], 0);
 }
-static int song_ok(void)                        /* what was loaded is a song of ours, whole */
+static int song_ok(song_t *g)                   /* what was loaded is a song of ours, whole */
 {
     uint32_t i, t, k;
-    if (song.ver != SONG_VER || song.tempo < 60u || song.tempo > 200u) return 0;
-    if (!song.chain_len || song.chain_len > CHAIN_MAX) return 0;
+    if (g->ver != SONG_VER || g->tempo < 60u || g->tempo > 200u) return 0;
+    if (!g->chain_len || g->chain_len > CHAIN_MAX) return 0;
     for (i = 0; i < CHAIN_MAX; i++)
-        if (song.chain[i] >= NPAT) return 0;
+        if (g->chain[i] >= NPAT) return 0;
     for (t = 0; t < NTRK; t++)
-        if (song.snd[t] >= NSND || song.lvl[t] > 8u || song.oct[t] < -3 || song.oct[t] > 2) return 0;
+        if (g->snd[t] >= NSND || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
     for (t = 0; t < NTRK; t++)
         for (i = 0; i < 4u; i++)
-            if (song.shp[t][i] > 8u) return 0;
+            if (g->shp[t][i] > 8u) return 0;
     for (i = 0; i < NPAT; i++)
         for (t = 0; t < NTRK; t++) {
-            if (song.p[i].cnt[t] > MAXN) return 0;
-            for (k = 0; k < song.p[i].cnt[t]; k++) {
-                note_t *q = &song.p[i].n[t][k];
+            if (g->p[i].cnt[t] > MAXN) return 0;
+            for (k = 0; k < g->p[i].cnt[t]; k++) {
+                note_t *q = &g->p[i].n[t][k];
                 if (q->s >= NSTEP || !q->l || q->s + q->l > NSTEP) return 0;
                 if (t ? (q->n < 12u || q->n > 119u) : q->n >= NDRUM) return 0;
                 q->x = 0;
             }
         }
     return 1;
+}
+static void shelf_put(uint32_t i, const song_t *g)
+{
+    shelf[i].used = 1; shelf[i].len = g->chain_len;
+    memcpy(shelf[i].chain, g->chain, CHAIN_MAX);
 }
 
 /* ---- the sound (all of it runs in the audio interrupt: short, no flash, no screen) */
@@ -457,8 +483,32 @@ static void drum_render(uint32_t d, int32_t *out, uint32_t n)
     }
 }
 
+/* the click: a tick on each beat while it records, the first of a bar higher; and a bar of them before the pattern
+ * starts, when PLAY is pressed with REC on (the count-in) */
+static struct { uint32_t ph, inc, wait; int32_t a; } click;
+static void click_trig(uint32_t first, uint32_t wait)
+{
+    click.ph = 0; click.inc = first ? HZ(1760) : HZ(1320); click.wait = wait; click.a = 5000 << 8;
+}
+static void click_render(int32_t *out, uint32_t n)
+{
+    uint32_t i = 0;
+    int32_t s;
+    if (click.wait) {
+        if (click.wait >= n) { click.wait -= n; return; }
+        i = click.wait; click.wait = 0;
+    }
+    for (; i < n; i++) {
+        click.ph += click.inc;
+        s = (sine(click.ph) * (click.a >> 8)) >> 15;
+        click.a -= click.a >> 8;                /* gone in some 50 ms */
+        MIX(s);
+    }
+    if (click.a < 256) click.a = 0;
+}
+
 /* the main loop asks for live notes here; the interrupt takes them at the start of its block */
-enum { EV_ON = 1, EV_OFF, EV_ALL_OFF };
+enum { EV_ON = 1, EV_OFF, EV_ALL_OFF, EV_HUSH };
 typedef struct { uint8_t type, trk, note, x; } ev_t;
 static ev_t ev_q[32];
 static volatile uint32_t ev_w, ev_r;
@@ -482,9 +532,13 @@ static void ev_take(void)
             for (v = 0; v < NV; v++)
                 if (voice[v].on && voice[v].live && voice[v].trk == e.trk && voice[v].note == e.note)
                     voice_release(&voice[v]);
-        } else {
+        } else if (e.type == EV_ALL_OFF) {
             for (v = 0; v < NV; v++) { voice[v].gate = 0; voice[v].live = 0; voice[v].ticks = 0; voice[v].rls = 1; }
             for (v = 0; v < NDRUM; v++) drum[v].on = 0;
+        } else {                                /* EV_HUSH: silent at once, no ringing out (the flash is about to be written) */
+            for (v = 0; v < NV; v++) voice[v].on = 0;
+            for (v = 0; v < NDRUM; v++) drum[v].on = 0;
+            click.a = 0;
         }
     }
 }
@@ -493,6 +547,9 @@ static void ev_take(void)
 static volatile uint8_t sq_song, sq_slot_req, sq_pat_req;   /* the song or one pattern; where the song starts; the pattern */
 static volatile uint8_t sq_step = 0xFF, sq_pat, sq_slot;    /* the step that sounds (0xFF: stopped), its pattern, its slot */
 static volatile uint32_t sq_tick;
+/* the count-in: the ticks asked for at the next start; the ticks it lasts this time; the beat it is on (1..4, 0: it
+ * is not counting); the ticks left of it. And the click: on while REC is */
+static volatile uint8_t sq_lead_req, sq_lead, sq_beat, sq_left, sq_click;
 
 static void seq_tick(uint32_t tick, uint32_t ofs)           /* 24 times a quarter while the transport runs */
 {
@@ -500,6 +557,11 @@ static void seq_tick(uint32_t tick, uint32_t ofs)           /* 24 times a quarte
     const pat_t *p;
     for (v = 0; v < NV; v++)                    /* the notes that are over */
         if (voice[v].on && voice[v].ticks && !--voice[v].ticks) voice_release(&voice[v]);
+    if (!tick) { sq_lead = sq_lead_req; sq_lead_req = 0; }
+    if (sq_click && !(tick % 24u)) click_trig(!(tick % 96u), ofs);
+    if (tick < sq_lead) { sq_beat = (uint8_t)(tick / 24u + 1u); sq_left = (uint8_t)(sq_lead - tick); return; }
+    tick -= sq_lead;                            /* (the pattern's own ticks, from where it starts) */
+    sq_beat = 0; sq_left = 0;
     sq_tick = tick;
     if (tick % 6u) return;
     step = tick / 6u % NSTEP;
@@ -535,7 +597,7 @@ static void app_audio(int32_t *out, uint32_t n)
     if (was_run && !clk_run) {                  /* stopped: what the sequencer started ends */
         for (v = 0; v < NV; v++)
             if (voice[v].on && !voice[v].live) voice_release(&voice[v]);
-        sq_step = 0xFF;
+        sq_step = 0xFF; sq_beat = 0; sq_left = 0;
     }
     was_run = clk_run;
     lfo_ph += 129646000u;                       /* the wobble: 5.2 Hz (a block is 256 frames) */
@@ -543,23 +605,24 @@ static void app_audio(int32_t *out, uint32_t n)
         if (voice[v].on) { voice_block(&voice[v]); voice_render(&voice[v], out, n); }
     for (v = 0; v < NDRUM; v++)
         if (drum[v].on) drum_render(v, out, n);
+    if (click.a) click_render(out, n);
 }
 static int quiet(void)                          /* nothing sounds, not even a release */
 {
     uint32_t v;
     for (v = 0; v < NV; v++) if (voice[v].on) return 0;
     for (v = 0; v < NDRUM; v++) if (drum[v].on) return 0;
-    return ev_r == ev_w;
+    return !click.a && ev_r == ev_w;
 }
 
 /* ---- what the player sees and does */
-enum { V_TRACKS, V_EDIT, V_SONG, V_LESSONS, V_SOUND };
+enum { V_TRACKS, V_EDIT, V_SONG, V_LESSONS, V_SOUND, V_SONGS };
 static struct {
     uint8_t view, trk, pat, cur, slot, len, rec;
     uint8_t top[NTRK], last[NTRK];              /* the editor: the top row's note, the last note played (255: none) */
     uint8_t fit_trk, fit_pat;
-    uint8_t lsn;                                /* the lessons: the one under the cursor */
-} ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59}, {255, 255, 255, 255}, 255, 255, 0};
+    uint8_t lsn, sng;                           /* the lessons, the songs: the one under the cursor */
+} ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59}, {255, 255, 255, 255}, 255, 255, 0, 0};
 static uint32_t redraw = 1, dirty, t_change, save_req;
 static char toast[32];                          /* the result in a word or two, over the middle, for about a second */
 static uint32_t toast_until, toast_kind, boot_on = 1;   /* boot_on: the opening screen is still up */
@@ -609,14 +672,28 @@ static void say(const char *s, uint32_t kind)
 }
 static void say_u(const char *a, uint32_t v) { char s[32]; put_u(put(s, a), v); say(s, TK_INFO); }
 static void say_s(const char *a, const char *b, uint32_t kind) { char s[40]; put(put(s, a), b); say(s, kind); }
-static void edited(void) { dirty = 1; t_change = fm1_ms; redraw = 1; }
+static void edited(void)
+{
+    dirty = 1; t_change = fm1_ms; redraw = 1;
+    if (gone_ok && gone_slot == prefs.cur) gone_ok = 0;     /* (something new is where the erased song was: it stays gone) */
+}
+/* What writes the flash at once (another song opened, one erased or brought back, back to new) is a job: asked for
+ * here, with everything made silent, and done by the main loop on the pass when it is */
+enum { JOB_NONE, JOB_OPEN, JOB_ERASE, JOB_BACK, JOB_LIKE_NEW };
+static uint8_t job, job_slot;
+static void job_ask(uint32_t what, uint32_t slot)
+{
+    job = (uint8_t)what; job_slot = (uint8_t)slot;
+    if (clk_run) clock_stop();
+    ev_put(EV_HUSH, 0, 0);
+}
 static int32_t clampi(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 /* the lessons: each a row of small things to do, one after the other. The hint line says the next, its button
  * blinks (for the keys, the ones meant glow), and a bar above the hint shows how far she is. Nothing is locked: every
  * control works as ever, and a lesson only watches for the thing it asked for. GLO shows the lessons, GLO again
  * starts the one under the cursor, and GLO while one runs ends it. The first one starts with the FM-1 until it has
- * been gone through to its end once (song.learnt, a bit a lesson, saved with the song).
+ * been gone through to its end once (prefs.learnt, a bit a lesson, kept in the settings).
  * A step is done by something she does (lesson_did, from where it happens), or by how things then stand
  * (lesson_state, looked at on every pass) */
 enum { LE_PLAY, LE_STOP, LE_TRACK, LE_EDIT, LE_NOTE, LE_MOVE, LE_UNDO, LE_HOME, LE_SONG, LE_PLAYSONG, LE_COPY, LE_BAR,
@@ -710,7 +787,7 @@ static void lesson_next(void)                   /* this step is done: the next, 
 {
     if (++lesson_step >= LESSONS[lesson_which].n) {
         lesson_on = 0;
-        if (!(song.learnt >> lesson_which & 1u)) { song.learnt |= (uint8_t)(1u << lesson_which); edited(); }
+        if (!(prefs.learnt >> lesson_which & 1u)) { prefs.learnt |= (uint8_t)(1u << lesson_which); set_dirty = 1; }
         say("WELL DONE", TK_OK);
     }
     redraw = 1;
@@ -840,6 +917,17 @@ static void key_down(uint32_t k)
         if (note_add(p, t, st, 1, n, tb % 6u >= 3u) < 0) say("PATTERN IS FULL", TK_WARN);
         held[k].rec = 1; held[k].rs = (uint8_t)st; held[k].rpat = (uint8_t)pat; held[k].t0 = tick;
         edited();
+    } else if (ui.rec && clk_run) {             /* it still counts in: the keys only sound; but one a moment early
+                                                 * (half a step) is the first step's */
+        if (sq_left && sq_left <= 3u) {
+            uint32_t pat = sq_song ? song.chain[sq_slot_req < song.chain_len ? sq_slot_req : 0u] % NPAT : ui.pat;
+            pat_t *p = &song.p[pat];
+            undo_push(pat);
+            if ((i = note_find(p, t, 0, n)) >= 0) note_del(p, t, (uint32_t)i);
+            if (note_add(p, t, 0, 1, n, 1) < 0) say("PATTERN IS FULL", TK_WARN);
+            held[k].rec = 1; held[k].rs = 0; held[k].rpat = (uint8_t)pat; held[k].t0 = 0;
+            edited();
+        }
     } else if (ui.view == V_EDIT) {             /* step by step: at the cursor */
         pat_t *p = &song.p[ui.pat];
         uint32_t l = t ? ui.len : 1u;
@@ -878,6 +966,7 @@ static void key_up(uint32_t k)
 static void erase_tap(void)
 {
     if (ui.view == V_LESSONS || ui.view == V_SOUND) return;   /* (nothing to erase among the lessons, or in a sound) */
+    if (ui.view == V_SONGS) { say("HOLD ARP TO ERASE", TK_INFO); return; }
     if (ui.view == V_EDIT) {
         pat_t *p = &song.p[ui.pat];
         uint32_t t = ui.trk, i, hit = 0;
@@ -901,6 +990,11 @@ static void erase_tap(void)
 }
 static void erase_hold(void)
 {
+    if (ui.view == V_SONGS) {                   /* the song under the cursor (FX brings it back) */
+        if (!shelf[ui.sng].used && !(ui.sng == prefs.cur && dirty)) say("NOTHING HERE", TK_WARN);
+        else job_ask(JOB_ERASE, ui.sng);
+        return;
+    }
     if (ui.view == V_SONG || ui.view == V_LESSONS || ui.view == V_SOUND) return;
     if (!song.p[ui.pat].cnt[ui.trk]) { say("TRACK IS EMPTY", TK_WARN); return; }
     undo_push(ui.pat);
@@ -953,6 +1047,8 @@ static void btn_press(uint32_t b)
             sq_song = ui.view == V_SONG;
             sq_slot_req = ui.slot < song.chain_len ? ui.slot : (uint8_t)(song.chain_len - 1u);
             sq_pat_req = ui.pat;
+            sq_lead_req = ui.rec && !clk_ext() ? 96u : 0u;    /* REC is on: a bar is counted in (not under a master's clock) */
+            sq_tick = 0;
             clock_start();
             lesson_did(sq_song ? LE_PLAYSONG : LE_PLAY);
         }
@@ -962,13 +1058,22 @@ static void btn_press(uint32_t b)
         else if (ui.view == V_LESSONS) lesson_start(ui.lsn);
         else {
             ui.view = V_LESSONS;
-            for (ui.lsn = 0; ui.lsn < NLESSON - 1u && (song.learnt >> ui.lsn & 1u); ui.lsn++) {}   /* the first not yet done */
+            for (ui.lsn = 0; ui.lsn < NLESSON - 1u && (prefs.learnt >> ui.lsn & 1u); ui.lsn++) {}   /* the first not yet done */
         }
         break;
     case BTN_REC: ui.rec ^= 1u; break;         /* (the red disc and the hint line say it) */
     case BTN_SAVE: save_req = 1; if (clk_run || !quiet()) say("SAVES WHEN QUIET", TK_INFO); break;
     case BTN_SEL: copy_pattern(); break;
-    case BTN_FX: undo_pop(); break;
+    case BTN_FX:
+        if (ui.view != V_SONGS) undo_pop();
+        else if (gone_ok) job_ask(JOB_BACK, 0);
+        else say("NOTHING TO UNDO", TK_WARN);
+        break;
+    case BTN_LFO:                               /* the songs; again: the one under the cursor is opened */
+        if (ui.view != V_SONGS) { ui.view = V_SONGS; ui.sng = prefs.cur; }
+        else if (ui.sng == prefs.cur) ui.view = V_TRACKS;
+        else job_ask(JOB_OPEN, ui.sng);
+        break;
     case BTN_OCT_DOWN: octave(-1); break;
     case BTN_OCT_UP: octave(1); break;
     case BTN_ENV:                               /* the selected track's sound, to shape; again: back to the tracks */
@@ -976,7 +1081,7 @@ static void btn_press(uint32_t b)
         else if (!ui.trk) say("NOT FOR THE DRUMS", TK_WARN);
         else ui.view = V_SOUND;
         break;
-    default: say("NOT USED YET", TK_INFO); break;       /* LFO */
+    default: say("NOT USED YET", TK_INFO); break;
     }
     redraw = 1;
 }
@@ -987,6 +1092,13 @@ static void enc_turn(uint32_t enc, int32_t d)
 {
     uint32_t t = ui.trk, i;
     int32_t v;
+    if (ui.view == V_SONGS && (enc == ENC_SELECT || enc == ENC_ALGORITHM || enc == ENC_PRESETS)) {
+        /* the songs' screen: SELECT along, ALGORITHM up and down; PRESETS has nothing to do here */
+        if (enc == ENC_SELECT) ui.sng = (uint8_t)clampi((int32_t)ui.sng + d, 0, (int32_t)NSONG - 1);
+        else if (enc == ENC_ALGORITHM && (v = (int32_t)ui.sng + 4 * d) >= 0 && v < (int32_t)NSONG) ui.sng = (uint8_t)v;
+        redraw = 1;
+        return;
+    }
     if (ui.view == V_SOUND && t) {              /* the sound's screen: the four knobs shape it, PRESETS picks another */
         int32_t k = enc == ENC_KNOB1 ? SH_START : enc == ENC_KNOB2 ? SH_RING : enc == ENC_KNOB3 ? SH_BRIGHT : enc == ENC_KNOB4 ? SH_WOBBLE : -1;
         if (k >= 0) {
@@ -1200,20 +1312,30 @@ static void draw_hint(void)
     }
     if (ui.view == V_LESSONS) { d_hint("GLO", K_TEXT, " STARTS IT"); return; }
     if (ui.view == V_SOUND) { d_hint("KNOBS", K_TEXT, " SHAPE IT"); return; }
-    if (ui.rec) d_hint("REC", K_RECORD, clk_run ? " PLAY THE KEYS" : " PRESS PLAY");
+    if (ui.view == V_SONGS) {
+        d_hint("LFO", K_TEXT, ui.sng == prefs.cur ? " GOES BACK" : shelf[ui.sng].used ? " OPENS IT" : " MAKES A NEW ONE");
+        return;
+    }
+    if (ui.rec) d_hint("REC", K_RECORD, !clk_run ? " PRESS PLAY" : sq_beat ? " GET READY" : " PLAY THE KEYS");
     else if (ui.view == V_EDIT) d_hint("KEYS", K_TEXT, ui.trk ? " ADD NOTES" : " ADD HITS");
     else if (ui.view == V_SONG) d_hint("PRESETS", K_TEXT, ui.slot >= song.chain_len ? " ADDS A BAR" : " CHANGES IT");
     else if (!(q->cnt[0] | q->cnt[1] | q->cnt[2] | q->cnt[3])) d_hint("EDIT", K_TEXT, " TO ADD NOTES");
     else { put(put(s, " OPENS "), TNAME[ui.trk]); d_hint("EDIT", K_TEXT, s); }
 }
-static void d_toast(void)                       /* a solid tile over the middle, a moat of two dots of ground round it */
+static void d_tile(const char *s, uint32_t kind) /* a solid tile over the middle, a moat of two dots of ground round it */
 {
     static const uint8_t TKCOL[4] = {K_PLAY, K_TEXT, K_WARN, K_RECORD};
-    const tw_face_t *f = g_text_w(&TW_DISPLAY, toast) <= 204 ? &TW_DISPLAY : &TW_SMALL;
-    int32_t w = g_text_w(f, toast) + 24, h = f == &TW_DISPLAY ? 48 : 32, x = (240 - w) >> 1, y = (240 - h) >> 1;
+    const tw_face_t *f = g_text_w(&TW_DISPLAY, s) <= 204 ? &TW_DISPLAY : &TW_SMALL;
+    int32_t w = g_text_w(f, s) + 24, h = f == &TW_DISPLAY ? 48 : 32, x = (240 - w) >> 1, y = (240 - h) >> 1;
     g_block(x - 2, y - 2, w + 4, h + 4, K_GROUND, 2);
-    g_block(x, y, w, h, TKCOL[toast_kind & 3u], 2);
-    g_text(f, x + 12, y + ((h - f->line) >> 1), toast, K_GROUND);
+    g_block(x, y, w, h, TKCOL[kind & 3u], 2);
+    g_text(f, x + 12, y + ((h - f->line) >> 1), s, K_GROUND);
+}
+static void d_toast(void) { d_tile(toast, toast_kind); }
+static void d_count(void)                       /* the count-in: its beat, on a red tile */
+{
+    char s[2] = {(char)('0' + sq_beat), 0};
+    d_tile(s, TK_DANGER);
 }
 
 static void d_lane(int32_t y, uint32_t t, const pat_t *q)
@@ -1362,6 +1484,32 @@ static void draw_song(void)
     }
 }
 
+static void draw_songs(void)                    /* the songs, a tile each: its number, and its bars as small blocks in
+                                                 * their patterns' colours; a + where there is none yet */
+{
+    uint32_t i, k;
+    char s[2] = {0, 0};
+    g_text(&TW_DISPLAY, 0, 0, "SONGS", K_TEXT);
+    for (i = 0; i < NSONG; i++) {
+        int32_t x = 2 + (int32_t)(i % 4u) * 60, y = 36 + (int32_t)(i / 4u) * 92;
+        uint32_t open = i == prefs.cur, n = open ? song.chain_len : shelf[i].len;
+        const uint8_t *c = open ? song.chain : shelf[i].chain;
+        s[0] = (char)('1' + i);
+        if (open || shelf[i].used) {
+            g_block(x, y, 56, 86, K_SURFACE, 2);
+            if (open) g_block(x + 4, y + 4, 48, 32, K_TEXT, 2);     /* white is you: the one that is open */
+            g_text_c(&TW_DISPLAY, x + 28, y + 4, s, open ? K_GROUND : K_TEXT_2);
+            for (k = 0; k < n && k < CHAIN_MAX; k++)
+                g_rect(x + 5 + (int32_t)(k % 4u) * 12, y + 42 + (int32_t)(k / 4u) * 10, 10, 8, PCOL[c[k] % NPAT]);
+        } else {
+            g_frame(x, y, 56, 86, K_OUTLINE, 1, 1);
+            g_text(&TW_TINY, x + 4, y + 4, s, K_TEXT_2);
+            g_text_c(&TW_DISPLAY, x + 28, y + 27, "+", i == ui.sng ? K_TEXT : K_TEXT_2);
+        }
+        if (i == ui.sng) d_cursor(x - 2, y - 2, 60, 90);
+    }
+}
+
 static void draw_lessons(void)                  /* the lessons, a row each as a track has: a green bar and DONE once
                                                  * it has been gone through */
 {
@@ -1369,7 +1517,7 @@ static void draw_lessons(void)                  /* the lessons, a row each as a 
     g_text(&TW_DISPLAY, 0, 0, "LESSONS", K_TEXT);
     for (i = 0; i < NLESSON; i++) {
         int32_t y = 36 + 40 * (int32_t)i;
-        uint32_t done = song.learnt >> i & 1u;
+        uint32_t done = prefs.learnt >> i & 1u;
         g_rect(0, y, 240, 38, K_SURFACE);
         g_rect(0, y, 6, 38, done ? K_PLAY : K_OUTLINE);
         g_text(&TW_SMALL, 10, y + 11, LESSONS[i].name, i == ui.lsn ? K_TEXT : K_TEXT_2);
@@ -1426,10 +1574,12 @@ static void render(void)
         else if (ui.view == V_EDIT) draw_edit();
         else if (ui.view == V_SONG) draw_song();
         else if (ui.view == V_LESSONS) draw_lessons();
-        else draw_sound();
+        else if (ui.view == V_SOUND) draw_sound();
+        else draw_songs();
         draw_hint();
         if (ui.rec && clk_run) g_frame(0, 0, 240, 240, K_RECORD, 2, 0);   /* recording: a red border round it all */
         if ((int32_t)(toast_until - fm1_ms) > 0) d_toast();
+        if (sq_beat) d_count();
     }
     cv_blit(0, 0);
     idle_ok = 0;
@@ -1458,6 +1608,7 @@ static void leds(void)
     fm1_led_key(BTN_PLAY, clk_run && fm1_ms - beat_t > 90u);
     fm1_led_key(BTN_GLO, lesson_on || ui.view == V_LESSONS);
     fm1_led_key(BTN_ENV, ui.view == V_SOUND);
+    fm1_led_key(BTN_LFO, ui.view == V_SONGS);
     if (lesson_on) {                            /* a lesson: the button it asks for blinks; for the keys, they glow: all
                                                  * of them, or the white ones that play the drum it asks for */
         const char *a, *b;
@@ -1470,21 +1621,76 @@ static void leds(void)
     }
 }
 
-static void like_new(void)                      /* as on the first day: the demo song, nothing learnt, the first lesson */
+static void song_opened(void)                   /* another song is in `song`: nothing of the last one is left over */
 {
     uint32_t t;
-    if (clk_run) clock_stop();
-    ev_put(EV_ALL_OFF, 0, 0);
-    song_demo();
     clk_tempo = song.tempo;
     undo_cnt = undo_pos = 0;
-    ui.trk = 2; ui.pat = 0; ui.cur = 0; ui.slot = 0; ui.len = 2; ui.rec = 0; ui.lsn = 0;
+    ui.pat = 0; ui.cur = 0; ui.slot = 0;
     for (t = 0; t < NTRK; t++) ui.last[t] = 255;
     ui.fit_trk = ui.fit_pat = 255;
-    dirty = 1; t_change = fm1_ms;               /* (saved over the old song when it is quiet) */
+    dirty = save_req = 0;
     lesson_on = 0;
-    lesson_start(0);
-    say("LIKE NEW", TK_DANGER);
+    redraw = 1;
+}
+static void slot_wipe(uint32_t i)               /* (a save of another length reads as nothing saved) */
+{
+    uint32_t none = 0;
+    slot_save(i, &none, sizeof none);
+    shelf[i].used = 0;
+}
+static int song_store(void)                     /* the open song into its slot */
+{
+    int bad = slot_save(prefs.cur, &song, sizeof song);
+    if (!bad) { shelf_put(prefs.cur, &song); if (gone_ok && gone_slot == prefs.cur) gone_ok = 0; }
+    dirty = 0;
+    return bad;
+}
+static void job_do(void)                        /* (all is silent: the flash may be written) */
+{
+    uint32_t j = job_slot, i;
+    char s[24];
+    switch (job) {
+    case JOB_OPEN:                              /* another song: the open one is kept first, if anything was done to it */
+        if (dirty || save_req) song_store();
+        if (shelf[j].used && !slot_load(j, &song, sizeof song) && song_ok(&song)) { put_u(put(s, "SONG "), j + 1u); say(s, TK_INFO); }
+        else { shelf[j].used = 0; song_new(); say("NEW SONG", TK_OK); }
+        prefs.cur = (uint8_t)j;
+        settings_save(&prefs, sizeof prefs); set_dirty = 0;
+        song_opened();
+        ui.view = V_TRACKS;
+        break;
+    case JOB_ERASE:                             /* it goes to the spare first, as it stands */
+        if (j == prefs.cur) spare = song;
+        else if (slot_load(j, &spare, sizeof spare) || !song_ok(&spare)) { shelf[j].used = 0; gone_ok = 0; say("NOTHING HERE", TK_WARN); break; }
+        gone_slot = (uint8_t)j; gone_ok = 1;
+        if (shelf[j].used) slot_wipe(j);
+        if (j == prefs.cur) { song_new(); song_opened(); }
+        put(put_u(put(s, "SONG "), j + 1u), " ERASED"); say(s, TK_DANGER);
+        break;
+    case JOB_BACK:                              /* the spare back where it was */
+        j = gone_slot;
+        if (slot_save(j, &spare, sizeof spare)) { say("COULD NOT SAVE", TK_WARN); break; }
+        shelf_put(j, &spare);
+        if (j == prefs.cur) { song = spare; song_opened(); }
+        gone_ok = 0;
+        put(put_u(put(s, "SONG "), j + 1u), " IS BACK"); say(s, TK_OK);
+        break;
+    default:                                    /* JOB_LIKE_NEW: as on the first day: the demo song alone, nothing
+                                                 * learnt, the first lesson */
+        for (i = 0; i < NSONG; i++) if (shelf[i].used) slot_wipe(i);
+        gone_ok = 0;
+        prefs.cur = 0; prefs.learnt = 0;
+        settings_save(&prefs, sizeof prefs); set_dirty = 0;
+        song_demo();
+        song_opened();
+        ui.trk = 2; ui.len = 2; ui.rec = 0; ui.lsn = 0; ui.sng = 0;
+        dirty = 1; t_change = fm1_ms;           /* (the demo song is kept, once it has been quiet a while) */
+        lesson_start(0);
+        say("LIKE NEW", TK_DANGER);
+        break;
+    }
+    job = JOB_NONE;
 }
 
 static void app_main(void)
@@ -1493,8 +1699,17 @@ static void app_main(void)
     uint32_t prev = 0, k, sig, drawn = ~0u, arp_down = 0, arp_done = 0, arp_t0 = 0, boot_t0 = fm1_ms;
     uint32_t wipe = 1;                          /* ARP held from switching on through the opening screen: back to new */
 
-    if (slot_load(0, &song, sizeof song) || !song_ok()) song_demo();   /* (a failed load leaves rubbish: start fresh) */
-    if (!(song.learnt & 1u)) lesson_start(0);   /* until the first lesson has been finished once, it starts with the FM-1 */
+    uint32_t any = 0;
+
+    if (settings_load(&prefs, sizeof prefs) || prefs.ver != SET_VER || prefs.cur >= NSONG) {
+        prefs.ver = SET_VER; prefs.cur = 0; prefs.learnt = 0; prefs.rsv[0] = prefs.rsv[1] = 0;
+    }
+    for (k = 0; k < NSONG; k++)                 /* what is in each slot, for the songs' screen */
+        if (!slot_load(k, &spare, sizeof spare) && song_ok(&spare)) { shelf_put(k, &spare); any = 1; }
+    if (shelf[prefs.cur].used && !slot_load(prefs.cur, &song, sizeof song) && song_ok(&song)) {}
+    else if (!any) { song_demo(); dirty = 1; t_change = fm1_ms; }   /* the first day: the demo song, and it is kept */
+    else { shelf[prefs.cur].used = 0; song_new(); }                 /* (the open one was erased, or is broken) */
+    if (!(prefs.learnt & 1u)) lesson_start(0);  /* until the first lesson has been finished once, it starts with the FM-1 */
     clk_tempo = song.tempo;
 
     for (;;) {
@@ -1507,6 +1722,7 @@ static void app_main(void)
 
         if (clk_run && sq_song && sq_step < NSTEP && ui.pat != sq_pat) { ui.pat = sq_pat; redraw = 1; }   /* the song leads */
         sq_pat_req = ui.pat;
+        sq_click = ui.rec;
 
         down = fm1_input_note_edges();          /* (a press shorter than a pass still counts) */
         keys = fm1_in.notes;
@@ -1514,6 +1730,7 @@ static void app_main(void)
         up = (prev | down) & ~keys;
         prev = keys;
         if (down || fm1_ms - boot_t0 >= 1500u) boot_on = 0;   /* the opening screen: a moment, or until something is touched */
+        if (job) down = 0;
         for (k = 0; k < 27u; k++) {
             if (down >> k & 1u) key_down(k);
             if (up >> k & 1u) key_up(k);
@@ -1525,8 +1742,9 @@ static void app_main(void)
             uint32_t held = fm1_in.buttons >> BTN_ARP & 1u, t = fm1_ms - boot_t0;
             b &= ~(1u << BTN_ARP);
             if (!held && t > 500u) wipe = 0;
-            else if (held && t >= 1500u) { wipe = 0; boot_on = 0; like_new(); }
+            else if (held && t >= 1500u) { wipe = 0; boot_on = 0; job_ask(JOB_LIKE_NEW, 0); }
         }
+        if (job) b = 0;                         /* (a job waits for silence, a moment: nothing new is started meanwhile) */
         if (b) boot_on = 0;
         for (k = 0; k < 14u; k++) {
             if (!(b >> k & 1u)) continue;
@@ -1538,21 +1756,24 @@ static void app_main(void)
             else if (!arp_done && fm1_ms - arp_t0 > 700u) { arp_done = 1; erase_hold(); }
         }
         for (k = 0; k < 7u; k++)
-            if ((e = fm1_enc_take(ENCS[k])) != 0) { boot_on = 0; enc_turn(ENCS[k], e); }
+            if ((e = fm1_enc_take(ENCS[k])) != 0 && !job) { boot_on = 0; enc_turn(ENCS[k], e); }
 
         midi_poll(0);
         lesson_poll();
         leds();
 
         sig = sq_step | (uint32_t)sq_slot << 8 | (uint32_t)clk_run << 16 | (uint32_t)((int32_t)(toast_until - fm1_ms) > 0) << 17 |
-              boot_on << 18;
+              boot_on << 18 | (uint32_t)sq_beat << 19;
         if (sig != drawn) redraw = 1;
         if (redraw) { redraw = 0; drawn = sig; render(); }
 
-        if ((dirty || save_req) && quiet() && !clk_run && (save_req || fm1_ms - t_change > 2000u)) {
-            int bad = slot_save(0, &song, sizeof song);   /* (an erase stalls the sound and the clock: only when quiet) */
+        /* the flash: an erase stalls the sound and the clock, so only when it is quiet */
+        if (job) { if (quiet() && !clk_run) job_do(); }
+        else if ((dirty || save_req) && quiet() && !clk_run && (save_req || fm1_ms - t_change > 2000u)) {
+            int bad = song_store();
             if (save_req) say(bad ? "COULD NOT SAVE" : "SAVED", bad ? TK_WARN : TK_OK);
-            dirty = save_req = 0;
+            save_req = 0;
         }
+        if (set_dirty && !job && quiet() && !clk_run) { settings_save(&prefs, sizeof prefs); set_dirty = 0; }
     }
 }

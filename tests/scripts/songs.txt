@@ -1,0 +1,29 @@
+# More than one song, start to end. GLO ends the first lesson. LFO shows the songs (the first day: the demo song in 1,
+# seven free); SELECT to 3; LFO makes a new song there (NEW SONG). EDIT and a key (C4) put a note in it. LFO: the
+# songs, 3 open; SELECT back to 1, LFO opens it (SONG 1; song 3 is kept first). LFO, SELECT to 3, ARP held: SONG 3
+# ERASED; FX: SONG 3 IS BACK. The stills on the way are compared dot for dot by tests/look_test.py songs.
+# (buttons: 2 FX, 5 LFO, 6 EDIT, 7 GLO, 10 ARP; encoders: 0 SELECT; keys: bit 7 = C4)
+300 btn 7
+1600 btn 5
+1800 shot
+1900 enc 0 2
+2000 shot
+2100 btn 5
+2300 shot
+3500 btn 6
+3600 keys 0x80
+3800 keys 0
+3900 btn 5
+4100 shot
+4200 enc 0 -2
+4300 btn 5
+4500 shot
+5800 btn 5
+5900 enc 0 2
+6000 btndown 10
+6800 btnup 10
+7000 shot
+8100 btn 2
+8300 shot
+9500 shot
+10000 end
