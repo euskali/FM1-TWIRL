@@ -87,6 +87,7 @@ git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
 tests/run_host.sh tests/scripts/twirl.txt   # Twirl on your computer: build/host/twirl.wav and screen PNGs
 ./build.sh                                  # -> build/twirl.fwsc (fails on what would brick the FM-1)
 tests/run_tests.sh                          # the host tests (after a build of every board, as the workflow does)
+python3 tools/fm1_install.py build/twirl.fwsc   # onto an FM-1 over USB; asks before it writes (--info: what runs there)
 ```
 
 The host tests also hold the firmware's screens to the design, dot for dot (`tests/look_test.py` against

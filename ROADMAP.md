@@ -27,7 +27,9 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       firmware, and the USB rescue (hold OCT- while switching on). (S)
 - [ ] Boot the development package in an FM-1 emulator before the hardware, if one runs it. The hub's knowledge
       base names one that takes a `.fwsc`. (S)
-- [ ] Install the development package (`twirl-fwsc` from a workflow run) and go through the screens. Look for:
+- [ ] Install the development package (`twirl-fwsc` from a workflow run; over USB with
+      `python3 tools/fm1_install.py twirl.fwsc`, which needs `mido` and `python-rtmidi`) and go through the
+      screens. Look for:
       the opening screen and colours right way up and the right colours; every key, button and knob doing what the
       screen says, the knobs turning the right way. (S)
 - [ ] **Sound:** ten voices and the drums at once without crackle or dropouts. If the audio interrupt runs out of
@@ -36,6 +38,8 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       If it lags or the keys feel slow, redraw only what moved: the playhead's column, the lane that changed. (M)
 - [ ] Saving: make a song, switch off, switch on. Then the same after an install of another firmware and back. (S)
 - [ ] MIDI in plays the selected track; the MIDI clock runs the transport. (S)
+- [ ] The lessons' lights: the button a step asks for blinks, the keys it asks for glow. And back to new: ARP held
+      while switching on shows LIKE NEW. Neither can be seen on a computer. (S)
 
 Done when: a pattern can be made, played, saved and found again after a power cycle, on the unit it is meant for.
 
