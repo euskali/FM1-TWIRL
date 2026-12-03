@@ -92,7 +92,7 @@ A first walk through Twirl, for someone who has never seen it. It starts by itse
 | 2 | PLAY STOPS IT | it stops |
 | 3 | SELECT PICKS A TRACK | another lane is selected on the tracks screen |
 | 4 | EDIT OPENS IT | the editor is open |
-| 5 | KEYS ADD NOTES (on the drums: KEYS ADD HITS) | a key has put a note at the cursor |
+| 5 | KEYS ADD NOTES (on the drums: KEYS ADD HITS) | a key has put a note at the cursor, or taken one away |
 | 6 | SELECT MOVES ALONG | the cursor has moved |
 | 7 | FX TAKES IT BACK | a change is undone |
 | 8 | HOME GOES BACK | HOME is pressed |

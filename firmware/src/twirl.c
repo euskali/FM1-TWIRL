@@ -626,7 +626,7 @@ static void key_down(uint32_t k)
         uint32_t l = t ? ui.len : 1u;
         if (l > NSTEP - ui.cur) l = NSTEP - ui.cur;
         undo_push(ui.pat);
-        if ((i = note_find(p, t, ui.cur, n)) >= 0) note_del(p, t, (uint32_t)i);
+        if ((i = note_find(p, t, ui.cur, n)) >= 0) { note_del(p, t, (uint32_t)i); lesson_did(L_NOTE); }   /* (taken away counts too) */
         else if (note_add(p, t, ui.cur, l, n, 0) >= 0) { pending_adv = 1; lesson_did(L_NOTE); }
         else say("PATTERN IS FULL", TK_WARN);
         edited();

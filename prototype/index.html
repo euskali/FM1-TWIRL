@@ -451,8 +451,9 @@ function keyDown(k){
     const list = pat().t[tr], i = list.findIndex(x => x.s === ui.cur && x.n === n);
     edit(() => {
       if (i >= 0) list.splice(i, 1);
-      else { list.push({s:ui.cur, l:drum ? 1 : Math.min(ui.len, STEPS - ui.cur), n}); pendingAdvance = true; lessonDid(L.NOTE); }
+      else { list.push({s:ui.cur, l:drum ? 1 : Math.min(ui.len, STEPS - ui.cur), n}); pendingAdvance = true; }
     });
+    lessonDid(L.NOTE);                /* (a note taken away counts too) */
   }
 }
 function keyUp(k){

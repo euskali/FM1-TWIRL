@@ -39,7 +39,7 @@ SET = """(name) => {
   if (name === 'lesson-1') Object.assign(f.lesson, {on:true, step:0});
   if (name === 'lesson-4') { f.ui.tr = 3; Object.assign(f.lesson, {on:true, step:3}); }
   if (name === 'lesson-5') { Object.assign(f.ui, {view:'edit', tr:3}); Object.assign(f.lesson, {on:true, step:4}); }
-  if (name === 'lesson-8') { Object.assign(f.ui, {view:'edit', tr:3, cur:3}); f.ui.last[3] = 48; Object.assign(f.lesson, {on:true, step:7}); }
+  if (name === 'lesson-8') { Object.assign(f.ui, {view:'edit', tr:3, cur:3}); f.ui.last[3] = 50; Object.assign(f.lesson, {on:true, step:7}); }
   if (name === 'lesson-10') { Object.assign(f.ui, {view:'song', tr:3}); Object.assign(f.lesson, {on:true, step:9}); }
   return f.frame(o);
 }"""
