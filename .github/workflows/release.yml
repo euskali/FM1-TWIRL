@@ -52,11 +52,14 @@ jobs:
       - name: Host tests
         run: sh tests/run_tests.sh
 
-      - name: What ten voices cost (instructions a sample, where the runner counts them)
+      - name: What ten voices cost (instructions a sample: the runner's own counter, else valgrind's)
         run: |
-          for s in perf-pipes perf-bees; do
-            DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/$s.txt | grep '^perf' || echo "$s: this runner does not count instructions"
-          done
+          if DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-pipes.txt | grep '^perf'; then
+            DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-bees.txt | grep '^perf'
+          else
+            sudo apt-get install -y -q valgrind >/dev/null
+            python3 tests/perf_count.py tests/scripts/perf-pipes.txt tests/scripts/perf-bees.txt
+          fi
 
       - name: Twirl's screens and sound, from the host (tests/scripts/twirl.txt), and every sound to listen to (sounds.txt)
         run: |

@@ -107,7 +107,7 @@ A sound is an engine, a turn of it, a level, and where its four shapes start fro
 | STAR | BELL | the second sine 7 times the first: glassy, high | 0 6 3 0 |
 | XYLO | BELL | 4 times, and gone at once: a bar of wood struck | 0 2 5 0 |
 | HARP | BELL | the same pitch twice: bright as it is plucked, then plain | 0 6 6 0 |
-| PIPES | BELL | twice the pitch, and held: hollow, an organ's pipe | 2 3 4 0 |
+| PIPES | BELL | the same pitch twice, and held: an organ's pipes | 2 3 5 0 |
 | TUBA | BASS | blown: a slower start, brighter | 4 3 6 0 |
 
 The first five are the engines as they come, with BRIGHT in the middle. The names of the other eleven say what

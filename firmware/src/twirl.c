@@ -97,7 +97,7 @@ static const sound_t SOUND[] = {
     {"STAR",  S_BELL,  14,           {0, 6, 3, 0}, 5000},   /* the second sine 7 times up: glassy, high */
     {"XYLO",  S_BELL,  8,            {0, 2, 5, 0}, 7000},   /* 4 times up and gone at once: a bar of wood struck */
     {"HARP",  S_BELL,  2,            {0, 6, 6, 0}, 6000},   /* the same pitch twice: bright as it is plucked, then plain */
-    {"PIPES", S_BELL,  4 | FM_HELD,  {2, 3, 4, 0}, 5000},   /* twice up and held: hollow, an organ's pipe */
+    {"PIPES", S_BELL,  2 | FM_HELD,  {2, 3, 5, 0}, 5000},   /* the same pitch twice, and held: an organ's pipes */
     {"TUBA",  S_BASS,  0,            {4, 3, 6, 0}, 9000},   /* the bass blown: a slower start, brighter */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
