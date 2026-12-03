@@ -13,6 +13,7 @@ lanes, notes are blocks you drop in with the keys, and patterns chain into a son
 <p align="center">
 <img src="docs/twirl-tracks.png" width="240" alt="The tracks view: four lanes, time left to right">
 <img src="docs/twirl-notes.png" width="240" alt="The note editor: piano-roll blocks">
+<img src="docs/twirl-drums.png" width="240" alt="The drum editor: a picture for each drum">
 <img src="docs/twirl-song.png" width="240" alt="The song: pattern blocks in a row">
 </p>
 
@@ -22,9 +23,10 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 
 - **Four tracks:** drums, bass, lead and keys. The three pitched tracks play chords.
 - **Tracks view:** time runs left to right over 16 steps, one lane per track. Pitched lanes draw notes as bars
-  placed by relative pitch; the drum lane draws hits by drum, low drums at the bottom.
+  placed by relative pitch; the drum lane draws each hit as a picture of its drum, low drums at the bottom.
 - **Note editor:** the selected track as piano-roll blocks. A key drops a note at the cursor, and the cursor moves on
-  when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums.
+  when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums, each
+  named by its picture, not by a word.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
 - **Simple sounds first:** five synth voices (BEEP, FLUTE, BUZZ, BELL, BASS) and a six-piece drum kit. Real FM
   comes later.

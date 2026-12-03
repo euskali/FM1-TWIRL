@@ -24,9 +24,13 @@ in one of them.
 - **TRACKS** (HOME): the pattern's letter, the tempo, the play state; four lanes of 38 px, time left to right, a
   step is 12 px; the playhead; the song as a strip of letters. The selected lane is outlined.
   - A pitched lane places each note by its pitch relative to the lane's lowest and highest note.
-  - The drum lane has a row for each drum, the kick at the bottom.
+  - The drum lane draws each hit as a small picture of its drum (11 x 11 dots), in three bands: kick and tom low,
+    snare and clap in the middle, the hats high. Two drums of one band on the same step: the second takes the next
+    free band.
 - **NOTES** (EDIT): the selected track as piano-roll blocks. Pitched: 12 semitone rows of 14 px with a small
-  keyboard down the left edge, and the note's name large at the top right. Drums: six rows. A column cursor shows
+  keyboard down the left edge, and the note's name large at the top right. Drums: six rows, each named by its
+  drum's picture (the same 11 x 11 dots at twice the size), the hits drawn as the small one. No drum is named by a
+  word anywhere. A column cursor shows
   the step. The window fits itself to the pattern's notes and follows the last key played.
 - **SONG** (SEQ): a 4 x 4 grid of pattern blocks, with a + slot after the last bar.
 
@@ -68,6 +72,7 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 
 ## Not decided
 
-- The look: colours, fonts and the logo. The prototype's are placeholders.
+- The look: colours, fonts, the logo and the drum pictures. Those in the firmware and the prototype are stand-ins
+  (`DICON` in `twirl.c`, `ICON` in the prototype: eleven strings a picture, `#` a dot).
 - What ENV, LFO and GLO do.
 - How songs are named and chosen among the save slots.
