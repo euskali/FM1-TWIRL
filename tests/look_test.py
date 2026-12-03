@@ -9,7 +9,8 @@ renderer does. A dot is compared as the panel stores it (RGB565). The shots, and
 in build/host/look for a look.
 
     python3 tests/look_test.py            after tests/scripts/look.txt: the screens that stand still
-    python3 tests/look_test.py lesson     after tests/scripts/lesson.txt: the lesson, gone through step by step
+    python3 tests/look_test.py lesson     after tests/scripts/lesson.txt: the first lesson, gone through step by step
+    python3 tests/look_test.py beat       ... beat.txt, songl.txt: the other two lessons; new.txt: back to new
 """
 import sys
 from pathlib import Path
@@ -18,10 +19,20 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the screen it must be
     "look": {200: "boot", 1800: "tracks", 2200: "notes-pitched", 2700: "notes-drum", 3200: "empty", 3600: "song",
-             3900: "toast"},
-    # the lesson, gone through: what it asks first; after PLAY, PLAY and SELECT; in the editor; after a note, SELECT
+             3900: "toast", 5400: "lessons"},
+    # FIRST STEPS, gone through: what it asks first; after PLAY, PLAY and SELECT; in the editor; after a note, SELECT
     # and FX; on the song; and when it is over, the song as ever
     "lesson": {500: "lesson-1", 1600: "lesson-4", 1900: "lesson-5", 4000: "lesson-8", 4400: "lesson-10", 6100: "song"},
+    # MAKE A BEAT: the lessons with it under the cursor; started, in an empty pattern; the drums open; the kicks in;
+    # the snares in; the hats in; over; the lessons again, with DONE on it
+    "beat": {1900: "lessons-2", 2200: "beat-1", 2500: "beat-2", 3800: "beat-3", 4600: "beat-4", 6000: "beat-5",
+             8200: "beat-done", 8500: "lessons-beat"},
+    # MAKE A SONG: started; after the song was heard, back on the tracks; the copy open; the song; on the +; the copy
+    # added; over; the lessons again, with DONE on it
+    "songl": {2000: "songl-1", 3100: "songl-5", 4600: "songl-7", 5200: "songl-9", 5500: "songl-10", 5800: "songl-11",
+              8000: "songl-done", 8300: "lessons-songl"},
+    # back to new: ARP held through the opening screen
+    "new": {1800: "like-new"},
 }
 
 

@@ -35,9 +35,13 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Saves by itself** when nothing sounds, and with SAVE. FX takes back the last eight changes.
 - **Says what to press:** one line at the bottom of every screen names the control that matters now. Colour means
   one thing each: white is the cursor, green is the music, red is recording.
-- **A lesson built in:** Twirl walks a new player through ten things to try, from PLAY to a first note to the
-  song. The line at the bottom says each one, its button blinks, and a bar shows how far along she is. Nothing is
-  locked while it runs. It starts with the FM-1 until it has been finished once; GLO starts it again, or ends it.
+- **Lessons built in:** FIRST STEPS walks a new player through ten things to try, from PLAY to a first note to the
+  song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats. MAKE A SONG shows what a song is made of:
+  hear it, copy a part, change the copy, add it to the end. The line at the bottom says each step, its button
+  blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
+  runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
+- **Back to new:** hold ARP while switching on, through the opening screen. The demo song is back and the first
+  lesson starts again. The song that was there is gone.
 
 | Control | Does |
 | --- | --- |
@@ -49,7 +53,8 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
 | KNOB 1 to 4 | Note length, tempo, sound, track level |
-| GLO | The lesson: starts it, or ends it |
+| GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
+| ARP held while switching on | Back to new |
 
 The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
 

@@ -66,42 +66,89 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | ALGORITHM | Changes the track |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot |
 | KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level |
-| GLO | The lesson: starts it from the beginning, or ends it |
+| GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
+| ARP held while switching on | Back to new (below) |
 | ENV, LFO | Not used yet |
 
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
   cursor moves on by the note length, so a chord lands on one step.
 - On the drum track the white keys from F3 go through the six drums in turn.
 
-## The lesson
+## The lessons
 
-A first walk through Twirl, for someone who has never seen it. It starts each time the FM-1 is switched on until
-it has been gone through to its end once (that is saved with the song); GLO starts it again at any time, or ends
-it for now.
+Walks through Twirl for someone who has never seen it, and through making music with it. GLO shows the lessons (a
+row each, the first one not yet done under the cursor; a lesson gone through has a green bar and DONE), GLO again
+starts the one under the cursor, and GLO while one runs ends it for now. FIRST STEPS starts each time the FM-1 is
+switched on until it has been gone through to its end once (that is saved with the song).
 
-- Ten steps, each one thing to do. The hint line says it, the button it names blinks (for the keys, all of them
-  glow), and a bar of ten pieces above the hint shows how far along: green done, white now, grey to come.
+- A lesson is a row of steps, each one thing to do. The hint line says it, the button it names blinks (for the
+  keys: all of them glow, or the white keys that play the drum it asks for), and a bar above the hint, a piece a
+  step, shows how far along: green done, white now, grey to come.
 - Nothing is locked. Every control works as ever; the lesson only watches for the thing it asked for, and moves on
   when it happens. Anything else she tries is hers to try.
+- A step is done by something she does (PLAY pressed, a note put in), or by how things then stand (a kick on every
+  beat), whichever way she got there.
 - If she is on another screen than the step needs, the hint first says the way there (HOME GOES BACK, EDIT OPENS
-  IT, SEQ SHOWS THE SONG).
-- It works on the real song. What she adds during the lesson stays (the lesson has her take one note back with FX).
+  IT, SEQ SHOWS THE SONG); with another track open where the drums are meant, ALGORITHM TO DRUM.
+- A lesson works on the real song. What she makes in it stays.
+
+**FIRST STEPS**: what the controls are.
 
 | | The hint | Done when |
 | --- | --- | --- |
 | 1 | PLAY STARTS IT | the music starts |
 | 2 | PLAY STOPS IT | it stops |
 | 3 | SELECT PICKS A TRACK | another lane is selected on the tracks screen |
-| 4 | EDIT OPENS IT | the editor is open |
+| 4 | EDIT OPENS IT | EDIT is pressed |
 | 5 | KEYS ADD NOTES (on the drums: KEYS ADD HITS) | a key has put a note at the cursor, or taken one away |
 | 6 | SELECT MOVES ALONG | the cursor has moved |
 | 7 | FX TAKES IT BACK | a change is undone |
 | 8 | HOME GOES BACK | HOME is pressed |
-| 9 | SEQ SHOWS THE SONG | the song is open |
-| 10 | PLAY PLAYS THE SONG | the song starts from the song screen: WELL DONE |
+| 9 | SEQ SHOWS THE SONG | SEQ is pressed |
+| 10 | PLAY PLAYS THE SONG | the song starts from the song screen |
 
-The steps are a table in `twirl.c` (`LESSON`) and in the prototype; `tests/scripts/lesson.txt` goes through all ten
-on the host and the tests compare what the screen shows on the way.
+**MAKE A BEAT**: a drum beat from nothing. It starts in the first empty pattern, on the drums (with no empty
+pattern left: NO EMPTY PATTERN, and it does not start).
+
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | EDIT OPENS THE DRUMS | the drums are open in the editor |
+| 2 | KICK ON 1 2 3 4 | there is a kick on each beat (steps 1, 5, 9, 13: the numbered ones) |
+| 3 | SNARE ON 2 AND 4 | there is a snare on beats 2 and 4 |
+| 4 | HAT IN BETWEEN | there are four closed hats, wherever |
+| 5 | PLAY STARTS IT | the music starts |
+| 6 | PLAY STOPS IT | it stops |
+
+**MAKE A SONG**: a song is parts in a row, some the same, some changed. It needs an empty pattern for the copy and
+room in the song for one more bar.
+
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | SEQ SHOWS THE SONG | SEQ is pressed |
+| 2 | PLAY PLAYS THE SONG | the song starts from the song screen |
+| 3 | PLAY STOPS IT | it stops |
+| 4 | HOME GOES BACK | HOME is pressed |
+| 5 | SEL COPIES A PART | the pattern is copied into an empty one |
+| 6 | EDIT OPENS THE COPY | the editor is open |
+| 7 | KEYS CHANGE IT | a key has put a note in, or taken one away |
+| 8 | SEQ SHOWS THE SONG | SEQ is pressed |
+| 9 | SELECT GOES TO THE + | the song's cursor is on the + |
+| 10 | PRESETS ADDS IT | a bar is added (the pattern on screen: the copy) |
+| 11 | PLAY PLAYS THE SONG | the song starts from the song screen |
+
+Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`) and the same in the
+prototype; `tests/scripts/lesson.txt`, `beat.txt` and `songl.txt` go through them on the host and the tests compare
+what the screen shows on the way.
+
+Not there yet: a lesson on making sounds. Twirl has five ready sounds and nothing to shape them with, so there is
+nothing to teach yet ([../ROADMAP.md](../ROADMAP.md)).
+
+## Back to new
+
+ARP held down while the FM-1 is switched on, and kept down until the opening screen has gone: the demo song is back,
+no lesson counts as done, FIRST STEPS starts, and LIKE NEW says so. The song that was there is overwritten at the
+next save. ARP has to be down within half a second of switching on, so it does not happen by a stray press later.
+In the prototype the page's Back to new button does the same.
 
 ## The chip's budget
 

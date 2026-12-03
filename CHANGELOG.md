@@ -5,6 +5,11 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Two more lessons.** MAKE A BEAT: a drum beat from nothing in an empty pattern, a kick on every beat, a snare on
+  2 and 4, hats in between; the keys that play the drum asked for glow. MAKE A SONG: hear the song, copy a part,
+  change the copy, add it to the end. GLO now shows the lessons; GLO again starts the one under the cursor.
+- **Back to new:** ARP held while switching on, through the opening screen, brings the demo song back and the first
+  lesson with it.
 - **A lesson.** Twirl walks a new player through ten things to try: PLAY, stop, pick a track, open it, add a note,
   move along, undo, back, the song, play the song. The hint line says each one, its button blinks, a bar shows how
   far along. Nothing is locked while it runs. It starts with the FM-1 until it has been finished once; GLO starts

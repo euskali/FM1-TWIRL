@@ -9,7 +9,7 @@ firmware is then held to these by tests/look_test.py. Needs Playwright and Pillo
     pip install playwright pillow && playwright install chromium
     python3 tools/proto_shots.py
 
-The states are the ones tests/scripts/look.txt and lesson.txt bring the firmware to, and a few more for the documents.
+The states are the ones the scripts tests/look_test.py names bring the firmware to, and a few more for the documents.
 """
 import base64
 import io
@@ -23,28 +23,60 @@ OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
   const f = window.__fm1; f.song = f.demoSong();
-  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:''});
+  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
-  Object.assign(f.lesson, {on:false, step:0});
-  const o = {};
+  Object.assign(f.lesson, {on:false, which:0, step:0});
+  const o = {}, ui = f.ui, song = f.song;
+  const les = (which, step) => Object.assign(f.lesson, {on:true, which, step});
+  const hits = (d, steps) => steps.forEach(s => song.p[2].t[0].push({s, l:1, n:d}));
+  const copyA = () => { song.p[2] = JSON.parse(JSON.stringify(song.p[0])); };
   if (name === 'boot') o.boot = true;
-  if (name === 'notes-pitched') Object.assign(f.ui, {view:'edit', tr:2, cur:4});
-  if (name === 'notes-drum') Object.assign(f.ui, {view:'edit', tr:0, cur:4});
-  if (name === 'empty') f.ui.pat = 2;
-  if (name === 'song' || name === 'toast') f.ui.view = 'song';
+  if (name === 'notes-pitched') Object.assign(ui, {view:'edit', tr:2, cur:4});
+  if (name === 'notes-drum') Object.assign(ui, {view:'edit', tr:0, cur:4});
+  if (name === 'empty') ui.pat = 2;
+  if (name === 'song' || name === 'toast') ui.view = 'song';
   if (name === 'toast') o.toast = ['SAVED', 'ok'];
   if (name === 'playing') Object.assign(f.play, {on:true, vStep:6, vPat:0});
-  if (name === 'recording') { Object.assign(f.ui, {view:'edit', tr:3, cur:8, len:4, rec:true}); Object.assign(f.play, {on:true, vStep:9, vPat:0}); }
-  if (name === 'song-playing') { f.song.chain = [0, 0, 1, 0, 2, 2, 1, 3, 4, 5, 6, 7]; Object.assign(f.ui, {view:'song', slot:6}); Object.assign(f.play, {on:true, songMode:true, vStep:3, vPat:2, vChain:5}); }
-  if (name === 'lesson-1') Object.assign(f.lesson, {on:true, step:0});
-  if (name === 'lesson-4') { f.ui.tr = 3; Object.assign(f.lesson, {on:true, step:3}); }
-  if (name === 'lesson-5') { Object.assign(f.ui, {view:'edit', tr:3}); Object.assign(f.lesson, {on:true, step:4}); }
-  if (name === 'lesson-8') { Object.assign(f.ui, {view:'edit', tr:3, cur:3}); f.ui.last[3] = 50; Object.assign(f.lesson, {on:true, step:7}); }
-  if (name === 'lesson-10') { Object.assign(f.ui, {view:'song', tr:3}); Object.assign(f.lesson, {on:true, step:9}); }
+  if (name === 'recording') { Object.assign(ui, {view:'edit', tr:3, cur:8, len:4, rec:true}); Object.assign(f.play, {on:true, vStep:9, vPat:0}); }
+  if (name === 'song-playing') { song.chain = [0, 0, 1, 0, 2, 2, 1, 3, 4, 5, 6, 7]; Object.assign(ui, {view:'song', slot:6}); Object.assign(f.play, {on:true, songMode:true, vStep:3, vPat:2, vChain:5}); }
+  // the lessons' list
+  if (name === 'lessons') ui.view = 'lessons';
+  if (name === 'lessons-2') Object.assign(ui, {view:'lessons', lsn:1});
+  // FIRST STEPS, on the way through (tests/scripts/lesson.txt)
+  if (name === 'lesson-1') les(0, 0);
+  if (name === 'lesson-4') { ui.tr = 3; les(0, 3); }
+  if (name === 'lesson-5') { Object.assign(ui, {view:'edit', tr:3}); les(0, 4); }
+  if (name === 'lesson-8') { Object.assign(ui, {view:'edit', tr:3, cur:3}); ui.last[3] = 50; les(0, 7); }
+  if (name === 'lesson-10') { Object.assign(ui, {view:'song', tr:3}); les(0, 9); }
+  // MAKE A BEAT (tests/scripts/beat.txt): in pattern C, the drums
+  if (name.indexOf('beat-') === 0 || name === 'lessons-beat') {
+    Object.assign(ui, {view:'edit', pat:2, tr:0});
+    const n = name === 'beat-1' ? 1 : name === 'beat-2' ? 2 : name === 'beat-3' ? 3 : name === 'beat-4' ? 4 : 5;
+    if (n >= 3) { hits(0, [0, 4, 8, 12]); ui.cur = 13; ui.last[0] = 0; }
+    if (n >= 4) { hits(2, [4, 12]); ui.last[0] = 2; }
+    if (n >= 5) { hits(4, [2, 6, 10, 14]); ui.cur = 15; ui.last[0] = 4; }
+    if (name === 'beat-1') ui.view = 'tracks';
+    if (name === 'beat-done' || name === 'lessons-beat') song.learnt = 2; else les(1, n - 1);
+    if (name === 'lessons-beat') ui.view = 'lessons';
+  }
+  // MAKE A SONG (tests/scripts/songl.txt): A copied to C, a note more in the copy, the copy added as a fifth bar
+  if (name.indexOf('songl-') === 0 || name === 'lessons-songl') {
+    const n = name === 'songl-1' ? 1 : name === 'songl-5' ? 5 : name === 'songl-7' ? 7 : name === 'songl-9' ? 9 : name === 'songl-10' ? 10 : 11;
+    if (n >= 7) { copyA(); Object.assign(ui, {view:'edit', pat:2}); }
+    if (n >= 9) { song.p[2].t[2].push({s:0, l:2, n:62}); Object.assign(ui, {view:'song', cur:2}); ui.last[2] = 62; }
+    if (n >= 10) ui.slot = 4;
+    if (n >= 11) song.chain.push(2);
+    if (name === 'songl-done' || name === 'lessons-songl') song.learnt = 4; else les(2, n - 1);
+    if (name === 'lessons-songl') ui.view = 'lessons';
+  }
+  // back to new (tests/scripts/new.txt)
+  if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
 }"""
 NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toast", "playing", "recording", "song-playing",
-         "lesson-1", "lesson-4", "lesson-5", "lesson-8", "lesson-10"]
+         "lessons", "lessons-2", "lesson-1", "lesson-4", "lesson-5", "lesson-8", "lesson-10",
+         "beat-1", "beat-2", "beat-3", "beat-4", "beat-5", "beat-done", "lessons-beat",
+         "songl-1", "songl-5", "songl-7", "songl-9", "songl-10", "songl-11", "songl-done", "lessons-songl", "like-new"]
 
 
 def main():
