@@ -52,7 +52,7 @@ jobs:
       - name: Host tests
         run: sh tests/run_tests.sh
 
-      - name: What ten voices cost (instructions a sample: the runner's own counter, else valgrind's)
+      - name: What ten voices cost, in instructions a sample (the runner's own counter, else valgrind's)
         run: |
           if DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-pipes.txt | grep '^perf'; then
             DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-bees.txt | grep '^perf'
