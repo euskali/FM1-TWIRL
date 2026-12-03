@@ -1,0 +1,9 @@
+# What the sound costs at its dearest: ten voices at once (ten keys held from before the count starts to the end)
+# of a sound with two saws and two filters a voice (BEES, the 11th: KNOB 3 on by 10).
+#   DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-bees.txt
+# prints the instructions a sample, where the computer counts them (Dinghy's yardstick: about 1000 to 1500 fit the
+# FM-1's audio interrupt). (buttons: 7 GLO; encoders: 4 KNOB 3; keys: bits 0..9)
+300 btn 7
+500 enc 4 10
+900 keys 0x3FF
+5000 end

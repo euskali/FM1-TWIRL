@@ -16,8 +16,8 @@ in one of them.
 - 8 patterns, A to H, 16 steps each (one bar of sixteenths).
 - A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
   SNARE, CLAP, HAT, OPEN.
-- A song: the tempo, a sound and a level for each track, and a chain of up to 16 pattern slots.
-- Pitched sounds in the prototype: BEEP, FLUTE, BUZZ, BELL, BASS.
+- A song: the tempo, a sound, its shape and a level for each track, and a chain of up to 16 pattern slots.
+- Sixteen pitched sounds, and for each track four numbers from 0 to 8 that shape its sound (below).
 
 ## Screens (240 x 240)
 
@@ -66,13 +66,72 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | ALGORITHM | Changes the track |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot |
 | KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level |
+| ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | ARP held while switching on | Back to new (below) |
-| ENV, LFO | Not used yet |
+| LFO | Not used yet |
 
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
   cursor moves on by the note length, so a chord lands on one step.
 - On the drum track the white keys from F3 go through the six drums in turn.
+
+## The sounds
+
+There are five ways of making a sound (the engines), all light enough for ten voices at once on a chip without
+floating point:
+
+| Engine | What it is | What BRIGHT does to it |
+| --- | --- | --- |
+| BEEP | a square wave, or a narrower pulse, its edges rounded by a filter | opens the filter |
+| FLUTE | a triangle wave | below the middle a filter dulls it; above, some square is mixed in |
+| BUZZ | a saw wave (or two, a little apart) through a filter that closes as the note goes on | moves where the filter starts and ends |
+| BELL | two sine waves, the second bending the first (FM); it dies away by itself, or is held | how far the second bends the first |
+| BASS | a triangle with a little square, through a filter | opens the filter |
+
+A sound is an engine, a turn of it, a level, and where its four shapes start from: one line of the table `SOUND` in
+`twirl.c` (and the same line in the prototype). A new sound costs a few bytes and no time.
+
+| Sound | Engine | What it is | START RING BRIGHT WOBBLE |
+| --- | --- | --- | --- |
+| BEEP | BEEP | the square | 2 2 4 0 |
+| FLUTE | FLUTE | the triangle, coming in softly, wobbling a little | 4 3 4 4 |
+| BUZZ | BUZZ | the saw | 2 2 4 0 |
+| BELL | BELL | the second sine 3.5 times the first: out of tune with it, as a bell is | 2 4 4 0 |
+| BASS | BASS | the dull triangle | 2 2 4 0 |
+| GAME | BEEP | a pulse a quarter of the cycle wide, sharp and bright: an old game console | 0 1 7 0 |
+| HONK | BEEP | a pulse an eighth wide: thin, through the nose | 2 2 6 0 |
+| MOON | FLUTE | slow, dull and long: for chords held under a tune | 6 6 2 4 |
+| UFO | FLUTE | with a wobble half a note wide | 5 5 4 7 |
+| HORN | BUZZ | blown: a slower start, the filter left more open | 4 3 6 3 |
+| BEES | BUZZ | two saws 13 cents apart, beating against each other | 3 4 5 0 |
+| STAR | BELL | the second sine 7 times the first: glassy, high | 0 6 3 0 |
+| XYLO | BELL | 4 times, and gone at once: a bar of wood struck | 0 2 5 0 |
+| HARP | BELL | the same pitch twice: bright as it is plucked, then plain | 0 6 6 0 |
+| PIPES | BELL | twice the pitch, and held: hollow, an organ's pipe | 2 3 4 0 |
+| TUBA | BASS | blown: a slower start, brighter | 4 3 6 0 |
+
+The first five are the engines as they come, with BRIGHT in the middle. The names of the other eleven say what
+each was built to be like; whether they are, only a listen tells, and nobody has listened yet.
+
+**The shape**, four numbers from 0 to 8 for each pitched track, saved with the song:
+
+| Knob | | 0 | 8 |
+| --- | --- | --- | --- |
+| 1 | START: how long a note takes to come in | 1 ms | 0.6 s |
+| 2 | RING: how long it takes to go once it is let go (a bell: how long it rings by itself) | 10 ms | 4 s |
+| 3 | BRIGHT: dull to sharp, as each engine takes it | | |
+| 4 | WOBBLE: how far the pitch moves up and down, 5 times a second | not at all | a semitone each way |
+
+**The sound's screen** (ENV): the track's colour bar and name and the word SOUND at the left as in the editor, the
+sound's name in the display face at the right with its engine's picture before it; under them four columns of eight
+pieces (36 x 14 on a 16 pitch from y 40, centred on x 30, 90, 150, 210), filled from the bottom in the track's
+colour as far as the knob stands, the rest outline; under each its word in the tiny face and its knob's number.
+KNOB 1 to 4 turn the four; PRESETS picks another sound, which sets the four to where that sound starts from (so
+does KNOB 3 on the other screens); ALGORITHM changes the track, but not to the drums; the keys play. The hint line:
+KNOBS SHAPE IT.
+
+`tests/sound_test.py` measures all of this in the host's sound: the knobs' two ends, and each sound's start, how it
+lasts, how it ends, how its pitch moves and its first eight harmonics, so that no two are one sound under two names.
 
 ## The lessons
 
@@ -136,12 +195,25 @@ room in the song for one more bar.
 | 10 | PRESETS ADDS IT | a bar is added (the pattern on screen: the copy) |
 | 11 | PLAY PLAYS THE SONG | the song starts from the song screen |
 
-Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`) and the same in the
-prototype; `tests/scripts/lesson.txt`, `beat.txt` and `songl.txt` go through them on the host and the tests compare
-what the screen shows on the way.
+**MAKE A SOUND**: what a sound is made of. If the drums are selected it goes to LEAD.
 
-Not there yet: a lesson on making sounds. Twirl has five ready sounds and nothing to shape them with, so there is
-nothing to teach yet ([../ROADMAP.md](../ROADMAP.md)).
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | ENV OPENS THE SOUND | the sound's screen is open |
+| 2 | KEYS PLAY IT | a key is played there |
+| 3 | PRESETS PICKS ONE | another sound is chosen |
+| 4 | KNOB 1 IS THE START | START has changed |
+| 5 | KEYS PLAY IT | a key is played |
+| 6 | KNOB 2 IS THE RING | RING has changed |
+| 7 | KEYS PLAY IT | a key is played |
+| 8 | KNOB 3 IS HOW BRIGHT | BRIGHT has changed |
+| 9 | KEYS PLAY IT | a key is played |
+| 10 | KNOB 4 IS THE WOBBLE | WOBBLE has changed |
+| 11 | KEYS PLAY IT | a key is played |
+
+Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`) and the same
+in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt` and `soundl.txt` go through them on the host
+and the tests compare what the screen shows on the way.
 
 ## Back to new
 
@@ -164,7 +236,7 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 
 ## Not decided
 
-- What ENV and LFO do.
+- What LFO does.
 - How songs are named and chosen among the save slots.
 
 What comes next is in [../ROADMAP.md](../ROADMAP.md).

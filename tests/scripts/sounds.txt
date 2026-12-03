@@ -1,0 +1,148 @@
+# Every sound, to listen to: C4 E4 G4 and a longer C5 on LEAD, then KNOB 3 one on, sixteen times (2 s a sound, in
+# the order of SOUND in firmware/src/twirl.c). The release workflow keeps the result as sounds.wav.
+# (buttons: 7 GLO; encoders: 4 KNOB 3; keys: bit 7 = C4, 11 = E4, 14 = G4, 19 = C5)
+300 btn 7
+1000 keys 0x80
+1220 keys 0
+1250 keys 0x800
+1470 keys 0
+1500 keys 0x4000
+1720 keys 0
+1750 keys 0x80000
+2250 keys 0
+2850 enc 4 1
+3000 keys 0x80
+3220 keys 0
+3250 keys 0x800
+3470 keys 0
+3500 keys 0x4000
+3720 keys 0
+3750 keys 0x80000
+4250 keys 0
+4850 enc 4 1
+5000 keys 0x80
+5220 keys 0
+5250 keys 0x800
+5470 keys 0
+5500 keys 0x4000
+5720 keys 0
+5750 keys 0x80000
+6250 keys 0
+6850 enc 4 1
+7000 keys 0x80
+7220 keys 0
+7250 keys 0x800
+7470 keys 0
+7500 keys 0x4000
+7720 keys 0
+7750 keys 0x80000
+8250 keys 0
+8850 enc 4 1
+9000 keys 0x80
+9220 keys 0
+9250 keys 0x800
+9470 keys 0
+9500 keys 0x4000
+9720 keys 0
+9750 keys 0x80000
+10250 keys 0
+10850 enc 4 1
+11000 keys 0x80
+11220 keys 0
+11250 keys 0x800
+11470 keys 0
+11500 keys 0x4000
+11720 keys 0
+11750 keys 0x80000
+12250 keys 0
+12850 enc 4 1
+13000 keys 0x80
+13220 keys 0
+13250 keys 0x800
+13470 keys 0
+13500 keys 0x4000
+13720 keys 0
+13750 keys 0x80000
+14250 keys 0
+14850 enc 4 1
+15000 keys 0x80
+15220 keys 0
+15250 keys 0x800
+15470 keys 0
+15500 keys 0x4000
+15720 keys 0
+15750 keys 0x80000
+16250 keys 0
+16850 enc 4 1
+17000 keys 0x80
+17220 keys 0
+17250 keys 0x800
+17470 keys 0
+17500 keys 0x4000
+17720 keys 0
+17750 keys 0x80000
+18250 keys 0
+18850 enc 4 1
+19000 keys 0x80
+19220 keys 0
+19250 keys 0x800
+19470 keys 0
+19500 keys 0x4000
+19720 keys 0
+19750 keys 0x80000
+20250 keys 0
+20850 enc 4 1
+21000 keys 0x80
+21220 keys 0
+21250 keys 0x800
+21470 keys 0
+21500 keys 0x4000
+21720 keys 0
+21750 keys 0x80000
+22250 keys 0
+22850 enc 4 1
+23000 keys 0x80
+23220 keys 0
+23250 keys 0x800
+23470 keys 0
+23500 keys 0x4000
+23720 keys 0
+23750 keys 0x80000
+24250 keys 0
+24850 enc 4 1
+25000 keys 0x80
+25220 keys 0
+25250 keys 0x800
+25470 keys 0
+25500 keys 0x4000
+25720 keys 0
+25750 keys 0x80000
+26250 keys 0
+26850 enc 4 1
+27000 keys 0x80
+27220 keys 0
+27250 keys 0x800
+27470 keys 0
+27500 keys 0x4000
+27720 keys 0
+27750 keys 0x80000
+28250 keys 0
+28850 enc 4 1
+29000 keys 0x80
+29220 keys 0
+29250 keys 0x800
+29470 keys 0
+29500 keys 0x4000
+29720 keys 0
+29750 keys 0x80000
+30250 keys 0
+30850 enc 4 1
+31000 keys 0x80
+31220 keys 0
+31250 keys 0x800
+31470 keys 0
+31500 keys 0x4000
+31720 keys 0
+31750 keys 0x80000
+32250 keys 0
+33500 end

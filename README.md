@@ -6,8 +6,8 @@ Twirl turns the FM-1 into a four-track song maker that a child can read. Tracks 
 lanes, notes are blocks you drop in with the keys, and patterns chain into a song.
 
 > **Status: not yet tried on an FM-1.**
-> The tracker runs and wears its own look: the three screens, note entry, recording, the song, five sounds and a
-> drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
+> The tracker runs and wears its own look: the three screens, note entry, recording, the song, sixteen sounds to
+> shape and a drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
 > never on the hardware, so there is no release to install yet. The screens below are the firmware's own, from
 > that host run. What comes next is in [ROADMAP.md](ROADMAP.md).
 
@@ -30,14 +30,19 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums, each
   named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
-- **Simple sounds first:** five synth voices (BEEP, FLUTE, BUZZ, BELL, BASS) and a six-piece drum kit. Real FM
-  comes later.
+- **Sixteen sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and eleven more made from the same
+  five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA). No samples: each is worked out as it
+  plays.
+- **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
+  RING (how long it stays), BRIGHT (dull to sharp) and WOBBLE (how much the pitch moves), drawn as four columns
+  that fill as a knob is turned. Each track keeps its own.
 - **Saves by itself** when nothing sounds, and with SAVE. FX takes back the last eight changes.
 - **Says what to press:** one line at the bottom of every screen names the control that matters now. Colour means
   one thing each: white is the cursor, green is the music, red is recording.
 - **Lessons built in:** FIRST STEPS walks a new player through ten things to try, from PLAY to a first note to the
   song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats. MAKE A SONG shows what a song is made of:
-  hear it, copy a part, change the copy, add it to the end. The line at the bottom says each step, its button
+  hear it, copy a part, change the copy, add it to the end. MAKE A SOUND goes through the four knobs of a sound,
+  one at a time, with a key after each to hear it. The line at the bottom says each step, its button
   blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
   runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
 - **Back to new:** hold ARP while switching on, through the opening screen. The demo song is back and the first
@@ -53,6 +58,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
 | KNOB 1 to 4 | Note length, tempo, sound, track level |
+| ENV | The selected track's sound: KNOB 1 to 4 are START, RING, BRIGHT, WOBBLE; PRESETS picks another sound |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | ARP held while switching on | Back to new |
 
@@ -62,7 +68,9 @@ The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
 
 Open [prototype/index.html](prototype/index.html) in a browser. It draws the FM-1's 240 x 240 screen from the same
 pictures and letters as the firmware and uses only controls the FM-1 has. The firmware was written from it, and it
-is still the quickest place to try a change. Its sounds are the browser's, not the firmware's.
+is still the quickest place to try a change. Its sounds are the browser's, built from the same parts and numbers
+as the firmware's, but not the firmware's: `sounds.wav` in a workflow run's `twirl-host` artifact is the firmware
+itself playing all sixteen.
 
 ## Your saved work
 
@@ -85,6 +93,7 @@ git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
 
 ```sh
 tests/run_host.sh tests/scripts/twirl.txt   # Twirl on your computer: build/host/twirl.wav and screen PNGs
+tests/run_host.sh tests/scripts/sounds.txt  # every sound in turn, into build/host/twirl.wav
 ./build.sh                                  # -> build/twirl.fwsc (fails on what would brick the FM-1)
 tests/run_tests.sh                          # the host tests (after a build of every board, as the workflow does)
 python3 tools/fm1_install.py build/twirl.fwsc   # onto an FM-1 over USB; asks before it writes (--info: what runs there)

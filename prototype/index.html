@@ -131,12 +131,13 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td>SELECT</td><td>Move: lane, step or song slot</td></tr>
           <tr><td>ALGORITHM</td><td>Change track</td></tr>
           <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the slot</td></tr>
-          <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound, track level</td></tr>
+          <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (16 of them), track level</td></tr>
+          <tr><td>ENV</td><td>The track's sound, to shape: knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound</td></tr>
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one</td></tr>
           <tr><td>FX</td><td>Undo</td></tr>
           <tr><td>GLO</td><td>The lessons. Again starts the one under the cursor; while one runs, ends it</td></tr>
-          <tr><td>ENV, LFO</td><td>Not used yet</td></tr>
+          <tr><td>LFO</td><td>Not used yet</td></tr>
         </table>
       </div>
       <div class="card">
@@ -151,6 +152,8 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td><kbd>1</kbd> <kbd>2</kbd></td><td>Knob 1, length</td></tr>
           <tr><td><kbd>7</kbd> <kbd>8</kbd></td><td>Knob 2, tempo</td></tr>
           <tr><td><kbd>9</kbd> <kbd>0</kbd></td><td>Knob 3, sound</td></tr>
+          <tr><td><kbd>A</kbd> <kbd>I</kbd></td><td>Knob 4, level</td></tr>
+          <tr><td><kbd>O</kbd></td><td>ENV, the sound's screen</td></tr>
           <tr><td><kbd>-</kbd> <kbd>=</kbd></td><td>OCT down, OCT up</td></tr>
           <tr><td><kbd>Backspace</kbd></td><td>ARP, erase</td></tr>
           <tr><td><kbd>P</kbd> <kbd>U</kbd></td><td>SEL copy, FX undo</td></tr>
@@ -180,7 +183,35 @@ const TR = [
 ];
 const PCOL = ['pink','cobalt','aqua','berry','lilac','teal','sky','grape'];
 const DEEP = {cobalt:1, berry:1, teal:1, grape:1};
-const SOUNDS = ['BEEP','FLUTE','BUZZ','BELL','BASS'];
+/* the sounds, as firmware/src/twirl.c's SOUND, line for line: [name, engine, its turn (var), [start, ring, bright,
+   wobble], level]. Five engines; a sound is one of them, turned and shaped */
+const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, FM_HELD = 128;
+const SOUND = [
+  ['BEEP',  S_BEEP,  0,           [2, 2, 4, 0], 3200],
+  ['FLUTE', S_FLUTE, 0,           [4, 3, 4, 4], 8000],
+  ['BUZZ',  S_BUZZ,  0,           [2, 2, 4, 0], 3600],
+  ['BELL',  S_BELL,  7,           [2, 4, 4, 0], 6000],
+  ['BASS',  S_BASS,  0,           [2, 2, 4, 0], 9000],
+  ['GAME',  S_BEEP,  64,          [0, 1, 7, 0], 3000],
+  ['HONK',  S_BEEP,  32,          [2, 2, 6, 0], 3600],
+  ['MOON',  S_FLUTE, 0,           [6, 6, 2, 4], 9000],
+  ['UFO',   S_FLUTE, 0,           [5, 5, 4, 7], 8000],
+  ['HORN',  S_BUZZ,  0,           [4, 3, 6, 3], 3600],
+  ['BEES',  S_BUZZ,  1,           [3, 4, 5, 0], 5000],
+  ['STAR',  S_BELL,  14,          [0, 6, 3, 0], 5000],
+  ['XYLO',  S_BELL,  8,           [0, 2, 5, 0], 7000],
+  ['HARP',  S_BELL,  2,           [0, 6, 6, 0], 6000],
+  ['PIPES', S_BELL,  4 | FM_HELD, [2, 3, 4, 0], 5000],
+  ['TUBA',  S_BASS,  0,           [4, 3, 6, 0], 9000]
+];
+const SND_ICON = ['beep','flute','buzz','bell','bass'];     /* (a sound has its engine's picture) */
+const SHAPES = ['START','RING','BRIGHT','WOBBLE'];
+/* the shape, 0..8, as numbers (the firmware's tables): frames to rise and to fall; how bright, as each engine takes it */
+const ATK_N = [44, 88, 220, 530, 1500, 3500, 7000, 14000, 28000], REL_N = [440, 1100, 2600, 5000, 11000, 22000, 44100, 88200, 176400];
+const BR_BEEP = [1200, 2200, 3800, 6000, 9500, 14000, 20000, 26000, 32767], BR_BASS = [700, 1100, 1600, 2200, 2900, 4200, 6500, 10000, 16000];
+const BR_FLUTE = [2500, 4500, 8000, 14000, 32767, 32767, 32767, 32767, 32767];
+const BR_BUZZ_HI = [3000, 4500, 6500, 9000, 12000, 16000, 21000, 27000, 32767], BR_BUZZ_LO = [700, 1000, 1500, 2200, 3110, 4500, 6500, 9500, 14000];
+const BR_BELL = [1500, 3500, 6000, 9500, 13107, 18000, 24000, 30000, 36000], BELL_SH = [2, 3, 3, 4, 5, 5, 6, 6, 7];
 const DRUMS = ['KICK','TOM','SNARE','CLAP','HAT','OPEN'];
 const DRUM_ICONS = ['kick','tom-mid','snare','clap','hat','hat-open'];
 const LENS = [1,2,4,8,16];
@@ -203,13 +234,20 @@ function demoSong(){
   p[1].t[1] = N([[0,4,33],[4,4,33],[8,4,41],[12,4,43]]);
   p[1].t[2] = N([[0,2,69],[2,2,72],[4,2,69],[6,2,67],[8,2,65],[10,2,69],[12,4,67]]);
   p[1].t[3] = N([[0,8,45],[0,8,48],[0,8,52],[8,4,45],[8,4,48],[8,4,53],[12,4,47],[12,4,50],[12,4,55]]);
-  return {v:1, tempo:100, snd:[0,4,0,3], lvl:[6,6,6,4], p, chain:[0,0,1,0]};
+  return fixSong({v:1, tempo:100, snd:[0,4,0,3], lvl:[6,6,6,4], p, chain:[0,0,1,0]});
 }
+function fixSong(s){                /* a song from before a sound had a shape: each sound as it comes */
+  s.snd = s.snd.map(i => ((i | 0) % SOUND.length + SOUND.length) % SOUND.length);
+  if (!Array.isArray(s.shp) || s.shp.length !== 4) s.shp = s.snd.map(i => SOUND[i][3].slice());
+  s.shp = s.shp.map((a, t) => Array.isArray(a) && a.length === 4 ? a.map(v => clamp(v | 0, 0, 8)) : SOUND[s.snd[t]][3].slice());
+  return s;
+}
+function shapeReset(tr){ song.shp[tr] = SOUND[song.snd[tr]][3].slice(); }      /* a sound chosen: its own shape */
 function validSong(s){
   return s && s.v === 1 && Array.isArray(s.p) && s.p.length === NPAT && Array.isArray(s.chain) && s.chain.length > 0 &&
     s.p.every(q => q && Array.isArray(q.t) && q.t.length === 4) && Array.isArray(s.snd) && Array.isArray(s.lvl);
 }
-function load(){ try { const s = JSON.parse(localStorage.getItem(STORE)); return validSong(s) ? s : null; } catch (e) { return null; } }
+function load(){ try { const s = JSON.parse(localStorage.getItem(STORE)); return validSong(s) ? fixSong(s) : null; } catch (e) { return null; } }
 const snap = () => JSON.stringify(song, (k, v) => k[0] === '_' ? undefined : v);
 function save(){ try { localStorage.setItem(STORE, snap()); return true; } catch (e) { return false; } }
 let saveTimer = 0;
@@ -234,7 +272,8 @@ let bootUntil = performance.now() + 1500;
    A step is done by something she does (lessonDid, from where it happens), or by how things then stand (lessonState,
    looked at on every frame). A step: the control, the words, what blinks, the screen it is done on, what does it */
 const LE = {PLAY:0, STOP:1, TRACK:2, EDIT:3, NOTE:4, MOVE:5, UNDO:6, HOME:7, SONG:8, PLAYSONG:9, COPY:10, BAR:11,
-            DRUMS:12, KICKS:13, SNARES:14, HATS:15, EDITOPEN:16, PLUS:17};    /* from DRUMS on: how things stand */
+            KEY:12, SOUND:13, SHAPE:14,       /* on the sound's screen: a key played, a sound picked, a knob turned (SHAPE + which) */
+            DRUMS:18, KICKS:19, SNARES:20, HATS:21, EDITOPEN:22, PLUS:23, SOUNDOPEN:24};  /* from DRUMS on: how things stand */
 const L_FIRST = [                   /* what the controls are: ten of them, once each */
   ['PLAY', ' STARTS IT', 'PLAY', null, LE.PLAY],
   ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
@@ -268,19 +307,33 @@ const L_SONG = [                    /* a song is parts in a row: hear it, copy a
   ['PRESETS', ' ADDS IT', 'PRESETS', 'song', LE.BAR],
   ['PLAY', ' PLAYS THE SONG', 'PLAY', 'song', LE.PLAYSONG]
 ];
-const LESSONS = [['FIRST STEPS', L_FIRST], ['MAKE A BEAT', L_BEAT], ['MAKE A SONG', L_SONG]];
+const L_SOUND = [                   /* a sound, shaped: pick one, then the four knobs, one at a time, and a key after each to hear it */
+  ['ENV', ' OPENS THE SOUND', 'ENV', null, LE.SOUNDOPEN],
+  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
+  ['PRESETS', ' PICKS ONE', 'PRESETS', 'sound', LE.SOUND],
+  ['KNOB 1', ' IS THE START', 'K1', 'sound', LE.SHAPE + 0],
+  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
+  ['KNOB 2', ' IS THE RING', 'K2', 'sound', LE.SHAPE + 1],
+  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
+  ['KNOB 3', ' IS HOW BRIGHT', 'K3', 'sound', LE.SHAPE + 2],
+  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
+  ['KNOB 4', ' IS THE WOBBLE', 'K4', 'sound', LE.SHAPE + 3],
+  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY]
+];
+const LESSONS = [['FIRST STEPS', L_FIRST], ['MAKE A BEAT', L_BEAT], ['MAKE A SONG', L_SONG], ['MAKE A SOUND', L_SOUND]];
 const lesson = {on:false, which:0, step:0};
 const patEmpty = i => song.p[i].t.every(l => !l.length);
 const learnt = i => ((song.learnt | 0) >> i & 1) === 1;
 function lessonStart(which){
   let j = -1;
-  if (which) {                      /* a beat is made in an empty pattern, a part is copied into one */
+  if (which === 1 || which === 2) { /* a beat is made in an empty pattern, a part is copied into one */
     for (let i = which === 2 ? 1 : 0; i < NPAT && j < 0; i++) if (patEmpty((ui.pat + i) % NPAT)) j = (ui.pat + i) % NPAT;
     if (j < 0) { say('No empty pattern', 'warn'); return; }
     if (which === 2 && song.chain.length >= CHAIN_MAX) { say('The song is full', 'warn'); return; }
   }
   stopPlay();
   if (which === 1) { ui.pat = j; ui.tr = 0; ui.cur = 0; }   /* MAKE A BEAT: that pattern, the drums, step 1 */
+  if (which === 3 && !ui.tr) ui.tr = 2;                     /* MAKE A SOUND: a track with a sound to shape */
   ui.view = 'tracks'; lesson.which = which; lesson.step = 0; lesson.on = true;
 }
 function lessonNext(){              /* this step is done: the next, or the lesson is over */
@@ -303,6 +356,7 @@ function lessonState(ev){           /* how things stand, for the steps that are 
   if (ev === LE.HATS) return d.filter(x => x.n === 4).length >= 4;
   if (ev === LE.EDITOPEN) return ui.view === 'edit';
   if (ev === LE.PLUS) return ui.view === 'song' && ui.slot === song.chain.length;
+  if (ev === LE.SOUNDOPEN) return ui.view === 'sound';
   return false;
 }
 function lessonPoll(){              /* every frame */
@@ -313,7 +367,8 @@ function lessonPoll(){              /* every frame */
 function lessonAsk(){               /* what it asks for now: [the control, the words, what blinks] */
   const S = LESSONS[lesson.which][1][lesson.step], drums = S[4] === LE.DRUMS || S[2].indexOf('DRUM') === 0;
   if (S[3] && S[3] !== ui.view)     /* not on the screen where the step is done: first the way there */
-    return S[3] === 'tracks' ? ['HOME', ' GOES BACK', 'HOME'] : S[3] === 'edit' ? ['EDIT', ' OPENS IT', 'EDIT'] : ['SEQ', ' SHOWS THE SONG', 'SEQ'];
+    return S[3] === 'tracks' ? ['HOME', ' GOES BACK', 'HOME'] : S[3] === 'edit' ? ['EDIT', ' OPENS IT', 'EDIT']
+         : S[3] === 'sound' ? ['ENV', ' OPENS THE SOUND', 'ENV'] : ['SEQ', ' SHOWS THE SONG', 'SEQ'];
   if (drums && ui.tr && ui.view === 'edit') return ['ALGORITHM', ' TO DRUM', 'ALGORITHM'];    /* another track is open */
   return [S[0], S === L_FIRST[4] && TR[ui.tr].kind === 'drum' ? ' ADD HITS' : S[1], S[2]];
 }
@@ -323,7 +378,7 @@ function edit(fn){ undo.push(snap()); if (undo.length > 40) undo.shift(); fn(); 
 function doUndo(){
   const s = undo.pop();
   if (!s) { say('Nothing to undo', 'warn'); return; }
-  song = JSON.parse(s); ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); ui.fitKey = ''; saveSoon(); say('Undone', 'ok');
+  song = fixSong(JSON.parse(s)); ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); ui.fitKey = ''; saveSoon(); say('Undone', 'ok');
   lessonDid(LE.UNDO);
 }
 
@@ -347,57 +402,77 @@ function ensureAudio(){
   } catch (e) { audioFailed = true; say('No sound here', 'warn', 2500); return false; }
 }
 const lvlGain = l => Math.pow(l / 8, 1.4);
-function voiceOn(snd, midi, t, lvl){
-  const f = 440 * Math.pow(2, (midi - 69) / 12), out = ac.createGain();
-  out.connect(bus);
-  const oscs = [];
-  const mk = (type, freq) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; oscs.push(o); return o; };
-  let peak = 0.2, att = 0.005, rel = 0.06, selfDecay = 0;
-  if (snd === 0) {
-    const o = mk('square', f), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
-    o.connect(lp); lp.connect(out); peak = 0.16;
-  } else if (snd === 1) {
-    const o = mk('triangle', f), v = mk('sine', 5.2), vg = ac.createGain(); vg.gain.value = f * 0.004;
-    v.connect(vg); vg.connect(o.frequency); o.connect(out); peak = 0.42; att = 0.035; rel = 0.12;
-  } else if (snd === 2) {
-    const o = mk('sawtooth', f), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4;
-    lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.25);
-    o.connect(lp); lp.connect(out); peak = 0.17;
-  } else if (snd === 3) {
-    const c = mk('sine', f), m = mk('sine', f * 3.5), mg = ac.createGain();
-    mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + 0.5);
-    m.connect(mg); mg.connect(c.frequency); c.connect(out); peak = 0.3; selfDecay = 1.4;
-  } else {
-    const o = mk('triangle', f), o2 = mk('square', f), g2 = ac.createGain(), lp = ac.createBiquadFilter();
-    g2.gain.value = 0.22; lp.type = 'lowpass'; lp.frequency.value = 650;
-    o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(out); peak = 0.5;
+/* A pitched voice: the track's sound, shaped. A stand-in for the firmware's, made of the same parts with the same
+   numbers: its filters (y += k (x - y), k of 32768) as they are, its envelope's rise and fall in frames, the bell's
+   second sine by the same depth, the wobble 5.2 times a second */
+const onePole = k15 => { const k = Math.min(k15 / 32768, 0.9999); return ac.createIIRFilter([k], [1, k - 1]); };
+const poleHz = k15 => Math.min(20000, -Math.log(1 - Math.min(k15 / 32768, 0.9999)) * 44100 / (2 * Math.PI));
+const pulses = {};
+function pulseWave(d){              /* a pulse up for d of its cycle, its mean taken out (as the firmware's) */
+  if (!pulses[d]) {
+    const N = 64, re = new Float32Array(N), im = new Float32Array(N);
+    for (let n = 1; n < N; n++) { re[n] = 2 / (n * Math.PI) * Math.sin(2 * Math.PI * n * d); im[n] = 2 / (n * Math.PI) * (1 - Math.cos(2 * Math.PI * n * d)); }
+    pulses[d] = ac.createPeriodicWave(re, im, {disableNormalization:true});
   }
-  peak *= lvl;
-  out.gain.setValueAtTime(0.0001, t);
-  out.gain.linearRampToValueAtTime(Math.max(peak, 0.0002), t + att);
-  if (selfDecay) out.gain.exponentialRampToValueAtTime(0.0001, t + att + selfDecay);
-  else out.gain.linearRampToValueAtTime(Math.max(peak * 0.8, 0.0002), t + att + 0.08);
+  return pulses[d];
+}
+function voiceOn(tr, midi, t, lvl){
+  const S = SOUND[song.snd[tr]], eng = S[1], vr = S[2], sh = song.shp[tr], st = sh[0], rg = sh[1], br = sh[2], wb = sh[3];
+  const f = 440 * Math.pow(2, (midi - 69) / 12), out = ac.createGain(), gn = out.gain;
+  out.connect(bus);
+  const oscs = [], bent = [];       /* bent: what the wobble moves, [a frequency, how many times the note's] */
+  const mk = (type, times) => { const o = ac.createOscillator(); if (type) o.type = type; o.frequency.value = f * times; oscs.push(o); bent.push([o.frequency, times]); return o; };
+  const gain = v => { const x = ac.createGain(); x.gain.value = v; return x; };
+  const peak = Math.max(S[4] / 20000 * lvl, 0.0002), att = ATK_N[st] / 44100, rel = REL_N[rg] / 44100;
+  const rings = eng === S_BELL && !(vr & FM_HELD);        /* it dies away by itself, faster once let go */
+  const tau = 256 / 44100 * Math.pow(2, BELL_SH[rg]), tau2 = 256 / 44100 * Math.pow(2, BELL_SH[rg] > 4 ? BELL_SH[rg] - 3 : 1);
+  if (eng === S_BEEP) {             /* a square, its edge rounded; or a narrower pulse */
+    const o = mk(vr ? null : 'square', 1), lp = onePole(BR_BEEP[br]);
+    if (vr) o.setPeriodicWave(pulseWave(vr / 256));
+    o.connect(lp); lp.connect(out);
+  } else if (eng === S_FLUTE) {     /* a triangle; duller through a filter, brighter with some square in it */
+    const o = mk('triangle', 1);
+    let to = out;
+    if (br < 4) { to = onePole(BR_FLUTE[br]); to.connect(out); }
+    o.connect(to);
+    if (br > 4) { const g2 = gain((br - 4) * 20 / 256); mk('square', 1).connect(g2); g2.connect(to); }
+  } else if (eng === S_BUZZ) {      /* a saw (or two a little apart) through a filter that closes */
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = -6.02;      /* (two plain poles, one behind the other) */
+    lp.frequency.setValueAtTime(poleHz(BR_BUZZ_HI[br]), t); lp.frequency.setTargetAtTime(poleHz(BR_BUZZ_LO[br]), t, 0.046);
+    const g1 = gain(vr ? 0.5 : 1);
+    mk('sawtooth', 1).connect(g1); if (vr) mk('sawtooth', 1 + 1 / 128).connect(g1);
+    g1.connect(lp); lp.connect(out);
+  } else if (eng === S_BELL) {      /* two sines, one bending the other */
+    const times = (vr & 127) / 2, c = mk('sine', 1), m = mk('sine', times), mg = ac.createGain();
+    mg.gain.setValueAtTime(BR_BELL[br] * 32767 / 4294967296 * 2 * Math.PI * f * times, t);
+    if (rings) mg.gain.setTargetAtTime(0, t, 0.132);
+    m.connect(mg); mg.connect(c.frequency); c.connect(out);
+  } else {                          /* the bass: a triangle with a little square, dull */
+    const lp = onePole(BR_BASS[br]), g2 = gain(56 / 256);
+    mk('triangle', 1).connect(lp); mk('square', 1).connect(g2); g2.connect(lp); lp.connect(out);
+  }
+  if (wb) {                         /* the wobble: every pitch in it up and down together */
+    const l = ac.createOscillator(); l.frequency.value = 5.2;
+    bent.forEach(x => { const vg = gain(f * x[1] / Math.pow(2, 12 - wb)); l.connect(vg); vg.connect(x[0]); });
+    oscs.push(l);
+  }
+  gn.setValueAtTime(0, t);
+  gn.linearRampToValueAtTime(peak, t + att);
+  if (rings) gn.setTargetAtTime(0, t + att, tau);
   oscs.forEach(o => o.start(t));
   let done = false;
   return { off(tt){
     if (done) return; done = true;
-    const te = Math.max(tt, t + att + 0.02);
-    let end;
-    if (selfDecay) {
-      end = t + att + selfDecay + 0.05;
-      if (out.gain.cancelAndHoldAtTime && te + 0.5 < end) {
-        out.gain.cancelAndHoldAtTime(te); out.gain.exponentialRampToValueAtTime(0.0001, te + 0.5); end = te + 0.55;
-      }
-    } else {
-      out.gain.cancelScheduledValues(te);
-      out.gain.setValueAtTime(Math.max(peak * 0.8, 0.0002), te);
-      out.gain.linearRampToValueAtTime(0.0001, te + rel);
-      end = te + rel + 0.03;
-    }
+    const te = Math.max(tt, t + 0.002);
+    let lv, end;
+    if (te < t + att) { lv = peak * (te - t) / att; gn.cancelScheduledValues(t + 0.0001); gn.linearRampToValueAtTime(lv, te); }   /* let go while it still rises */
+    else { lv = rings ? peak * Math.exp(-(te - t - att) / tau) : peak; gn.cancelScheduledValues(te); gn.setValueAtTime(lv, te); }
+    if (rings) { gn.setTargetAtTime(0, te, tau2); end = te + 7 * tau2 + 0.05; }
+    else { const d = Math.max(rel * lv / peak, 0.003); gn.linearRampToValueAtTime(0, te + d); end = te + d + 0.03; }
     oscs.forEach(o => { try { o.stop(end); } catch (e) {} });
   } };
 }
-function pitchNote(snd, midi, t, dur, lvl){ voiceOn(snd, midi, t, lvl).off(t + dur); }
+function pitchNote(tr, midi, t, dur, lvl){ voiceOn(tr, midi, t, lvl).off(t + dur); }
 function drumHit(d, t, lvl){
   const out = ac.createGain(); out.connect(bus);
   const dec = (peak, len) => { out.gain.setValueAtTime(Math.max(peak * lvl, 0.0002), t); out.gain.exponentialRampToValueAtTime(0.0001, t + len); };
@@ -437,7 +512,7 @@ function scheduleStep(pi, step, t){
       if (n.s !== step) continue;
       if (n._skip && t < n._skip) continue;
       if (TR[tr].kind === 'drum') drumHit(n.n, t, lvl);
-      else pitchNote(song.snd[tr], n.n, t, n.l * stepDur() * 0.94, lvl);
+      else pitchNote(tr, n.n, t, n.l * stepDur() * 0.94, lvl);
     }
   }
 }
@@ -502,8 +577,9 @@ function keyDown(k){
   const ok = ensureAudio();
   const tr = ui.tr, drum = TR[tr].kind === 'drum', n = keyValue(k), lvl = Math.max(lvlGain(song.lvl[tr]), 0.25);
   const h = held[k] = {tr, n, voice:null, note:null, t0:0};
-  if (ok) { if (drum) drumHit(n, ac.currentTime, lvl); else h.voice = voiceOn(song.snd[tr], n, ac.currentTime, lvl); }
+  if (ok) { if (drum) drumHit(n, ac.currentTime, lvl); else h.voice = voiceOn(tr, n, ac.currentTime, lvl); }
   ui.last[tr] = n; ensureVisible(tr, n);
+  if (ui.view === 'sound') lessonDid(LE.KEY);
   if (ui.rec && play.on && ok) {
     const st = recStep(), list = song.p[play.vPat].t[tr];
     edit(() => {
@@ -534,7 +610,7 @@ function keyUp(k){
 }
 function eraseTap(){
   bootUntil = 0;
-  if (ui.view === 'lessons') return;  /* (nothing to erase among the lessons) */
+  if (ui.view === 'lessons' || ui.view === 'sound') return;   /* (nothing to erase among the lessons, or in a sound) */
   if (ui.view === 'edit') {
     const list = pat().t[ui.tr], hit = list.filter(x => x.s <= ui.cur && ui.cur < x.s + x.l);
     if (!hit.length) { say('Nothing here', 'warn'); return; }
@@ -548,7 +624,7 @@ function eraseTap(){
   } else say('Hold ARP to clear');
 }
 function eraseHold(){
-  if (ui.view === 'song' || ui.view === 'lessons') return;
+  if (ui.view === 'song' || ui.view === 'lessons' || ui.view === 'sound') return;
   if (!pat().t[ui.tr].length) { say('Track is empty', 'warn'); return; }
   edit(() => { pat().t[ui.tr] = []; });
   say('Cleared ' + TR[ui.tr].name, 'danger');
@@ -576,6 +652,11 @@ function press(b){
     else if (ui.view === 'lessons') lessonStart(ui.lsn);
     else { ui.view = 'lessons'; for (ui.lsn = 0; ui.lsn < LESSONS.length - 1 && learnt(ui.lsn); ui.lsn++) {} }   /* the first not yet done */
   }
+  else if (b === 'ENV') {           /* the selected track's sound, to shape; again: back to the tracks */
+    if (ui.view === 'sound') ui.view = 'tracks';
+    else if (!ui.tr) say('Not for the drums', 'warn');
+    else ui.view = 'sound';
+  }
   else if (b === 'REC') ui.rec = !ui.rec;       /* the red disc and the hint line say it */
   else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); }
   else if (b === 'SEL') copyPattern();
@@ -591,13 +672,22 @@ function press(b){
 function turn(e, d){
   bootUntil = 0;
   ensureAudio();
+  if (ui.view === 'sound' && ui.tr) {   /* the sound's screen: the four knobs shape it, PRESETS picks another */
+    const k = ['K1', 'K2', 'K3', 'K4'].indexOf(e), tr = ui.tr;
+    if (k >= 0) {
+      const v = clamp(song.shp[tr][k] + d, 0, 8);
+      if (v !== song.shp[tr][k]) { song.shp[tr][k] = v; saveSoon(); lessonDid(LE.SHAPE + k); }
+      return;
+    }
+    if (e === 'PRESETS') { song.snd[tr] = ((song.snd[tr] + d) % SOUND.length + SOUND.length) % SOUND.length; shapeReset(tr); saveSoon(); lessonDid(LE.SOUND); return; }
+  }
   if (e === 'SELECT') {
     if (ui.view === 'tracks') { const was = ui.tr; ui.tr = clamp(ui.tr + d, 0, 3); if (ui.tr !== was) lessonDid(LE.TRACK); }
     else if (ui.view === 'edit') { ui.cur = (ui.cur + d + STEPS) % STEPS; lessonDid(LE.MOVE); }
     else if (ui.view === 'lessons') ui.lsn = clamp(ui.lsn + d, 0, LESSONS.length - 1);
-    else ui.slot = clamp(ui.slot + d, 0, Math.min(song.chain.length, CHAIN_MAX - 1));
+    else if (ui.view === 'song') ui.slot = clamp(ui.slot + d, 0, Math.min(song.chain.length, CHAIN_MAX - 1));
   } else if (e === 'ALGORITHM' && ui.view !== 'song') {
-    const was = ui.tr; ui.tr = clamp(ui.tr + d, 0, 3);
+    const was = ui.tr; ui.tr = clamp(ui.tr + d, ui.view === 'sound' ? 1 : 0, 3);     /* (the drums have no sound to shape) */
     if (ui.view === 'tracks' && ui.tr !== was) lessonDid(LE.TRACK);
   }
   else if (e === 'PRESETS' || e === 'ALGORITHM') {
@@ -616,7 +706,7 @@ function turn(e, d){
   } else if (e === 'K2') { const v = clamp(song.tempo + d * 2, 60, 200); if (v !== song.tempo) { song.tempo = v; saveSoon(); } say('Tempo ' + song.tempo); }
   else if (e === 'K3') {
     if (TR[ui.tr].kind === 'drum') { say('One kit for now', 'warn'); return; }
-    song.snd[ui.tr] = (song.snd[ui.tr] + d + SOUNDS.length) % SOUNDS.length; saveSoon(); say('Sound ' + SOUNDS[song.snd[ui.tr]]);
+    song.snd[ui.tr] = ((song.snd[ui.tr] + d) % SOUND.length + SOUND.length) % SOUND.length; shapeReset(ui.tr); saveSoon(); say('Sound ' + SOUND[song.snd[ui.tr]][0]);
   } else if (e === 'K4') { song.lvl[ui.tr] = clamp(song.lvl[ui.tr] + d, 0, 8); saveSoon(); say(TR[ui.tr].name + ' level ' + song.lvl[ui.tr]); }
 }
 
@@ -719,6 +809,7 @@ function hintParts(){
   const n = song.chain.length;
   if (lesson.on) { const a = lessonAsk(); return [[a[0], 'text'], [a[1]]]; }
   if (ui.view === 'lessons') return [['GLO', 'text'], [' STARTS IT']];
+  if (ui.view === 'sound') return [['KNOBS', 'text'], [' SHAPE IT']];
   if (ui.rec) return [['REC', 'record'], [play.on ? ' PLAY THE KEYS' : ' PRESS PLAY']];
   if (ui.view === 'edit') return [['KEYS', 'text'], [TR[ui.tr].kind === 'drum' ? ' ADD HITS' : ' ADD NOTES']];
   if (ui.view === 'song') return [['PRESETS', 'text'], [ui.slot >= n ? ' ADDS A BAR' : ' CHANGES IT']];
@@ -781,7 +872,7 @@ function drawNotes(){
   const GY = 36, GH = 168, rows = drum ? 6 : 12, rh = GH / rows, top = ui.top[tr];
   rect(0, 0, 6, 32, col);
   text('small', 10, 0, T.name, 'text');
-  text('small', 10, 16, drum ? 'KIT' : SOUNDS[song.snd[tr]], 'text-2');
+  text('small', 10, 16, drum ? 'KIT' : SOUND[song.snd[tr]][0], 'text-2');
   patternBlock(67, 0, 40, 32, ui.pat);
   if (ui.rec) recGlyph(113, 8);
   const here = list.filter(x => x.s <= ui.cur && ui.cur < x.s + x.l).sort((a, b) => b.n - a.n);
@@ -858,6 +949,20 @@ function drawLessons(){             /* the lessons, a row each as a track has: a
     if (i === ui.lsn) cursor(0, y, 240, 38);
   }
 }
+function drawSound(){               /* a track's sound: its name and picture, and its four shapes as four columns of eight pieces, one a knob */
+  const tr = ui.tr || 1, T = TR[tr], S = SOUND[song.snd[tr]], xr = 238 - textW('display', S[0]);
+  rect(0, 0, 6, 32, T.color);
+  text('small', 10, 0, T.name, 'text');
+  text('small', 10, 16, 'SOUND', 'text-2');
+  text('display', xr, 0, S[0], 'text');
+  bitmap(ICON[SND_ICON[S[1]]], xr - 28, 4, T.color);
+  for (let c = 0; c < 4; c++) {
+    const xc = 30 + 60 * c;
+    for (let i = 0; i < 8; i++) block(xc - 18, 40 + 16 * (7 - i), 36, 14, i < song.shp[tr][c] ? T.color : 'outline', 1);
+    textC('tiny', xc, 172, SHAPES[c], 'text-2');
+    textC('small', xc, 184, c + 1, 'text');
+  }
+}
 function drawBoot(){
   mark(88, 44, 64);
   textC('display', 120, 122, 'TWIRL', 'text');
@@ -867,7 +972,7 @@ function drawBoot(){
 function drawScreen(now){
   rect(0, 0, 240, 240, 'ground');
   if (now < bootUntil) { drawBoot(); return; }
-  if (ui.view === 'tracks') drawTracks(); else if (ui.view === 'edit') drawNotes(); else if (ui.view === 'song') drawSong(); else drawLessons();
+  if (ui.view === 'tracks') drawTracks(); else if (ui.view === 'edit') drawNotes(); else if (ui.view === 'song') drawSong(); else if (ui.view === 'lessons') drawLessons(); else drawSound();
   hintLine(hintParts());
   if (lesson.on) {                    /* how far along the lesson: a piece a step across the screen, green done, white now, grey to come */
     const n = LESSONS[lesson.which][1].length, w = Math.floor((238 - 2 * (n - 1)) / n), x = 1 + ((238 - n * w - 2 * (n - 1)) >> 1);
@@ -900,6 +1005,10 @@ function updateGlow(){
   keyEls.forEach((el, k) => { el.classList.toggle('glow', !!(mask & (1 << k))); el.classList.toggle('down', !!held[k]); });
   btnEls.PLAY.classList.toggle('lit', play.on); btnEls.REC.classList.toggle('recon', ui.rec);
   btnEls.GLO.classList.toggle('on', lesson.on || ui.view === 'lessons');
+  btnEls.ENV.classList.toggle('on', ui.view === 'sound');
+  const snd = ui.view === 'sound';    /* what the knobs do is written beside them */
+  [['K1', 'Length', 'Start'], ['K2', 'Tempo', 'Ring'], ['K3', 'Sound', 'Bright'], ['K4', 'Level', 'Wobble'], ['PRESETS', 'Pattern', 'Sound']]
+    .forEach(k => { encEls[k[0]].querySelector('.role').textContent = k[snd ? 2 : 1]; });
   Object.keys(btnEls).forEach(id => btnEls[id].classList.toggle('ask', id === ask));     /* what the lesson asks for blinks */
   Object.keys(encEls).forEach(id => encEls[id].classList.toggle('ask', id === ask));
   document.getElementById('keys').classList.toggle('ask', ask === 'KEYS');
@@ -961,7 +1070,7 @@ function addBtn(parent, id, role){
   const o = el('div', 'octs'); addBtn(o, 'OCT-', 'Lower'); addBtn(o, 'OCT+', 'Higher'); L.append(o);
   const ks = document.getElementById('btns');
   [['K1','Length'],['K2','Tempo'],['K3','Sound'],['K4','Level']].forEach(k => addEnc(R, k[0], 'KNOB ' + k[0][1], k[1]));
-  [['FX','Undo'],['SEL','Copy'],['ENV',''],['LFO',''],['EDIT','Notes'],['GLO','Lesson'],['HOME','Tracks'],['SAVE','Save'],['ARP','Erase'],['SEQ','Song'],['PLAY','Play'],['REC','Record']]
+  [['FX','Undo'],['SEL','Copy'],['ENV','Sound'],['LFO',''],['EDIT','Notes'],['GLO','Lesson'],['HOME','Tracks'],['SAVE','Save'],['ARP','Erase'],['SEQ','Song'],['PLAY','Play'],['REC','Record']]
     .forEach(b => addBtn(ks, b[0], b[1]));
   const K = document.getElementById('keys'), W = 100 / 16;
   let w = 0;
@@ -978,9 +1087,9 @@ function addBtn(parent, id, role){
 })();
 
 const NOTE_KEYS = ['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyF','KeyV','KeyB','KeyH','KeyN','KeyJ','KeyM','Comma','KeyL','Period','Semicolon','Slash','Quote','KeyQ','KeyW','Digit3','KeyE','Digit4','KeyR','KeyT','Digit6','KeyY'];
-const BTN_KEYS = {Space:'PLAY', KeyK:'REC', Escape:'HOME', Enter:'EDIT', Tab:'SEQ', Minus:'OCT-', Equal:'OCT+', KeyP:'SEL', KeyU:'FX', KeyG:'GLO'};
+const BTN_KEYS = {Space:'PLAY', KeyK:'REC', Escape:'HOME', Enter:'EDIT', Tab:'SEQ', Minus:'OCT-', Equal:'OCT+', KeyP:'SEL', KeyU:'FX', KeyG:'GLO', KeyO:'ENV'};
 const ENC_KEYS = {ArrowLeft:['SELECT',-1], ArrowRight:['SELECT',1], ArrowUp:['ALGORITHM',-1], ArrowDown:['ALGORITHM',1], BracketLeft:['PRESETS',-1], BracketRight:['PRESETS',1],
-  Digit1:['K1',-1], Digit2:['K1',1], Digit7:['K2',-1], Digit8:['K2',1], Digit9:['K3',-1], Digit0:['K3',1]};
+  Digit1:['K1',-1], Digit2:['K1',1], Digit7:['K2',-1], Digit8:['K2',1], Digit9:['K3',-1], Digit0:['K3',1], KeyA:['K4',-1], KeyI:['K4',1]};
 window.addEventListener('keydown', ev => {
   const tag = ev.target && ev.target.tagName;
   if (ev.ctrlKey || ev.metaKey) {
@@ -1016,7 +1125,7 @@ resetBtn.addEventListener('click', () => {
 });
 /* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
    o.boot: the opening screen; o.toast: [words, kind] */
-window.__fm1 = {ui, play, lesson, get song(){ return song; }, set song(s){ song = s; ui.fitKey = ''; }, demoSong, press, turn, keyDown, keyUp, textW,
+window.__fm1 = {ui, play, lesson, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, SOUND, LESSONS, audio(){ return ensureAudio() ? {ac, bus} : null; }, press, turn, keyDown, keyUp, textW,
   frame(o){
     o = o || {};
     bootUntil = o.boot ? 2e6 : 0;

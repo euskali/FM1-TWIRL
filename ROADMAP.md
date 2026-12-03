@@ -7,10 +7,10 @@ Last updated 2026-12-03.
 
 ## Where Twirl stands
 
-- The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, five
-  sounds and a drum kit.
-- Three lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT and MAKE A
-  SONG. GLO shows them.
+- The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, a drum
+  kit and sixteen sounds, each track's shaped with four knobs (ENV).
+- Four lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG
+  and MAKE A SOUND. GLO shows them.
 - Back to new: ARP held while switching on.
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
@@ -45,10 +45,14 @@ Done when: a pattern can be made, played, saved and found again after a power cy
 
 ## 2. Sounds worth playing
 
-Nobody has listened to Twirl's sounds yet. The numbers are right; the ears have not been asked.
+Nobody has listened to Twirl's sounds yet. The numbers are right, and the tests measure them
+(`tests/sound_test.py`); the ears have not been asked.
 
-- [ ] Listen to the five voices and the kit on the FM-1's own output and tune them: levels between tracks, the
-      kick's weight, the hats' length, the bell's ring. (M)
+- [ ] Listen to `sounds.wav` (every sound in turn, the firmware's own; in a workflow run's `twirl-host` artifact)
+      and say which of the sixteen earn their names, which need another, and which should go. A sound is one line
+      of a table. (S)
+- [ ] Listen to the sixteen sounds and the kit on the FM-1's own output and tune them: levels between tracks and
+      between sounds, the kick's weight, the hats' length, the bell's ring. (M)
 - [ ] A count-in or a click for recording, so the first note has something to land on. (S)
 - [ ] The level knob in more useful steps, and level 0 as a clear mute. (S)
 
@@ -70,18 +74,22 @@ Roughly in order of how much they add for how much they cost.
 - [x] More lessons, chosen from a list: MAKE A BEAT and MAKE A SONG.
 - [ ] More lessons still: recording with REC; a bass line under a beat; a tune over both. A lesson is a table of
       steps. (S each)
-- [ ] **Shaping sounds, and a lesson on it.** Twirl has five ready sounds and nothing to shape them with. Give
-      each pitched track four things to turn on the four knobs while ENV is held down or lit: how fast a note
-      starts, how long it rings, how bright it is, how much it wobbles. Then MAKE A SOUND teaches them one at a
-      time. This changes the sound code, which nobody has heard on an FM-1 yet, so it comes after step 1. (M, then S)
-- [ ] A sound picker with the design's sound icons (beep, flute, buzz, bell are drawn and waiting). (S)
+- [x] **Shaping sounds, and a lesson on it.** ENV opens a track's sound; the four knobs are how fast a note
+      starts, how long it rings, how bright it is, how much it wobbles; MAKE A SOUND teaches them one at a time.
+      Done ahead of step 1, so it has the same standing as the rest of the sound: measured, not heard.
+- [x] More sounds: sixteen, from the five engines turned and shaped, with the design's sound icons on the sound's
+      screen.
+- [ ] A picture for each sound (now a sound shows its engine's, so several share one): for the design system. (S)
+- [ ] Sounds whose pitch slides: a zap, a drop, a siren. Needs one more thing a sound can do, a pitch that starts
+      high or low and settles. (S)
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
 - [ ] Swing. (S)
 - [ ] Patterns of 32 steps, or two bars side by side. (L: it touches every screen)
-- [ ] **FM voices.** The FM-1 is an FM synth and Twirl does not use that yet. A small FM voice with a few named
-      presets, not an editor. (L)
-- [ ] A job each for ENV, LFO and GLO, once the above says what is missing most. (S each)
+- [ ] **Fuller FM voices.** Five of the sixteen sounds are two sines, one bending the other. The FM-1 is an FM
+      synth with more of them a voice; a fuller voice with a few named sounds, not an editor, if the chip has the
+      time for it. (L)
+- [ ] A job for LFO, once the above says what is missing most. (S)
 
 ## 5. A release, and the Firmware Hub
 
@@ -152,4 +160,5 @@ and the chip has no floating point.
 - 64 notes a track in a pattern; undo goes back eight steps.
 - A track at level 0 still sounds quietly under the fingers.
 - Four drums on one step: the tracks screen shows three pictures and a dot.
-- One song. Three lessons, none on sounds.
+- One song.
+- The sounds' names are from how they are built, not from how they sound: nobody has heard them yet.

@@ -1,0 +1,9 @@
+# What the sound costs at its dearest: ten voices at once (ten keys held from before the count starts to the end)
+# of a sound with two sines a voice (PIPES, the 15th: KNOB 3 on by 14).
+#   DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-pipes.txt
+# prints the instructions a sample, where the computer counts them (Dinghy's yardstick: about 1000 to 1500 fit the
+# FM-1's audio interrupt). (buttons: 7 GLO; encoders: 4 KNOB 3; keys: bits 0..9)
+300 btn 7
+500 enc 4 14
+900 keys 0x3FF
+5000 end
