@@ -62,7 +62,6 @@ _Static_assert(sizeof(song_t) <= SLOT_MAX, "the song fits a slot");
 
 static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS"};
 static const char *const SNAME[NSND] = {"BEEP", "FLUTE", "BUZZ", "BELL", "BASS"};
-static const char *const DNAME[NDRUM] = {"KICK", "TOM", "SNAR", "CLAP", "HAT", "OPEN"};   /* low to high */
 
 static int note_find(const pat_t *p, uint32_t t, uint32_t s, uint32_t n)
 {
@@ -802,6 +801,29 @@ static void tiny(int32_t x, int32_t y, const char *s, uint16_t c, int32_t z)
                 if (G[i] >> (12u - 3u * r + 2u - k) & 1u) cv_rect(x + (int32_t)k * z, y + (int32_t)r * z, z, z, c);
     }
 }
+/* the drums as pictures of 11 x 11 dots, low to high: kick, tom, snare, clap, closed hat, open hat. Stand-ins,
+ * drawn here by hand, until the design's icons arrive: a picture is eleven strings, '#' a dot */
+static const char *const DICON[NDRUM][11] = {
+    {"...#####...", "..#.....#..", ".#..###..#.", "#..#####..#", "#..#####..#", "#..#####..#",
+     ".#..###..#.", "..#.....#..", "...#####...", "..#.....#..", ".##.....##."},
+    {"..#######..", ".#.......#.", "#.........#", "###########", "#.........#", "#.........#",
+     "#.........#", "#.........#", "#.........#", ".#.......#.", "..#######.."},
+    {"#.........#", ".#.......#.", "..#.....#..", "...#...#...", "....#.#....", "..#######..",
+     ".#.......#.", ".#.#.#.#.#.", ".#.......#.", ".#.......#.", "..#######.."},
+    {"....#.#....", "..#.#.#.#..", "..#.#.#.#..", "..#.#.#.#..", "#.#.#.#.#..", "#.#######..",
+     "#.#######..", ".########..", "..#######..", "...#####...", "...#####..."},
+    {".....#.....", ".....#.....", "..#######..", "###########", "..#######..", ".....#.....",
+     ".....#.....", ".....#.....", ".....#.....", "...#####...", "..#######.."},
+    {".....#.....", "..#######..", "###########", "...........", "...........", "###########",
+     "..#######..", ".....#.....", ".....#.....", "...#####...", "..#######.."},
+};
+static void icon(int32_t x, int32_t y, uint32_t d, uint16_t c, int32_t z)   /* z: the size of a dot */
+{
+    uint32_t r, k;
+    for (r = 0; r < 11u; r++)
+        for (k = 0; k < 11u; k++)
+            if (DICON[d % NDRUM][r][k] == '#') cv_rect(x + (int32_t)k * z, y + (int32_t)r * z, z, z, c);
+}
 static void pat_box(int32_t x, int32_t y, uint32_t p)
 {
     char s[2] = {(char)('A' + p), 0};
@@ -830,9 +852,21 @@ static void draw_tracks(void)
         cv_rect(0, y0, 3, h, TCOL[t]);
         txt(8, y0 + 11, TNAME[t], t == ui.trk ? T_FG : T_DIM);
         for (b = 0; b < 4u; b++) cv_rect(GX + (int32_t)b * 48, y0, 1, h, T_BEAT);
-        if (!t) {                               /* the drums: a row each, the kick at the bottom */
-            for (i = 0; i < q->cnt[0]; i++)
-                cv_rect(GX + q->n[0][i].s * SW + 1, y0 + 1 + (5 - (int32_t)q->n[0][i].n) * 6, 10, 5, col);
+        if (!t) {                               /* the drums: a picture a hit, in three bands (low, middle, high) */
+            uint8_t at[NSTEP] = {0};            /* the drums that hit on each step */
+            uint32_t st, d;
+            for (i = 0; i < q->cnt[0]; i++) at[q->n[0][i].s % NSTEP] |= (uint8_t)(1u << q->n[0][i].n % NDRUM);
+            for (st = 0; st < NSTEP; st++) {
+                uint32_t used = 0;
+                for (d = 0; d < NDRUM; d++) {
+                    uint32_t band = d / 2u, k;
+                    if (!(at[st] >> d & 1u)) continue;
+                    for (k = 0; k < 2u && used >> band & 1u; k++) band = (band + 1u) % 3u;   /* its band is taken: the next */
+                    if (used >> band & 1u) { cv_rect(GX + (int32_t)st * SW + 5, y0 + 1, 2, 2, T_FG); continue; }   /* a fourth: a dot */
+                    used |= 1u << band;
+                    icon(GX + (int32_t)st * SW + 1, y0 + 2 + (2 - (int32_t)band) * 12, d, col, 1);
+                }
+            }
         } else if (q->cnt[t]) {                 /* a pitched track: each note by its pitch between the lowest and the highest */
             int32_t lo = 255, hi = 0, span, base2;
             for (i = 0; i < q->cnt[t]; i++) {
@@ -881,7 +915,7 @@ static void draw_edit(void)
         }
     if (!here) shown = ui.last[t];
     if (shown != 255u) {
-        if (!t) txt_r(240, 8, DNAME[shown % NDRUM], here ? T_FG : T_DIM);
+        if (!t) icon(216, 5, shown, here ? T_FG : T_DIM, 2);
         else {
             p = put(s, NAME[shown % 12u]);
             *p++ = (char)('0' + shown / 12u - 1u); *p = 0;
@@ -895,7 +929,7 @@ static void draw_edit(void)
             uint32_t d = 5u - r;
             cv_rect(0, y, 240, rh - 1, r & 1u ? T_ROWB : T_ROWW);
             cv_rect(cx, y, SW, rh - 1, r & 1u ? T_CURB : T_CURW);
-            txt(8, y + 6, DNAME[d], shown == d ? T_FG : T_DIM);
+            icon(11, y + 2, d, shown == d ? T_FG : T_DIM, 2);   /* the drum of this row, large */
         } else {
             uint32_t n = (uint32_t)top - r;
             int bl = black(n);
@@ -909,7 +943,7 @@ static void draw_edit(void)
     for (b = 0; b <= 4u; b++) cv_rect(GX + (int32_t)b * 48 - (b == 4u), gy, 1, gh, T_BEAT);
     for (i = 0; i < q->cnt[t]; i++) {
         int32_t x = GX + q->n[t][i].s * SW + 1, n = q->n[t][i].n;
-        if (!t) cv_rect(x, gy + (5 - n) * rh + 4, 10, rh - 9, col);
+        if (!t) icon(x, gy + (5 - n) * rh + 8, (uint32_t)n, col, 1);
         else if (n > top) cv_rect(x, gy, 10, 2, col);              /* above the window, below it: a mark at the edge */
         else if (n + 11 < top) cv_rect(x, gy + gh - 3, 10, 2, col);
         else {
