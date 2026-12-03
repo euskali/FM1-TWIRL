@@ -6,8 +6,8 @@ Twirl turns the FM-1 into a four-track song maker that a child can read. Tracks 
 lanes, notes are blocks you drop in with the keys, and patterns chain into a song.
 
 > **Status: not yet tried on an FM-1.**
-> The tracker runs and wears its own look: the three screens, note entry, recording, the song, sixteen sounds to
-> shape and a drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
+> The tracker runs and wears its own look: the three screens, note entry, recording with a count-in, eight songs,
+> sixteen sounds to shape and a drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
 > never on the hardware, so there is no release to install yet. The screens below are the firmware's own, from
 > that host run. What comes next is in [ROADMAP.md](ROADMAP.md).
 
@@ -36,6 +36,10 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
   RING (how long it stays), BRIGHT (dull to sharp) and WOBBLE (how much the pitch moves), drawn as four columns
   that fill as a knob is turned. Each track keeps its own.
+- **Eight songs:** LFO shows them, a tile each with its number and its bars as coloured blocks. LFO again opens
+  the one under the cursor; a + makes a new one. ARP held there erases a song; FX there brings it back.
+- **A count-in:** PLAY with REC on counts a bar in first, with a click and the beat on the screen, and the click
+  keeps the beat while it records.
 - **Saves by itself** when nothing sounds, and with SAVE. FX takes back the last eight changes.
 - **Says what to press:** one line at the bottom of every screen names the control that matters now. Colour means
   one thing each: white is the cursor, green is the music, red is recording.
@@ -46,19 +50,20 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
   runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
 - **Back to new:** hold ARP while switching on, through the opening screen. The demo song is back and the first
-  lesson starts again. The song that was there is gone.
+  lesson starts again. All the songs that were there are gone.
 
 | Control | Does |
 | --- | --- |
 | HOME / EDIT / SEQ | Tracks view / note editor / song |
 | PLAY | Loops the pattern; from the song view, plays the chain |
-| REC | While playing, the keys record into the pattern |
+| REC | While playing, the keys record into the pattern. PLAY with REC on: a bar is counted in first |
 | ARP | Erases at the cursor; held, clears the track |
 | SEL | Copies the pattern into the next empty one |
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
 | KNOB 1 to 4 | Note length, tempo, sound, track level |
 | ENV | The selected track's sound: KNOB 1 to 4 are START, RING, BRIGHT, WOBBLE; PRESETS picks another sound |
+| LFO | The songs; again: opens the one under the cursor. There: ARP held erases a song, FX brings it back |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | ARP held while switching on | Back to new |
 
@@ -74,10 +79,11 @@ itself playing all sixteen.
 
 ## Your saved work
 
-Twirl keeps one song, in its own place in the FM-1's flash, and saves it by itself. It cannot read what another
-firmware saved, and that firmware cannot read Twirl's song. All firmwares share the same flash, so installing Twirl
-may overwrite another firmware's projects, and installing another firmware may overwrite Twirl's song. Back up with
-the firmware you are leaving before you switch.
+Twirl keeps up to eight songs, in its own place in the FM-1's flash, and saves the open one by itself. It cannot
+read what another firmware saved, and that firmware cannot read Twirl's songs. All firmwares share the same flash,
+so installing Twirl may overwrite another firmware's projects, and installing another firmware may overwrite
+Twirl's songs. Back up with the firmware you are leaving before you switch. Back to new (ARP held while switching
+on) erases all eight.
 
 ## Build
 

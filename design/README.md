@@ -59,6 +59,9 @@ and push: `tests/look_test.py` says whether the firmware followed.
   (kick and tom low, snare and clap, the hats high), so a child sees which drum it is without learning which row
   is which. A second drum of one band on a step takes the next free band; a fourth on one step is a dot.
 - The 22 x 22 drum pictures and the extra kit icons are in `twirl-lcd.json` but not drawn yet.
+- **The songs' screen and the count-in are Twirl's own** too (docs/TWIRL-DESIGN.md): tiles as on the song screen,
+  taller, a song's bars as small blocks in the pattern colours, the open one's number on a white block (white is
+  you); the count-in's beat on the red toast tile (red is recording).
 - **The sound's screen is Twirl's own** and not in the hand-over (docs/TWIRL-DESIGN.md lays it out): the editor's
   header with the sound's name in the display face, the design's four sound icons and the bass's (a sound shows the
   picture of the engine it is made with, so eleven of the sixteen share a picture with another), and four columns

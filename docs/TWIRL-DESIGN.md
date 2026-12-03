@@ -17,6 +17,8 @@ in one of them.
 - A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
   SNARE, CLAP, HAT, OPEN.
 - A song: the tempo, a sound, its shape and a level for each track, and a chain of up to 16 pattern slots.
+- Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
+  apart from the songs (in the settings).
 - Sixteen pitched sounds, and for each track four numbers from 0 to 8 that shape its sound (below).
 
 ## Screens (240 x 240)
@@ -48,7 +50,15 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 - **A toast** says what just happened in a word or two on a solid tile, for about a second: green for done (SAVED),
   white for a value (TEMPO 104), amber for a warning (NO EMPTY PATTERN), red for erased (CLEARED LEAD).
 - **Recording** (REC on while it plays): a red border round the screen, a red playhead, and the hint REC PLAY THE
-  KEYS.
+  KEYS. PLAY pressed with REC on counts a bar in first: a click on each of four beats (the first higher), the beat
+  on a red tile over the middle, the hint REC GET READY; then the pattern starts. While it counts the keys only
+  sound, but one played up to half a step before the first beat is recorded on it. The click goes on, a beat at a
+  time, for as long as REC is on and it plays. Under a master's MIDI clock there is no count-in.
+- **SONGS** (LFO): the eight songs as tiles of 56 x 86 in two rows of four (from x 2 and y 36, on a pitch of 60 by
+  92). A song's tile has its number in the display face and, under it, its bars as blocks of 10 x 8 in their
+  patterns' colours, four to a row: a song looks like what is in it. The open one has its number on a white block.
+  A free place is an outline with its number small in the corner and a +. The hint line: LFO GOES BACK on the open
+  one, LFO OPENS IT on another, LFO MAKES A NEW ONE on a free place.
 
 ## Controls
 
@@ -56,7 +66,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | --- | --- |
 | HOME / EDIT / SEQ | Tracks view / note editor / song |
 | PLAY | Loops the current pattern; from the song view, plays the chain from the cursor |
-| REC | While playing, the keys record at the playhead (to the nearest step, the length from how long a key is held) |
+| REC | While playing, the keys record at the playhead (to the nearest step, the length from how long a key is held). PLAY with REC on: a bar is counted in first |
 | ARP | Erases at the cursor; held for 0.7 s, clears the track in this pattern; in the song, cuts the slot |
 | SEL | Copies the pattern into the next empty pattern and goes there |
 | FX | Undo |
@@ -69,7 +79,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | ARP held while switching on | Back to new (below) |
-| LFO | Not used yet |
+| LFO | The songs; again: opens the one under the cursor (a free place: a new song), or goes back if it is the open one. There SELECT moves along, ALGORITHM up and down, ARP held erases the song under the cursor, FX brings the last one erased back |
 
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
   cursor moves on by the note length, so a chord lands on one step.
@@ -215,11 +225,23 @@ Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`,
 in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt` and `soundl.txt` go through them on the host
 and the tests compare what the screen shows on the way.
 
+## The songs
+
+- Opening another song keeps the open one first, if anything was done to it since it was last saved. A new song
+  nothing was done to is not kept: its place is free again.
+- A new song is empty: one bar of pattern A, the tempo and the sounds of the demo song.
+- Erasing is ARP held for 0.7 s on the songs' screen. The song goes to a spare place in memory first, and FX on
+  the songs' screen puts it back (SONG 3 IS BACK), until another song is erased, something new is made where it
+  was, or the FM-1 is switched off. The open song can be erased too: a new one takes its place.
+- All of this writes the flash, which stalls the sound: the music is stopped and every voice cut first, and the
+  write happens on the pass when all is silent (`job_ask`, `job_do` in `twirl.c`).
+- On the first day the demo song is in place 1 and is kept by itself after two quiet seconds.
+- When the FM-1 is switched on, the song that was open is open again.
+
 ## Back to new
 
-ARP held down while the FM-1 is switched on, and kept down until the opening screen has gone: the demo song is back,
-no lesson counts as done, FIRST STEPS starts, and LIKE NEW says so. The song that was there is overwritten at the
-next save. ARP has to be down within half a second of switching on, so it does not happen by a stray press later.
+ARP held down while the FM-1 is switched on, and kept down until the opening screen has gone: all eight songs are
+erased, the demo song is back in place 1, no lesson counts as done, FIRST STEPS starts, and LIKE NEW says so. ARP has to be down within half a second of switching on, so it does not happen by a stray press later.
 In the prototype the page's Back to new button does the same.
 
 ## The chip's budget
@@ -238,7 +260,7 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 
 ## Not decided
 
-- What LFO does.
-- How songs are named and chosen among the save slots.
+- Whether a song should have more to tell it by than its number and its bars' colours: a colour or a picture of
+  its own.
 
 What comes next is in [../ROADMAP.md](../ROADMAP.md).

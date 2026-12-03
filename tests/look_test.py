@@ -10,7 +10,8 @@ in build/host/look for a look.
 
     python3 tests/look_test.py            after tests/scripts/look.txt: the screens that stand still
     python3 tests/look_test.py lesson     after tests/scripts/lesson.txt: the first lesson, gone through step by step
-    python3 tests/look_test.py beat       ... beat.txt, songl.txt, soundl.txt: the other three lessons; new.txt: back to new
+    python3 tests/look_test.py beat       ... beat.txt, songl.txt, soundl.txt: the other three lessons; songs.txt: more
+                                          than one song; rec.txt: the count-in; new.txt: back to new
 """
 import sys
 from pathlib import Path
@@ -34,6 +35,16 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     # MAKE A SOUND: started; LEAD's sound open; the flute picked; its four knobs turned; over; the lessons, DONE on it
     "soundl": {2000: "soundl-1", 2300: "soundl-2", 2900: "soundl-4", 4400: "soundl-11", 6200: "soundl-done",
                6500: "lessons-soundl"},
+    # the songs: the first day; the cursor on a free one; a new song; two songs, 3 open; 1 opened again; 3 erased;
+    # 3 back; and as it then stands
+    "songs": {1800: "songs", 2000: "songs-new", 2300: "song-new", 4100: "songs-two", 4500: "song-1",
+              7000: "songs-erased", 8300: "songs-back", 9500: "songs-open-1"},
+    # the count-in: REC on; its first beat; its third; the pattern on its third step, recording
+    "rec": {1700: "rec-armed", 2100: "count-1", 3300: "count-3", 4575: "rec-step-3"},
+    # switched off and on (the runs share what is saved): the lesson done is still done, the sound as it was left;
+    # then the song that was open is open, the other beside it
+    "keep": {1800: "lessons-soundl", 2200: "soundl-done"},
+    "keep2": {1800: "songs-two"},
     # back to new: ARP held through the opening screen
     "new": {1800: "like-new"},
 }

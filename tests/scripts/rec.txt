@@ -1,0 +1,15 @@
+# The count-in. GLO ends the first lesson. REC, then PLAY: a bar is counted in (four clicks, the beat on a red tile,
+# REC GET READY), then the pattern starts and the keys record (REC PLAY THE KEYS). At 100 BPM a beat is 600 ms and a
+# step 150: PLAY at 1800, so the beats begin near 1806, 2406, 3006, 3606 and the pattern near 4206; the stills are
+# taken in the middle of beat 1, of beat 3 and of the pattern's third step, and compared dot for dot by
+# tests/look_test.py rec. (buttons: 7 GLO, 12 PLAY, 13 REC)
+300 btn 7
+1600 btn 13
+1700 shot
+1800 btn 12
+2100 shot
+3300 shot
+4575 shot
+4700 btn 12
+4900 btn 13
+5200 end

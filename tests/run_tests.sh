@@ -25,10 +25,19 @@ run "Twirl: the tracks, the editor, the drums, the song, a copy undone, a record
 run "Twirl's look, baked: the firmware's tables and the prototype's are what design/twirl-lcd.json gives" python3 tools/design_gen.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
-for s in lesson beat songl soundl new; do       # the four lessons gone through, every step done as it asks; back to new
+for s in lesson beat songl soundl songs rec new; do   # the four lessons gone through, every step done as it asks; the
+                                                      # songs; the count-in; back to new
     run "Twirl, tests/scripts/$s.txt: gone through on the host" sh tests/run_host.sh tests/scripts/$s.txt
     run "Twirl, tests/scripts/$s.txt: what it shows on the way against design/screens, dot for dot" python3 tests/look_test.py $s
 done
+# switched off and on: three runs that share what is saved (the host keeps it in a file between them)
+rm -f "$OUT/store.bin"
+run "Twirl kept, 1: a lesson gone through, a sound shaped (tests/scripts/soundl.txt)" env DINGHY_STORE="$OUT/store.bin" sh tests/run_host.sh tests/scripts/soundl.txt
+run "Twirl kept, 2: off and on: both still there; a new song made and left open (keep.txt)" env DINGHY_STORE="$OUT/store.bin" sh tests/run_host.sh tests/scripts/keep.txt
+run "Twirl kept, 2: its screens against design/screens, dot for dot" python3 tests/look_test.py keep
+run "Twirl kept, 3: off and on: that song is open, the first beside it (keep2.txt)" env DINGHY_STORE="$OUT/store.bin" sh tests/run_host.sh tests/scripts/keep2.txt
+run "Twirl kept, 3: its screen against design/screens, dot for dot" python3 tests/look_test.py keep2
+rm -f "$OUT/store.bin"
 run "Twirl's sounds, played: a note at each end of each knob, then every sound (tests/scripts/sound.txt)" sh tests/run_host.sh tests/scripts/sound.txt
 run "Twirl's sounds, measured: the knobs do what they are called, every sound sounds, no two are alike" python3 tests/sound_test.py
 run "MIDI clock sync: locked to a master for 5 minutes, no drift (kit_clock.h)" python3 tests/clock_sync_test.py
