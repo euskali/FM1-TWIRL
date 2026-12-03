@@ -58,11 +58,13 @@ jobs:
           sh tests/run_host.sh tests/scripts/twirl.txt
 
       - uses: actions/upload-artifact@v4
+        if: always()             # (when a screen is not as designed, its shot and what differs are in here)
         with:
           name: twirl-host
           path: |
             build/host/twirl-*.png
             build/host/twirl.wav
+            build/host/look/*.png
           if-no-files-found: error
 
       - name: Release package (tags only, the FM-1)

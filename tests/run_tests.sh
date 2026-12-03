@@ -22,6 +22,9 @@ run "FM-1 app on the host: the default script plays, screens and sound" sh tests
 run "SMK-37 app on the host: the default script" env BOARD=smk37 sh tests/run_host.sh
 run "FM-1 MIDI in: USB, the TRS jack, a clock (the notes play the selected track, the clock runs the transport)" sh tests/run_host.sh tests/scripts/midi.txt
 run "Twirl: the tracks, the editor, the drums, the song, a copy undone, a recorded kick, the save" sh tests/run_host.sh tests/scripts/twirl.txt
+run "Twirl's look, baked: the firmware's tables and the prototype's are what design/twirl-lcd.json gives" python3 tools/design_gen.py --check
+run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
+run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
 run "MIDI clock sync: locked to a master for 5 minutes, no drift (kit_clock.h)" python3 tests/clock_sync_test.py
 $CC -Ifirmware/hal -Ifirmware/src -o "$OUT/backup_test" tests/backup_test.c
 run "backup over SysEx: HELLO, READ, ERASE, WRITE, DONE, the region guard (kit_backup.h)" "$OUT/backup_test"

@@ -441,8 +441,9 @@ static struct {
     uint8_t fit_trk, fit_pat;
 } ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59}, {255, 255, 255, 255}, 255, 255};
 static uint32_t redraw = 1, dirty, t_change, save_req;
-static char toast[32];
-static uint32_t toast_until;
+static char toast[32];                          /* the result in a word or two, over the middle, for about a second */
+static uint32_t toast_until, toast_kind, boot_on = 1;   /* boot_on: the opening screen is still up */
+enum { TK_OK, TK_INFO, TK_WARN, TK_DANGER };    /* done (green), a value (white), a warning (amber), erased (red) */
 
 /* MIDI in plays the selected track (kit_midi.h has taken the channel and the pedal) */
 static uint32_t midi_held[4];
@@ -477,16 +478,17 @@ static char *put_u(char *p, uint32_t v)
     *p = 0;
     return p;
 }
-static void say(const char *s)                  /* a short word in the middle of the screen, for a moment */
+static void say(const char *s, uint32_t kind)
 {
     uint32_t i;
     for (i = 0; i < sizeof toast - 1u && s[i]; i++) toast[i] = s[i];
     toast[i] = 0;
-    toast_until = fm1_ms + 1300u;
+    toast_kind = kind;
+    toast_until = fm1_ms + 1200u;
     redraw = 1;
 }
-static void say_u(const char *a, uint32_t v) { char s[32]; put_u(put(s, a), v); say(s); }
-static void say_s(const char *a, const char *b) { char s[40]; put(put(s, a), b); say(s); }
+static void say_u(const char *a, uint32_t v) { char s[32]; put_u(put(s, a), v); say(s, TK_INFO); }
+static void say_s(const char *a, const char *b, uint32_t kind) { char s[40]; put(put(s, a), b); say(s, kind); }
 static void edited(void) { dirty = 1; t_change = fm1_ms; redraw = 1; }
 static int32_t clampi(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -507,7 +509,7 @@ static void undo_push(uint32_t pat)
 static void undo_pop(void)
 {
     uint32_t i, k;
-    if (!undo_cnt) { say("NOTHING TO UNDO"); return; }
+    if (!undo_cnt) { say("NOTHING TO UNDO", TK_WARN); return; }
     undo_pos--; undo_cnt--;
     k = undo_pos % UNDO_N;
     song.p[undo_buf[k].pat] = undo_buf[k].d;
@@ -516,7 +518,7 @@ static void undo_pop(void)
     if (ui.slot > song.chain_len) ui.slot = song.chain_len;
     ui.fit_pat = 255;
     edited();
-    say("UNDONE");
+    say("UNDONE", TK_OK);
 }
 
 /* the editor's window: twelve rows, where the pattern's notes are */
@@ -564,7 +566,7 @@ static void key_down(uint32_t k)
         pat_t *p = &song.p[pat];
         undo_push(pat);
         if ((i = note_find(p, t, st, n)) >= 0) note_del(p, t, (uint32_t)i);
-        if (note_add(p, t, st, 1, n, tb % 6u >= 3u) < 0) say("PATTERN IS FULL");
+        if (note_add(p, t, st, 1, n, tb % 6u >= 3u) < 0) say("PATTERN IS FULL", TK_WARN);
         held[k].rec = 1; held[k].rs = (uint8_t)st; held[k].rpat = (uint8_t)pat; held[k].t0 = tick;
         edited();
     } else if (ui.view == V_EDIT) {             /* step by step: at the cursor */
@@ -574,7 +576,7 @@ static void key_down(uint32_t k)
         undo_push(ui.pat);
         if ((i = note_find(p, t, ui.cur, n)) >= 0) note_del(p, t, (uint32_t)i);
         else if (note_add(p, t, ui.cur, l, n, 0) >= 0) pending_adv = 1;
-        else say("PATTERN IS FULL");
+        else say("PATTERN IS FULL", TK_WARN);
         edited();
     }
     redraw = 1;
@@ -609,7 +611,7 @@ static void erase_tap(void)
         uint32_t t = ui.trk, i, hit = 0;
         for (i = 0; i < p->cnt[t]; i++)
             if (p->n[t][i].s <= ui.cur && ui.cur < (uint32_t)p->n[t][i].s + p->n[t][i].l) hit = 1;
-        if (!hit) { say("NOTHING HERE"); return; }
+        if (!hit) { say("NOTHING HERE", TK_WARN); return; }
         undo_push(ui.pat);
         for (i = p->cnt[t]; i-- > 0u;)
             if (p->n[t][i].s <= ui.cur && ui.cur < (uint32_t)p->n[t][i].s + p->n[t][i].l) note_del(p, t, i);
@@ -617,22 +619,22 @@ static void erase_tap(void)
     } else if (ui.view == V_SONG) {
         uint32_t i;
         if (ui.slot >= song.chain_len) return;
-        if (song.chain_len <= 1u) { say("A SONG NEEDS ONE BAR"); return; }
+        if (song.chain_len <= 1u) { say("KEEP ONE BAR", TK_WARN); return; }
         undo_push(ui.pat);
         for (i = ui.slot; i + 1u < song.chain_len; i++) song.chain[i] = song.chain[i + 1u];
         song.chain_len--;
         if (ui.slot >= song.chain_len) ui.slot = (uint8_t)(song.chain_len - 1u);
         edited();
-    } else say("HOLD ARP TO CLEAR TRACK");
+    } else say("HOLD ARP TO CLEAR", TK_INFO);
 }
 static void erase_hold(void)
 {
     if (ui.view == V_SONG) return;
-    if (!song.p[ui.pat].cnt[ui.trk]) { say("TRACK IS EMPTY"); return; }
+    if (!song.p[ui.pat].cnt[ui.trk]) { say("TRACK IS EMPTY", TK_WARN); return; }
     undo_push(ui.pat);
     song.p[ui.pat].cnt[ui.trk] = 0;
     edited();
-    say_s("CLEARED ", TNAME[ui.trk]);
+    say_s("CLEARED ", TNAME[ui.trk], TK_DANGER);
 }
 static void copy_pattern(void)
 {
@@ -643,20 +645,20 @@ static void copy_pattern(void)
         for (t = 0; t < NTRK; t++) n += song.p[c].cnt[t];
         if (!n) j = c;
     }
-    if (j == NPAT) { say("NO EMPTY PATTERN"); return; }
+    if (j == NPAT) { say("NO EMPTY PATTERN", TK_WARN); return; }
     undo_push(j);
     song.p[j] = song.p[ui.pat];
     ui.pat = (uint8_t)j;
     s[10] = (char)('A' + j);
     edited();
-    say(s);
+    say(s, TK_OK);
 }
 static void octave(int32_t d)
 {
     uint32_t t = ui.trk;
     int32_t o;
     char s[16] = "OCTAVE +0";
-    if (!t) { say("DRUMS HAVE NO OCTAVE"); return; }
+    if (!t) { say("NO OCTAVE HERE", TK_WARN); return; }
     o = clampi(song.oct[t] + d, -3, 2);
     if (o != song.oct[t]) {
         ui.top[t] = (uint8_t)clampi((int32_t)ui.top[t] + 12 * (o - song.oct[t]), 23, 119);
@@ -664,7 +666,7 @@ static void octave(int32_t d)
         edited();
     }
     s[7] = o < 0 ? '-' : '+'; s[8] = (char)('0' + (o < 0 ? -o : o));
-    say(s);
+    say(s, TK_INFO);
 }
 static void btn_press(uint32_t b)
 {
@@ -681,13 +683,13 @@ static void btn_press(uint32_t b)
             clock_start();
         }
         break;
-    case BTN_REC: ui.rec ^= 1u; say(!ui.rec ? "REC OFF" : clk_run ? "REC ON: PLAY THE KEYS" : "REC ON: PRESS PLAY"); break;
-    case BTN_SAVE: save_req = 1; if (clk_run || !quiet()) say("SAVES WHEN IT IS QUIET"); break;
+    case BTN_REC: ui.rec ^= 1u; break;         /* (the red disc and the hint line say it) */
+    case BTN_SAVE: save_req = 1; if (clk_run || !quiet()) say("SAVES WHEN QUIET", TK_INFO); break;
     case BTN_SEL: copy_pattern(); break;
     case BTN_FX: undo_pop(); break;
     case BTN_OCT_DOWN: octave(-1); break;
     case BTN_OCT_UP: octave(1); break;
-    default: say("NOT USED YET"); break;       /* ENV, LFO, GLO */
+    default: say("NOT USED YET", TK_INFO); break;       /* ENV, LFO, GLO */
     }
     redraw = 1;
 }
@@ -713,7 +715,7 @@ static void enc_turn(uint32_t enc, int32_t d)
             if (ui.slot >= song.chain_len) { if (song.chain_len < CHAIN_MAX) { song.chain[song.chain_len] = ui.pat; song.chain_len++; } }
             else song.chain[ui.slot] = (uint8_t)(((int32_t)song.chain[ui.slot] + d) & 7);
             edited();
-        } else if (clk_run && sq_song) say("STOP THE SONG FIRST");
+        } else if (clk_run && sq_song) say("STOP THE SONG", TK_WARN);
         else ui.pat = (uint8_t)(((int32_t)ui.pat + d) & 7);
         break;
     case ENC_KNOB1:
@@ -739,18 +741,18 @@ static void enc_turn(uint32_t enc, int32_t d)
         say_u("TEMPO ", song.tempo);
         break;
     case ENC_KNOB3:
-        if (!t) { say("ONE DRUM KIT FOR NOW"); break; }
+        if (!t) { say("ONE KIT FOR NOW", TK_WARN); break; }
         v = ((int32_t)song.snd[t] + d) % (int32_t)NSND;
         song.snd[t] = (uint8_t)(v < 0 ? v + (int32_t)NSND : v);
         edited();
-        say_s("SOUND ", SNAME[song.snd[t]]);
+        say_s("SOUND ", SNAME[song.snd[t]], TK_INFO);
         break;
     case ENC_KNOB4: {
         char s[24];
         song.lvl[t] = (uint8_t)clampi((int32_t)song.lvl[t] + d, 0, 8);
         edited();
         put_u(put(put(s, TNAME[t]), " LEVEL "), song.lvl[t]);
-        say(s);
+        say(s, TK_INFO);
         break;
     }
     default: break;
@@ -758,236 +760,294 @@ static void enc_turn(uint32_t enc, int32_t d)
     redraw = 1;
 }
 
-/* ---- the screen: a view is drawn whole into the canvas, then sent */
-#define T_BG RGB(0, 0, 0)
-#define T_LANE RGB(20, 20, 20)
-#define T_SEL RGB(38, 38, 38)
-#define T_LINE RGB(42, 42, 42)
-#define T_BEAT RGB(64, 64, 64)
-#define T_FG RGB(242, 242, 242)
-#define T_DIM RGB(154, 154, 154)
-#define T_REC RGB(255, 92, 92)
-#define T_ROWW RGB(28, 28, 28)
-#define T_ROWB RGB(12, 12, 12)
-#define T_CURW RGB(58, 58, 58)
-#define T_CURB RGB(40, 40, 40)
-#define T_KEYW RGB(201, 206, 214)
-#define T_KEYB RGB(42, 42, 42)
-static const uint16_t TCOL[NTRK] = {RGB(245, 179, 53), RGB(79, 163, 255), RGB(255, 95, 162), RGB(151, 117, 250)};
-static const uint16_t PCOL[NPAT] = {RGB(255, 107, 107), RGB(255, 169, 77), RGB(255, 212, 59), RGB(105, 219, 124),
-                                    RGB(56, 217, 169), RGB(77, 171, 247), RGB(151, 117, 250), RGB(247, 131, 172)};
-#define GX 48                                   /* the grid: 16 steps of 12 px from x = 48 */
-#define SW 12
+/* ---- the screen: a view is drawn whole into the canvas, then sent. Twirl's look is its design system's (design/):
+ * 16 colours, three bitmap faces, icons, the mark, all in twirl_art.h; only filled rectangles and one-ink bitmaps are
+ * drawn, no curve, nothing blended. prototype/index.html draws the same, call for call, and tests/look_test.py holds
+ * the two together dot for dot */
+#include "twirl_art.h"
+static const uint8_t TCOL[NTRK] = {K_LILAC, K_SKY, K_PINK, K_AQUA};     /* a track: a bar, its notes, its name */
+static const uint8_t PCOL[NPAT] = {K_PINK, K_COBALT, K_AQUA, K_BERRY, K_LILAC, K_TEAL, K_SKY, K_GRAPE};   /* a pattern: a tile */
+static const uint8_t DICON[NDRUM] = {IC_KICK, IC_TOM_MID, IC_SNARE, IC_CLAP, IC_HAT, IC_HAT_OPEN};
+static const char *const DNAME[NDRUM] = {"KICK", "TOM", "SNARE", "CLAP", "HAT", "OPEN"};
+static int32_t line_x(uint32_t s) { return 63 + 11 * (int32_t)s; }      /* a step: a line slot of one dot ... */
+static int32_t step_x(uint32_t s) { return 64 + 11 * (int32_t)s; }      /* ... then a block of ten */
 
-static void txt(int32_t x, int32_t y, const char *s, uint16_t c) { cv_text(x, y, &FONT_S, s, c); }
-static void txt_r(int32_t xr, int32_t y, const char *s, uint16_t c) { cv_text(xr - text_w(&FONT_S, s), y, &FONT_S, s, c); }
-static void box_frame(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c, int32_t t)
+static void g_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t k) { cv_rect(x, y, w, h, TW_PAL[k]); }
+static void g_block(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t k, int32_t step)   /* corners stepped 0, 1 or 2 dots */
 {
-    cv_rect(x, y, w, t, c); cv_rect(x, y + h - t, w, t, c);
-    cv_rect(x, y, t, h, c); cv_rect(x + w - t, y, t, h, c);
+    if (!step || w <= 2 * step || h <= 2 * step) { g_rect(x, y, w, h, k); return; }
+    if (step == 1) { g_rect(x + 1, y, w - 2, h, k); g_rect(x, y + 1, w, h - 2, k); return; }
+    g_rect(x + 2, y, w - 4, h, k); g_rect(x + 1, y + 1, w - 2, h - 2, k); g_rect(x, y + 2, w, h - 4, k);
 }
-/* the smallest letters: 3 x 5 dots, for the digits, C and # (z: the size of a dot) */
-static void tiny(int32_t x, int32_t y, const char *s, uint16_t c, int32_t z)
+static void g_frame(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t k, int32_t t, int32_t step)   /* step 1: no corner dots */
 {
-    static const char CH[] = "0123456789C#";
-    static const uint16_t G[12] = {075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111, 075757, 075717,
-                                   074447, 057575};   /* five rows of three dots, the top row first (octal) */
-    for (; *s; s++, x += 4 * z) {
-        uint32_t i, r, k;
-        for (i = 0; i < 12u && CH[i] != *s; i++) {}
-        if (i == 12u) continue;
-        for (r = 0; r < 5u; r++)
-            for (k = 0; k < 3u; k++)
-                if (G[i] >> (12u - 3u * r + 2u - k) & 1u) cv_rect(x + (int32_t)k * z, y + (int32_t)r * z, z, z, c);
+    g_rect(x + step, y, w - 2 * step, t, k); g_rect(x + step, y + h - t, w - 2 * step, t, k);
+    g_rect(x, y + step, t, h - 2 * step, k); g_rect(x + w - t, y + step, t, h - 2 * step, k);
+}
+static void g_bits(int32_t x, int32_t y, const uint8_t *b, uint32_t w, uint32_t h, uint32_t k)   /* a bitmap in one ink */
+{
+    uint32_t r, i, bpr = (w + 7u) >> 3;
+    uint16_t c = TW_PAL[k];
+    for (r = 0; r < h; r++, b += bpr)
+        for (i = 0; i < w; i++)
+            if (b[i >> 3] & (0x80u >> (i & 7u))) cv_pset(x + (int32_t)i, y + (int32_t)r, c);
+}
+static const tw_glyph_t *g_glyph(const tw_face_t *f, char ch)
+{
+    uint32_t i;
+    for (i = 0; f->chars[i]; i++)
+        if (f->chars[i] == ch) return &f->g[i];
+    return 0;                                   /* (a space, or a letter the face has not: its space) */
+}
+static int32_t g_text_w(const tw_face_t *f, const char *s)
+{
+    int32_t w = 0, last = 0;
+    for (; *s; s++) {
+        const tw_glyph_t *g = g_glyph(f, *s);
+        if (g) { w += g->adv; last = 1; } else { w += f->space; last = 0; }
+    }
+    return last ? w - f->gap : w;
+}
+static int32_t g_text(const tw_face_t *f, int32_t x, int32_t y, const char *s, uint32_t k)   /* x, y: the line's top left; -> the pen */
+{
+    for (; *s; s++) {
+        const tw_glyph_t *g = g_glyph(f, *s);
+        if (!g) { x += f->space; continue; }
+        g_bits(x, y + g->top, f->bits + g->ofs, g->w, g->h, k);
+        x += g->adv;
+    }
+    return x;
+}
+static int32_t g_text_r(const tw_face_t *f, int32_t xr, int32_t y, const char *s, uint32_t k) { return g_text(f, xr - g_text_w(f, s), y, s, k); }
+static int32_t g_text_c(const tw_face_t *f, int32_t xc, int32_t y, const char *s, uint32_t k) { return g_text(f, xc - (g_text_w(f, s) >> 1), y, s, k); }
+
+static void pat_tile(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t p, uint32_t label)   /* label: the slot's number, 0 none */
+{
+    const tw_face_t *f = h >= 32 ? &TW_DISPLAY : &TW_SMALL;
+    uint32_t c = PCOL[p % NPAT], ink = c >= K_COBALT ? K_TEXT : K_GROUND;   /* the deep four carry a light letter */
+    char s[4] = {(char)('A' + p % NPAT), 0, 0, 0};
+    g_block(x, y, w, h, c, h >= 32 ? 2 : 1);
+    g_text(f, x + ((w - g_text_w(f, s)) >> 1), y + ((h - f->line) >> 1), s, ink);
+    if (label) { put_u(s, label); g_text(&TW_TINY, x + 3, y + 3, s, ink); }
+}
+static void note_block(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t k) { g_block(x, y, w, h, k, w >= 6 && h >= 6); }
+static void d_cursor(int32_t x, int32_t y, int32_t w, int32_t h)        /* white is you */
+{
+    g_frame(x, y, w, h, K_TEXT, 2, 1);
+    g_rect(x, y, 1, 1, K_GROUND); g_rect(x + w - 1, y, 1, 1, K_GROUND);
+    g_rect(x, y + h - 1, 1, 1, K_GROUND); g_rect(x + w - 1, y + h - 1, 1, 1, K_GROUND);
+}
+static void d_step_cursor(uint32_t step, int32_t y, int32_t h, uint32_t len)   /* round the column; a foot as long as the next note */
+{
+    int32_t x = line_x(step);
+    if (len < 1u) len = 1;
+    if (len > NSTEP - step) len = NSTEP - step;
+    g_rect(x, y - 1, 1, h + 2, K_TEXT); g_rect(x + 11, y - 1, 1, h + 2, K_TEXT);
+    g_rect(x, y - 1, 12, 1, K_TEXT); g_rect(x, y + h, 12, 1, K_TEXT);
+    g_rect(x + 1, y + h + 2, 11 * (int32_t)len - 1, 3, K_TEXT);
+}
+static void d_playhead(uint32_t step, int32_t y, int32_t h, uint32_t rec)   /* green is the music; red while it records */
+{
+    int32_t x = line_x(step);
+    g_rect(x - 2, y - 4, 6, 3, rec ? K_RECORD : K_PLAY);
+    g_rect(x, y - 1, 2, h + 2, rec ? K_RECORD : K_PLAY);
+}
+static void d_rec(int32_t x, int32_t y)         /* shapes, not words: a red disc, a green triangle, a grey square */
+{
+    static const uint8_t DISC[16] = {6, 10, 12, 14, 14, 16, 16, 16, 16, 16, 16, 14, 14, 12, 10, 6};
+    int32_t r;
+    for (r = 0; r < 16; r++) g_rect(x + ((16 - DISC[r]) >> 1), y + r, DISC[r], 1, K_RECORD);
+}
+static void d_transport(uint32_t rec)
+{
+    int32_t i;
+    if (rec) d_rec(184, 8);
+    if (!clk_run) { g_block(214, 6, 20, 20, K_TEXT_2, 2); return; }
+    for (i = 0; i < 20; i++) {
+        int32_t hh = 24 - 2 * (i * 12 / 20);
+        g_rect(214 + i, 4 + ((24 - hh) >> 1), 1, hh, K_PLAY);
     }
 }
-/* the drums as pictures of 11 x 11 dots, low to high: kick, tom, snare, clap, closed hat, open hat. Stand-ins,
- * drawn here by hand, until the design's icons arrive: a picture is eleven strings, '#' a dot */
-static const char *const DICON[NDRUM][11] = {
-    {"...#####...", "..#.....#..", ".#..###..#.", "#..#####..#", "#..#####..#", "#..#####..#",
-     ".#..###..#.", "..#.....#..", "...#####...", "..#.....#..", ".##.....##."},
-    {"..#######..", ".#.......#.", "#.........#", "###########", "#.........#", "#.........#",
-     "#.........#", "#.........#", "#.........#", ".#.......#.", "..#######.."},
-    {"#.........#", ".#.......#.", "..#.....#..", "...#...#...", "....#.#....", "..#######..",
-     ".#.......#.", ".#.#.#.#.#.", ".#.......#.", ".#.......#.", "..#######.."},
-    {"....#.#....", "..#.#.#.#..", "..#.#.#.#..", "..#.#.#.#..", "#.#.#.#.#..", "#.#######..",
-     "#.#######..", ".########..", "..#######..", "...#####...", "...#####..."},
-    {".....#.....", ".....#.....", "..#######..", "###########", "..#######..", ".....#.....",
-     ".....#.....", ".....#.....", ".....#.....", "...#####...", "..#######.."},
-    {".....#.....", "..#######..", "###########", "...........", "...........", "###########",
-     "..#######..", ".....#.....", ".....#.....", "...#####...", "..#######.."},
-};
-static void icon(int32_t x, int32_t y, uint32_t d, uint16_t c, int32_t z)   /* z: the size of a dot */
-{
-    uint32_t r, k;
-    for (r = 0; r < 11u; r++)
-        for (k = 0; k < 11u; k++)
-            if (DICON[d % NDRUM][r][k] == '#') cv_rect(x + (int32_t)k * z, y + (int32_t)r * z, z, z, c);
-}
-static void pat_box(int32_t x, int32_t y, uint32_t p)
-{
-    char s[2] = {(char)('A' + p), 0};
-    cv_rect(x, y, 32, 32, PCOL[p % NPAT]);
-    cv_text(x + 8, y, &FONT_L, s, C_BLACK);
-}
-static void tempo_r(void) { char s[16]; put_u(put(s, "TEMPO "), song.tempo); txt_r(240, 0, s, T_FG); }
 static int playing_here(void) { return clk_run && sq_step < NSTEP && sq_pat == ui.pat; }
 
-static void draw_tracks(void)
+static void d_hint(const char *a, uint32_t ka, const char *b)   /* one line: the control in a, what it does in b */
+{
+    g_text(&TW_SMALL, g_text(&TW_SMALL, 4, 224, a, ka), 224, b, K_TEXT_2);
+}
+static void draw_hint(void)
 {
     const pat_t *q = &song.p[ui.pat];
-    char s[32];
-    uint32_t t, i, b;
-    pat_box(0, 0, ui.pat);
-    txt(40, 0, "TRACKS", T_FG);
-    if (!clk_run) txt(40, 16, "STOPPED", T_DIM);
-    else if (!sq_song) txt(40, 16, "LOOP", T_FG);
-    else { put_u(put(put_u(put(s, "SONG "), sq_slot + 1u), "/"), song.chain_len); txt(40, 16, s, T_FG); }
-    tempo_r();
-    if (ui.rec) { cv_rect(226, 20, 10, 10, T_REC); txt_r(222, 16, "REC", T_REC); }
-    for (t = 0; t < NTRK; t++) {
-        int32_t y0 = 36 + (int32_t)t * 40, h = 38;
-        uint16_t col = song.lvl[t] ? TCOL[t] : T_DIM;
-        cv_rect(0, y0, 240, h, t == ui.trk ? T_SEL : T_LANE);
-        cv_rect(0, y0, 3, h, TCOL[t]);
-        txt(8, y0 + 11, TNAME[t], t == ui.trk ? T_FG : T_DIM);
-        for (b = 0; b < 4u; b++) cv_rect(GX + (int32_t)b * 48, y0, 1, h, T_BEAT);
-        if (!t) {                               /* the drums: a picture a hit, in three bands (low, middle, high) */
-            uint8_t at[NSTEP] = {0};            /* the drums that hit on each step */
-            uint32_t st, d;
-            for (i = 0; i < q->cnt[0]; i++) at[q->n[0][i].s % NSTEP] |= (uint8_t)(1u << q->n[0][i].n % NDRUM);
-            for (st = 0; st < NSTEP; st++) {
-                uint32_t used = 0;
-                for (d = 0; d < NDRUM; d++) {
-                    uint32_t band = d / 2u, k;
-                    if (!(at[st] >> d & 1u)) continue;
-                    for (k = 0; k < 2u && used >> band & 1u; k++) band = (band + 1u) % 3u;   /* its band is taken: the next */
-                    if (used >> band & 1u) { cv_rect(GX + (int32_t)st * SW + 5, y0 + 1, 2, 2, T_FG); continue; }   /* a fourth: a dot */
-                    used |= 1u << band;
-                    icon(GX + (int32_t)st * SW + 1, y0 + 2 + (2 - (int32_t)band) * 12, d, col, 1);
-                }
-            }
-        } else if (q->cnt[t]) {                 /* a pitched track: each note by its pitch between the lowest and the highest */
-            int32_t lo = 255, hi = 0, span, base2;
-            for (i = 0; i < q->cnt[t]; i++) {
-                if (q->n[t][i].n < lo) lo = q->n[t][i].n;
-                if (q->n[t][i].n > hi) hi = q->n[t][i].n;
-            }
-            span = hi - lo < 7 ? 7 : hi - lo;
-            base2 = lo + hi - span;             /* twice the pitch at the lane's bottom */
-            for (i = 0; i < q->cnt[t]; i++) {
-                int32_t y = y0 + h - 7 - ((2 * q->n[t][i].n - base2) * (h - 10)) / (2 * span);
-                cv_rect(GX + q->n[t][i].s * SW + 1, y, q->n[t][i].l * SW - 2, 4, col);
+    char s[24];
+    if (ui.rec) d_hint("REC", K_RECORD, clk_run ? " PLAY THE KEYS" : " PRESS PLAY");
+    else if (ui.view == V_EDIT) d_hint("KEYS", K_TEXT, ui.trk ? " ADD NOTES" : " ADD HITS");
+    else if (ui.view == V_SONG) d_hint("PRESETS", K_TEXT, ui.slot >= song.chain_len ? " ADDS A BAR" : " CHANGES IT");
+    else if (!(q->cnt[0] | q->cnt[1] | q->cnt[2] | q->cnt[3])) d_hint("EDIT", K_TEXT, " TO ADD NOTES");
+    else { put(put(s, " OPENS "), TNAME[ui.trk]); d_hint("EDIT", K_TEXT, s); }
+}
+static void d_toast(void)                       /* a solid tile over the middle, a moat of two dots of ground round it */
+{
+    static const uint8_t TKCOL[4] = {K_PLAY, K_TEXT, K_WARN, K_RECORD};
+    const tw_face_t *f = g_text_w(&TW_DISPLAY, toast) <= 204 ? &TW_DISPLAY : &TW_SMALL;
+    int32_t w = g_text_w(f, toast) + 24, h = f == &TW_DISPLAY ? 48 : 32, x = (240 - w) >> 1, y = (240 - h) >> 1;
+    g_block(x - 2, y - 2, w + 4, h + 4, K_GROUND, 2);
+    g_block(x, y, w, h, TKCOL[toast_kind & 3u], 2);
+    g_text(f, x + 12, y + ((h - f->line) >> 1), toast, K_GROUND);
+}
+
+static void d_lane(int32_t y, uint32_t t, const pat_t *q)
+{
+    uint32_t i, col = song.lvl[t] ? TCOL[t] : K_TEXT_2;                 /* a track turned right down: its notes in grey */
+    g_rect(0, y, 240, 38, K_SURFACE);
+    g_rect(0, y, 6, 38, TCOL[t]);
+    g_text(&TW_SMALL, 10, y + 11, TNAME[t], t == ui.trk ? K_TEXT : K_TEXT_2);
+    for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), y, 1, 38, K_OUTLINE);
+    if (!t) {                                   /* the drums: a picture a hit, in three bands (kick and tom low, snare
+                                                 * and clap, the hats high) */
+        uint8_t at[NSTEP] = {0};                /* the drums that hit on each step */
+        uint32_t st, d;
+        for (i = 0; i < q->cnt[0]; i++) at[q->n[0][i].s % NSTEP] |= (uint8_t)(1u << q->n[0][i].n % NDRUM);
+        for (st = 0; st < NSTEP; st++) {
+            uint32_t used = 0;
+            for (d = 0; d < NDRUM; d++) {
+                uint32_t band = d / 2u, k;
+                if (!(at[st] >> d & 1u)) continue;
+                for (k = 0; k < 2u && used >> band & 1u; k++) band = (band + 1u) % 3u;   /* its band is taken: the next */
+                if (used >> band & 1u) { g_rect(line_x(st) + 5, y + 1, 2, 2, K_TEXT); continue; }   /* a fourth: a dot */
+                used |= 1u << band;
+                g_bits(line_x(st), y + 1 + (2 - (int32_t)band) * 12, TW_DRUM11[d], 11, 11, col);
             }
         }
-        if (t == ui.trk) box_frame(0, y0, 240, h, C_WHITE, 1);
+    } else if (q->cnt[t]) {                     /* a pitched track: each note by its pitch between the lowest and the highest */
+        int32_t lo = 255, hi = 0, span, base2;
+        for (i = 0; i < q->cnt[t]; i++) {
+            if (q->n[t][i].n < lo) lo = q->n[t][i].n;
+            if (q->n[t][i].n > hi) hi = q->n[t][i].n;
+        }
+        span = hi - lo < 7 ? 7 : hi - lo;
+        base2 = lo + hi - span;                 /* twice the pitch at the lane's bottom */
+        for (i = 0; i < q->cnt[t]; i++)
+            note_block(step_x(q->n[t][i].s), y + 31 - ((2 * q->n[t][i].n - base2) * 28 + span - 1) / (2 * span),
+                       q->n[t][i].l * 11 - 1, 4, col);
     }
-    if (playing_here()) cv_rect(GX + sq_step * SW, 36, 2, 158, C_WHITE);
-    txt(0, 202, "SONG", T_DIM);
-    for (i = 0; i < song.chain_len; i++) {
-        int32_t x = GX + (int32_t)i * SW;
-        s[0] = (char)('A' + song.chain[i]); s[1] = 0;
-        cv_rect(x, 201, 11, 18, PCOL[song.chain[i] % NPAT]);
-        cv_text(x + 2, 202, &FONT_S, s, C_BLACK);
-        if (clk_run && sq_song && sq_slot == i) cv_rect(x, 220, 11, 2, C_WHITE);
+    if (t == ui.trk) d_cursor(0, y, 240, 38);
+}
+static void draw_tracks(void)
+{
+    char s[16];
+    uint32_t t, i;
+    pat_tile(0, 0, 40, 32, ui.pat, 0);
+    put_u(s, song.tempo);
+    g_text(&TW_TINY, g_text(&TW_DISPLAY, 48, 0, s, K_TEXT), 21, "BPM", K_TEXT_2);
+    d_transport(ui.rec);
+    for (t = 0; t < NTRK; t++) d_lane(36 + 40 * (int32_t)t, t, &song.p[ui.pat]);
+    if (playing_here()) d_playhead(sq_step, 36, 158, ui.rec);
+    for (i = 0; i < song.chain_len; i++) {      /* the song along the bottom, a small tile a bar */
+        pat_tile(15 * (int32_t)i, 198, 14, 20, song.chain[i], 0);
+        if (clk_run && sq_song && sq_slot == i) g_rect(15 * (int32_t)i + 1, 220, 12, 2, K_PLAY);
     }
-    put(put(s, "EDIT OPENS "), TNAME[ui.trk]);
-    txt(0, 224, s, T_DIM);
 }
 
 static void draw_edit(void)
 {
     static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     const pat_t *q = &song.p[ui.pat];
-    uint32_t t = ui.trk, i, r, b, shown = 255, here = 0;
-    int32_t gy = 36, gh = 168, rows = t ? 12 : 6, rh = t ? 14 : 28, top, cx = GX + ui.cur * SW;
-    uint16_t col = TCOL[t];
-    char s[32], *p;
+    uint32_t t = ui.trk, i, r, shown = 255, here = 0, col = TCOL[t];
+    int32_t gy = 36, gh = 168, rows = t ? 12 : 6, rh = t ? 14 : 28, top;
+    char s[16], *p;
     if (ui.fit_trk != t || ui.fit_pat != ui.pat) { fit_window(t); ui.fit_trk = (uint8_t)t; ui.fit_pat = ui.pat; }
     top = ui.top[t];
-    cv_rect(0, 0, 4, 32, col);
-    txt(8, 0, TNAME[t], T_FG);
-    txt(8, 16, t ? SNAME[song.snd[t] % NSND] : "KIT", T_DIM);
-    pat_box(64, 0, ui.pat);
+    g_rect(0, 0, 6, 32, col);
+    g_text(&TW_SMALL, 10, 0, TNAME[t], K_TEXT);
+    g_text(&TW_SMALL, 10, 16, t ? SNAME[song.snd[t] % NSND] : "KIT", K_TEXT_2);
+    pat_tile(67, 0, 40, 32, ui.pat, 0);
+    if (ui.rec) d_rec(113, 8);
     for (i = 0; i < q->cnt[t]; i++)             /* the note at the cursor (the highest), else the last one played */
         if (q->n[t][i].s <= ui.cur && ui.cur < (uint32_t)q->n[t][i].s + q->n[t][i].l && (!here || q->n[t][i].n > shown)) {
             shown = q->n[t][i].n; here = 1;
         }
     if (!here) shown = ui.last[t];
     if (shown != 255u) {
-        if (!t) icon(216, 5, shown, here ? T_FG : T_DIM, 2);
-        else {
+        if (!t) {                               /* a drum: its name, its picture to the left of it */
+            int32_t xr = 238 - g_text_w(&TW_SMALL, DNAME[shown % NDRUM]);
+            g_text(&TW_SMALL, xr, 8, DNAME[shown % NDRUM], here ? K_TEXT : K_TEXT_2);
+            g_bits(xr - 28, 4, TW_ICON[DICON[shown % NDRUM]], 24, 24, col);
+        } else {
             p = put(s, NAME[shown % 12u]);
             *p++ = (char)('0' + shown / 12u - 1u); *p = 0;
-            cv_text(240 - text_w(&FONT_L, s), 0, &FONT_L, s, here ? T_FG : T_DIM);
+            g_text_r(&TW_DISPLAY, 238, 0, s, here ? K_TEXT : K_TEXT_2);
         }
     }
-    if (ui.rec) cv_rect(108, 11, 10, 10, T_REC);
     for (r = 0; r < (uint32_t)rows; r++) {
         int32_t y = gy + (int32_t)r * rh;
-        if (!t) {
-            uint32_t d = 5u - r;
-            cv_rect(0, y, 240, rh - 1, r & 1u ? T_ROWB : T_ROWW);
-            cv_rect(cx, y, SW, rh - 1, r & 1u ? T_CURB : T_CURW);
-            icon(11, y + 2, d, shown == d ? T_FG : T_DIM, 2);   /* the drum of this row, large */
-        } else {
+        if (!t) {                               /* a row a drum, the low ones at the bottom: its picture, then its name */
+            uint32_t d = 5u - r, c = shown == d ? K_TEXT : K_TEXT_2;
+            if (!(r & 1u)) g_rect(64, y, 175, rh - 1, K_SURFACE);
+            g_bits(2, y + 1, TW_ICON[DICON[d]], 24, 24, c);
+            g_text(&TW_TINY, 30, y + 10, DNAME[d], c);
+        } else if (!black((uint32_t)top - r)) g_rect(64, y, 175, rh - 1, K_SURFACE);
+    }
+    if (t) {                                    /* a small keyboard down the left edge */
+        g_rect(0, gy, 60, gh - 1, K_TEXT_2);
+        for (r = 0; r < (uint32_t)rows; r++) {
+            int32_t y = gy + (int32_t)r * rh;
             uint32_t n = (uint32_t)top - r;
             int bl = black(n);
-            cv_rect(GX, y, 192, rh - 1, bl ? T_ROWB : T_ROWW);
-            cv_rect(cx, y, SW, rh - 1, bl ? T_CURB : T_CURW);
-            cv_rect(0, y, 44, rh - 1, bl ? T_KEYB : T_KEYW);       /* a small keyboard down the left edge */
-            if (n % 12u == 0u) { s[0] = 'C'; s[1] = (char)('0' + n / 12u - 1u); s[2] = 0; tiny(4, y + 2, s, T_KEYB, 2); }
-            if (n == shown) cv_rect(40, y, 4, rh - 1, col);
+            if (bl) { g_rect(0, y, 36, rh - 1, K_GROUND); g_rect(36, y + 6, 24, 1, K_GROUND); }
+            else if (r > 0u && !black(n + 1u)) g_rect(0, y - 1, 60, 1, K_GROUND);   /* E and F, B and C: a line between */
+            if (n == shown) g_rect(0, y, bl ? 36 : 60, rh - 1, col);
+            if (n % 12u == 0u) { s[0] = 'C'; s[1] = (char)('0' + n / 12u - 1u); s[2] = 0; g_text(&TW_TINY, 46, y + 3, s, K_GROUND); }
         }
     }
-    for (b = 0; b <= 4u; b++) cv_rect(GX + (int32_t)b * 48 - (b == 4u), gy, 1, gh, T_BEAT);
+    g_rect(step_x(ui.cur), gy, 10, gh - 1, K_OUTLINE);
+    for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), gy, 1, gh - 1, K_OUTLINE);
     for (i = 0; i < q->cnt[t]; i++) {
-        int32_t x = GX + q->n[t][i].s * SW + 1, n = q->n[t][i].n;
-        if (!t) icon(x, gy + (5 - n) * rh + 8, (uint32_t)n, col, 1);
-        else if (n > top) cv_rect(x, gy, 10, 2, col);              /* above the window, below it: a mark at the edge */
-        else if (n + 11 < top) cv_rect(x, gy + gh - 3, 10, 2, col);
-        else {
-            int32_t y = gy + (top - n) * rh + 1;
-            cv_rect(x, y, q->n[t][i].l * SW - 2, rh - 3, col);
-            cv_rect(x, y, 2, rh - 3, T_FG);                        /* where it starts */
-        }
+        int32_t x = step_x(q->n[t][i].s), n = q->n[t][i].n;
+        if (!t) note_block(x, gy + (5 - n) * rh + 4, 10, rh - 9, col);
+        else if (n > top) g_rect(x, gy, 10, 2, col);               /* above the window, below it: a mark at the edge */
+        else if (n + 11 < top) g_rect(x, gy + gh - 3, 10, 2, col);
+        else note_block(x, gy + (top - n) * rh, q->n[t][i].l * 11 - 1, rh - 1, col);
     }
-    box_frame(cx, gy, SW, gh, C_WHITE, 1);
-    if (playing_here()) cv_rect(GX + sq_step * SW, gy, 2, gh, C_WHITE);
-    for (b = 0; b < 4u; b++) { s[0] = (char)('1' + b); s[1] = 0; tiny(GX + (int32_t)b * 48 + 3, 208, s, T_DIM, 2); }
-    cv_rect(cx + 2, 205, 8, 2, C_WHITE);
+    d_step_cursor(ui.cur, gy, gh - 1, t ? ui.len : 1u);
+    if (playing_here()) d_playhead(sq_step, gy, gh - 1, ui.rec);
+    for (i = 0; i < 4u; i++) { s[0] = (char)('1' + i); s[1] = 0; g_text(&TW_TINY, step_x(4u * i) + 2, 211, s, K_TEXT_2); }
     s[0] = (char)('0' + (ui.cur + 1u) / 10u); s[1] = (char)('0' + (ui.cur + 1u) % 10u); s[2] = 0;
-    txt_r(GX - 4, 204, s, T_FG);
-    if (!t) txt(0, 224, "KEYS ADD HITS", T_DIM);
-    else { put(put_u(put(s, "LEN "), ui.len), "  KEYS ADD NOTES"); txt(0, 224, s, T_DIM); }
+    g_text_r(&TW_SMALL, 58, 206, s, K_TEXT);
 }
 
 static void draw_song(void)
 {
-    char s[32];
+    char s[24];
     uint32_t i, n = song.chain_len;
-    cv_text(4, 0, &FONT_L, "SONG", T_FG);
-    tempo_r();
-    if (clk_run && sq_song) put_u(put(put_u(put(s, "BAR "), sq_slot + 1u), "/"), n);
-    else put(put_u(s, n), " BARS");
-    txt_r(240, 16, s, T_DIM);
+    g_text(&TW_DISPLAY, 0, 0, "SONG", K_TEXT);
+    put(put_u(s, song.tempo), " BPM");
+    g_text_r(&TW_SMALL, 202, 0, s, K_TEXT);
+    if (clk_run && sq_song) {                   /* the bar that plays, of how many */
+        put_u(put(put_u(s, sq_slot + 1u), "/"), n);
+        g_text_r(&TW_TINY, 202 - g_text_w(&TW_SMALL, s) - 3, 23, "BAR", K_TEXT_2);
+        g_text_r(&TW_SMALL, 202, 16, s, K_TEXT);
+    } else { put(put_u(s, n), " BARS"); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT_2); }
+    d_transport(0);
     for (i = 0; i < CHAIN_MAX; i++) {
-        int32_t x = 4 + (int32_t)(i % 4u) * 59, y = 38 + (int32_t)(i / 4u) * 46, w = 55, h = 42;
+        int32_t x = 2 + (int32_t)(i % 4u) * 60, y = 36 + (int32_t)(i / 4u) * 46;
         if (i < n) {
-            uint32_t p = song.chain[i] % NPAT;
-            s[0] = (char)('A' + p); s[1] = 0;
-            cv_rect(x, y, w, h, PCOL[p]);
-            cv_text(x + 20, y + 5, &FONT_L, s, C_BLACK);
-            put_u(s, i + 1u);
-            tiny(x + 3, y + 3, s, C_BLACK, 1);
-            if (clk_run && sq_song && sq_slot == i) cv_rect(x + 4, y + h - 6, w - 8, 3, C_BLACK);
-        } else if (i == n) {
-            box_frame(x, y, w, h, T_BEAT, 1);
-            cv_text(x + 20, y + 5, &FONT_L, "+", T_DIM);
-        } else box_frame(x, y, w, h, T_LINE, 1);
-        if (i == ui.slot) box_frame(x - 2, y - 2, w + 4, h + 4, C_WHITE, 2);
+            pat_tile(x, y, 56, 40, song.chain[i], i + 1u);
+            if (clk_run && sq_song && sq_slot == i) g_rect(x + 8, y + 42, 40, 3, K_PLAY);
+        } else if (i == n) {                    /* the first free slot: a bar can be added here */
+            g_frame(x, y, 56, 40, K_TEXT_2, 1, 1);
+            g_text_c(&TW_DISPLAY, x + 28, y + 4, "+", i == ui.slot ? K_TEXT : K_TEXT_2);
+        } else g_frame(x, y, 56, 40, K_OUTLINE, 1, 1);
+        if (i == ui.slot) d_cursor(x - 2, y - 2, 60, 44);
     }
-    txt(0, 224, ui.slot >= n ? "PRESETS ADDS A BAR" : "PRESETS CHANGES  ARP CUTS", T_DIM);
+}
+
+static void draw_boot(void)                     /* the mark, the name, the four tracks' pictures */
+{
+    uint32_t i;
+    g_bits(88, 44, TW_MARK64[0], 64, 64, K_PLAY);
+    g_bits(88, 44, TW_MARK64[1], 64, 64, K_TEXT);
+    g_text_c(&TW_DISPLAY, 120, 122, "TWIRL", K_TEXT);
+    for (i = 0; i < NTRK; i++) g_bits(54 + 36 * (int32_t)i, 168, TW_ICON[IC_DRUM + i], 24, 24, TCOL[i]);
+    g_text_c(&TW_TINY, 120, 224, "MUSTACHEOS", K_TEXT_2);
 }
 
 static uint32_t idle_ok;
@@ -998,15 +1058,15 @@ static void app_idle(void)                      /* while the screen is sent: MID
 static void render(void)
 {
     idle_ok = 1;
-    cv_begin(240, 240, T_BG);
-    if (ui.view == V_TRACKS) draw_tracks();
-    else if (ui.view == V_EDIT) draw_edit();
-    else draw_song();
-    if ((int32_t)(toast_until - fm1_ms) > 0) {
-        int32_t w = text_w(&FONT_S, toast) + 16, x = (240 - w) / 2, y = 106;
-        cv_rect(x - 1, y - 1, w + 2, 26, C_WHITE);
-        cv_rect(x, y, w, 24, T_BG);
-        txt(x + 8, y + 4, toast, C_WHITE);
+    cv_begin(240, 240, TW_PAL[K_GROUND]);
+    if (boot_on) draw_boot();
+    else {
+        if (ui.view == V_TRACKS) draw_tracks();
+        else if (ui.view == V_EDIT) draw_edit();
+        else draw_song();
+        draw_hint();
+        if (ui.rec && clk_run) g_frame(0, 0, 240, 240, K_RECORD, 2, 0);   /* recording: a red border round it all */
+        if ((int32_t)(toast_until - fm1_ms) > 0) d_toast();
     }
     cv_blit(0, 0);
     idle_ok = 0;
@@ -1038,7 +1098,7 @@ static void leds(void)
 static void app_main(void)
 {
     static const uint8_t ENCS[7] = {ENC_SELECT, ENC_ALGORITHM, ENC_PRESETS, ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4};
-    uint32_t prev = 0, k, sig, drawn = ~0u, arp_down = 0, arp_done = 0, arp_t0 = 0;
+    uint32_t prev = 0, k, sig, drawn = ~0u, arp_down = 0, arp_done = 0, arp_t0 = 0, boot_t0 = fm1_ms;
 
     if (slot_load(0, &song, sizeof song) || !song_ok()) song_demo();   /* (a failed load leaves rubbish: start fresh) */
     clk_tempo = song.tempo;
@@ -1059,12 +1119,14 @@ static void app_main(void)
         down |= keys & ~prev;
         up = (prev | down) & ~keys;
         prev = keys;
+        if (down || fm1_ms - boot_t0 >= 1500u) boot_on = 0;   /* the opening screen: a moment, or until something is touched */
         for (k = 0; k < 27u; k++) {
             if (down >> k & 1u) key_down(k);
             if (up >> k & 1u) key_up(k);
         }
 
         b = fm1_input_edges(&rel);
+        if (b) boot_on = 0;
         for (k = 0; k < 14u; k++) {
             if (!(b >> k & 1u)) continue;
             if (k == BTN_ARP) { arp_down = 1; arp_done = 0; arp_t0 = fm1_ms; }   /* a tap erases, a hold clears: on the way up */
@@ -1075,18 +1137,19 @@ static void app_main(void)
             else if (!arp_done && fm1_ms - arp_t0 > 700u) { arp_done = 1; erase_hold(); }
         }
         for (k = 0; k < 7u; k++)
-            if ((e = fm1_enc_take(ENCS[k])) != 0) enc_turn(ENCS[k], e);
+            if ((e = fm1_enc_take(ENCS[k])) != 0) { boot_on = 0; enc_turn(ENCS[k], e); }
 
         midi_poll(0);
         leds();
 
-        sig = sq_step | (uint32_t)sq_slot << 8 | (uint32_t)clk_run << 16 | (uint32_t)((int32_t)(toast_until - fm1_ms) > 0) << 17;
+        sig = sq_step | (uint32_t)sq_slot << 8 | (uint32_t)clk_run << 16 | (uint32_t)((int32_t)(toast_until - fm1_ms) > 0) << 17 |
+              boot_on << 18;
         if (sig != drawn) redraw = 1;
         if (redraw) { redraw = 0; drawn = sig; render(); }
 
         if ((dirty || save_req) && quiet() && !clk_run && (save_req || fm1_ms - t_change > 2000u)) {
             int bad = slot_save(0, &song, sizeof song);   /* (an erase stalls the sound and the clock: only when quiet) */
-            if (save_req) say(bad ? "COULD NOT SAVE" : "SAVED");
+            if (save_req) say(bad ? "COULD NOT SAVE" : "SAVED", bad ? TK_WARN : TK_OK);
             dirty = save_req = 0;
         }
     }

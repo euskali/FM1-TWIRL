@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
      Copyright (C) 2026 euskali
-     Twirl: the playable prototype of the tracker. The specification for the firmware port (docs/TWIRL-DESIGN.md). -->
+     Twirl: the playable prototype of the tracker. It draws the screen with the calls the firmware has, from the same
+     tables (tools/design_gen.py), so the two can be compared dot for dot (docs/TWIRL-DESIGN.md). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -9,94 +10,97 @@
 <title>Twirl Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Martian+Mono:wght@400;500&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* layout: the device on the left at its own width, the play guide on the right; one column under 940px */
-  --bg:#EDF0F3; --ink:#18202A; --muted:#566370; --panel:#FFFFFF; --line:#D3D9DF; --accent:#1769C6;
-  --case:#23272D; --case-2:#30363E; --case-3:#3B424C; --case-ink:#DCE1E7; --case-dim:#97A1AD; --lit:#FFB02E; --rec:#FF4D5E;
-  --font-display:'Chakra Petch','Trebuchet MS',sans-serif;
-  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --font-mono:'IBM Plex Mono',ui-monospace,Consolas,'Courier New',monospace;
+  /* Twirl, of the MustacheOS family: one dark world, as the device is. The FM-1's panel at the left with the screen
+     at a whole multiple of its 240 dots when there is room, the play guide at the right; one column under 1180px */
+  --ground:#000000; --surface:#141414; --surface-2:#1F1F1F; --outline:#2A2A2A;
+  --text:#F2F2F2; --text-2:#9A9A9A; --play:#3BD36E; --warn:#F5B335; --record:#FF5C5C;
+  --trk:#FF59C6;
+  --font-display:'Unbounded',system-ui,sans-serif;
+  --font-text:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'Martian Mono',ui-monospace,Consolas,'Courier New',monospace;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){ --bg:#121519; --ink:#E7EAEE; --muted:#9BA5B0; --panel:#1A1E24; --line:#2B3139; --accent:#6BB0FF; color-scheme:dark; }
-}
-:root[data-theme="dark"]{ --bg:#121519; --ink:#E7EAEE; --muted:#9BA5B0; --panel:#1A1E24; --line:#2B3139; --accent:#6BB0FF; color-scheme:dark; }
 *{ box-sizing:border-box; }
 html,body{ margin:0; }
-body{ background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:15px; line-height:1.5; }
-.wrap{ max-width:1180px; margin:0 auto; padding:24px 20px 48px; display:flex; flex-direction:column; gap:20px; }
-h1{ font-family:var(--font-display); font-weight:600; font-size:26px; line-height:1.2; margin:0; text-wrap:balance; }
-h2{ font-family:var(--font-display); font-weight:600; font-size:15px; letter-spacing:.04em; text-transform:uppercase; margin:0; color:var(--muted); }
-.top p{ margin:6px 0 0; color:var(--muted); max-width:65ch; }
-.cols{ display:grid; grid-template-columns:minmax(0,760px) minmax(0,1fr); gap:24px; align-items:start; }
-.device{ background:var(--case); color:var(--case-ink); border-radius:18px; padding:18px; display:flex; flex-direction:column; gap:16px; border:1px solid var(--case-3); }
-.deck{ display:grid; grid-template-columns:148px minmax(0,1fr) 148px; gap:14px; align-items:start; }
+body{ background:var(--ground); color:var(--text); font-family:var(--font-text); font-size:16px; line-height:1.45; -webkit-font-smoothing:antialiased; }
+.wrap{ max-width:1280px; margin:0 auto; padding:24px 20px 48px; display:flex; flex-direction:column; gap:20px; }
+.top{ display:flex; flex-direction:column; gap:10px; }
+.lockup{ display:flex; align-items:center; gap:8px; }
+.lockup canvas{ width:32px; height:32px; image-rendering:pixelated; }
+h1{ font-family:var(--font-display); font-weight:700; font-size:28px; line-height:32px; letter-spacing:-0.01em; margin:0; }
+.tag{ font-family:var(--font-mono); font-size:11px; line-height:16px; color:var(--text-2); border:2px solid var(--outline); border-radius:999px; padding:2px 10px; margin-left:8px; }
+h2{ font-size:12px; line-height:16px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin:0; color:var(--text-2); }
+.top p{ margin:0; color:var(--text-2); max-width:65ch; }
+.cols{ display:grid; grid-template-columns:minmax(0,880px) minmax(0,1fr); gap:24px; align-items:start; }
+.device{ background:var(--surface); border:2px solid var(--outline); border-radius:28px; padding:18px; display:flex; flex-direction:column; gap:16px; }
+.deck{ display:grid; grid-template-columns:minmax(112px,1fr) minmax(0,496px) minmax(112px,1fr); gap:14px; align-items:start; }
 .col{ display:flex; flex-direction:column; gap:8px; min-width:0; }
-.screenbox{ background:#05070A; border-radius:10px; padding:8px; border:1px solid var(--case-3); }
-canvas{ display:block; width:100%; aspect-ratio:1/1; border-radius:4px; background:#0B0D10; }
-.enc{ background:var(--case-2); border-radius:10px; padding:6px 8px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 6px; align-items:center; }
-.enc .nm{ font-family:var(--font-display); font-weight:600; font-size:12px; letter-spacing:.05em; grid-column:1 / -1; grid-row:1; }
-.enc .role{ font-size:12px; color:var(--case-dim); grid-column:1; grid-row:2; }
+.screenbox{ background:var(--ground); border:2px solid var(--outline); border-radius:14px; padding:6px; }
+#lcd{ display:block; width:100%; aspect-ratio:1/1; background:var(--ground); }
+.enc{ background:var(--surface-2); border-radius:14px; padding:8px 10px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 6px; align-items:center; }
+.enc .nm{ font-family:var(--font-display); font-weight:700; font-size:10px; letter-spacing:.06em; grid-column:1 / -1; grid-row:1; overflow-wrap:anywhere; }
+.enc .role{ font-size:13px; color:var(--text-2); grid-column:1; grid-row:2; }
 .enc .pm{ grid-row:2; grid-column:2; display:flex; gap:4px; }
 button{ font:inherit; color:inherit; cursor:pointer; }
-button:focus-visible, input:focus-visible{ outline:2px solid var(--lit); outline-offset:2px; }
-.pm button{ width:28px; height:30px; border-radius:8px; border:1px solid var(--case-3); background:var(--case); font-family:var(--font-mono); font-size:15px; line-height:1; }
-.pm button:hover, .pb:hover{ background:var(--case-3); }
+button:focus-visible, input:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+.pm button{ width:28px; height:30px; border-radius:10px; border:2px solid var(--outline); background:var(--surface); font-family:var(--font-mono); font-size:14px; line-height:1; }
+.pm button:hover, .pb:hover{ border-color:var(--text-2); }
 .pm button:active, .pb:active{ transform:translateY(1px); }
 .btns{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
-.pb{ border:1px solid var(--case-3); background:var(--case-2); border-radius:10px; padding:5px 4px 4px; min-height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
-.pb .nm{ font-family:var(--font-display); font-weight:600; font-size:12px; letter-spacing:.06em; }
-.pb .role{ font-size:11px; color:var(--case-dim); line-height:1.2; text-align:center; }
+.pb{ border:2px solid var(--outline); background:var(--surface-2); border-radius:14px; padding:6px 4px 5px; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+.pb .nm{ font-family:var(--font-display); font-weight:700; font-size:11px; letter-spacing:.06em; }
+.pb .role{ font-size:12px; color:var(--text-2); line-height:1.2; text-align:center; }
 .pb.spare{ background:transparent; }
-.pb.spare .nm{ color:var(--case-dim); }
-.pb.lit{ border-color:var(--lit); box-shadow:inset 0 0 0 1px var(--lit); }
-.pb.lit .nm{ color:var(--lit); }
-.pb.recon{ border-color:var(--rec); box-shadow:inset 0 0 0 1px var(--rec); }
-.pb.recon .nm{ color:var(--rec); }
-.master{ background:var(--case-2); border-radius:10px; padding:6px 8px; display:flex; flex-direction:column; gap:2px; }
-.master label{ font-family:var(--font-display); font-weight:600; font-size:12px; letter-spacing:.05em; }
-.master input{ width:100%; accent-color:var(--lit); }
+.pb.spare .nm{ color:var(--text-2); }
+.pb.lit{ background:var(--play); border-color:var(--play); }
+.pb.recon{ background:var(--record); border-color:var(--record); }
+.pb.lit .nm, .pb.lit .role, .pb.recon .nm, .pb.recon .role{ color:var(--ground); }
+.master{ background:var(--surface-2); border-radius:14px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; }
+.master label{ font-family:var(--font-display); font-weight:700; font-size:10px; letter-spacing:.06em; }
+.master input{ width:100%; accent-color:var(--text); }
 .octs{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-.keys{ position:relative; height:112px; border-radius:8px; overflow:hidden; background:#05070A; padding:4px; touch-action:none; user-select:none; -webkit-user-select:none; }
-.keys .wk{ position:absolute; top:4px; bottom:4px; background:#E9ECF0; border:1px solid #05070A; border-radius:0 0 5px 5px; padding:0; }
-.keys .bk{ position:absolute; top:4px; height:58%; background:#14171B; border:1px solid #05070A; border-radius:0 0 4px 4px; padding:0; z-index:2; }
-.keys .wk.down{ background:#B9C2CC; } .keys .bk.down{ background:#39404A; }
-.keys .wk.glow::after, .keys .bk.glow::after{ content:""; position:absolute; left:50%; bottom:6px; width:8px; height:8px; margin-left:-4px; border-radius:50%; background:var(--lit); }
-.keys .cmark{ position:absolute; bottom:18px; left:0; right:0; text-align:center; font-family:var(--font-mono); font-size:10px; color:#566370; pointer-events:none; }
+.keys{ position:relative; height:112px; border-radius:14px; overflow:hidden; background:var(--ground); border:2px solid var(--outline); touch-action:none; user-select:none; -webkit-user-select:none; }
+.keys .wk{ position:absolute; top:0; bottom:0; background:var(--text); border:1px solid var(--ground); border-radius:0 0 5px 5px; padding:0; }
+.keys .bk{ position:absolute; top:0; height:58%; background:var(--surface); border:1px solid var(--ground); border-radius:0 0 4px 4px; padding:0; z-index:2; }
+.keys .wk.down{ background:var(--text-2); } .keys .bk.down{ background:var(--outline); }
+.keys .wk.glow::after, .keys .bk.glow::after{ content:""; position:absolute; left:50%; bottom:6px; width:10px; height:10px; margin-left:-5px; background:var(--trk); box-shadow:0 0 0 2px var(--ground); }
+.keys .cmark{ position:absolute; bottom:20px; left:0; right:0; text-align:center; font-family:var(--font-mono); font-size:10px; color:var(--outline); pointer-events:none; }
 .guide{ display:flex; flex-direction:column; gap:16px; min-width:0; }
-.card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
-.card ol, .card ul{ margin:0; padding-left:20px; display:flex; flex-direction:column; gap:4px; }
+.card{ border:2px solid var(--outline); border-radius:24px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
+.card ol{ margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; }
 .card p{ margin:0; }
-table{ border-collapse:collapse; width:100%; font-size:14px; }
-td{ padding:4px 0; vertical-align:top; border-top:1px solid var(--line); }
+table{ border-collapse:collapse; width:100%; font-size:15px; }
+td{ padding:5px 0; vertical-align:top; border-top:2px solid var(--outline); }
 tr:first-child td{ border-top:0; }
-td:first-child{ width:42%; padding-right:10px; white-space:nowrap; }
-kbd{ font-family:var(--font-mono); font-size:12px; background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:1px 5px; }
-.note{ color:var(--muted); font-size:14px; }
-.reset{ align-self:flex-start; border:1px solid var(--line); background:transparent; border-radius:8px; padding:6px 12px; font-size:14px; }
-.reset:hover{ border-color:var(--accent); color:var(--accent); }
-.reset:focus-visible{ outline-color:var(--accent); }
-@media (max-width:940px){ .cols{ grid-template-columns:minmax(0,1fr); } }
+td:first-child{ width:44%; padding-right:10px; font-weight:700; }
+kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:var(--surface-2); border-radius:6px; padding:2px 6px; white-space:nowrap; }
+.note{ color:var(--text-2); font-size:15px; }
+.reset{ align-self:flex-start; border:2px solid var(--outline); background:transparent; border-radius:999px; padding:6px 14px; font-size:15px; }
+.reset:hover{ border-color:var(--record); color:var(--record); }
+@media (max-width:1180px){ .cols{ grid-template-columns:minmax(0,1fr); } .device{ max-width:880px; } }
 @media (max-width:620px){
   .deck{ grid-template-columns:1fr 1fr; }
   .screenbox{ grid-column:1 / -1; grid-row:1; }
   .keys{ height:92px; }
+  .btns{ grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+@media (prefers-reduced-motion:reduce){ .pm button:active, .pb:active{ transform:none; } }
 </style>
 </head>
 <body>
 <main class="wrap">
   <header class="top">
-    <h1>Twirl prototype</h1>
-    <p>A playable sketch of Twirl, a tracker for the M-VAVE FM-1. The screen is the real 240 by 240 pixels and every control is one the FM-1 has, so what works here can be ported to firmware as it stands. Sounds are browser stand-ins.</p>
+    <div class="lockup"><canvas id="mark" width="32" height="32" role="img" aria-label="Twirl mark"></canvas><h1>TWIRL</h1><span class="tag">prototype</span></div>
+    <p>A playable sketch of Twirl, a tracker for the M-VAVE FM-1. The screen is the real 240 by 240 dots, drawn from the same pictures and letters as the firmware, and every control is one the FM-1 has. Sounds are browser stand-ins.</p>
   </header>
   <div class="cols">
     <section class="device" aria-label="FM-1 panel">
       <div class="deck">
         <div class="col" id="left"></div>
-        <div class="screenbox"><canvas id="lcd" width="720" height="720" aria-label="FM-1 screen"></canvas></div>
+        <div class="screenbox"><canvas id="lcd" width="240" height="240" role="img" aria-label="FM-1 screen"></canvas></div>
         <div class="col" id="right"></div>
       </div>
       <div class="btns" id="btns"></div>
@@ -108,14 +112,15 @@ kbd{ font-family:var(--font-mono); font-size:12px; background:var(--bg); border:
         <ol>
           <li>Press <kbd>Space</kbd> to play the demo pattern.</li>
           <li>Use <kbd>↑</kbd> <kbd>↓</kbd> to pick a lane, then <kbd>Enter</kbd> to open it.</li>
-          <li>Move with <kbd>←</kbd> <kbd>→</kbd> and play keys to drop notes. Play the same key again to remove one.</li>
+          <li>Move with <kbd>←</kbd> <kbd>→</kbd> and play keys to drop notes. Play the same key again to take one away.</li>
           <li>Press <kbd>Tab</kbd> for the song, then <kbd>Space</kbd> to hear the whole chain.</li>
         </ol>
       </div>
       <div class="card">
         <h2>Panel</h2>
         <table>
-          <tr><td>HOME / EDIT / SEQ</td><td>Tracks view, note editor, song</td></tr>
+          <tr><td>HOME, EDIT, SEQ</td><td>Tracks, notes, song</td></tr>
+          <tr><td>PLAY, REC</td><td>Play and stop. While it plays, the keys record</td></tr>
           <tr><td>SELECT</td><td>Move: lane, step or song slot</td></tr>
           <tr><td>ALGORITHM</td><td>Change track</td></tr>
           <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the slot</td></tr>
@@ -123,7 +128,6 @@ kbd{ font-family:var(--font-mono); font-size:12px; background:var(--bg); border:
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one</td></tr>
           <tr><td>FX</td><td>Undo</td></tr>
-          <tr><td>REC</td><td>While playing, keys record into the pattern</td></tr>
           <tr><td>ENV, LFO, GLO</td><td>Not used yet</td></tr>
         </table>
       </div>
@@ -154,25 +158,22 @@ kbd{ font-family:var(--font-mono); font-size:12px; background:var(--bg); border:
 <script>
 (() => {
 'use strict';
+/* ART-BEGIN: written by tools/design_gen.py from design/twirl-lcd.json; change that, not this */
+const ART = {"palette":[["ground","#000000"],["surface","#141414"],["outline","#2A2A2A"],["text-2","#9A9A9A"],["text","#F2F2F2"],["play","#3BD36E"],["warn","#F5B335"],["record","#FF5C5C"],["lilac","#D6BAFF"],["sky","#4A9EFF"],["pink","#FF59C6"],["aqua","#29E7F7"],["cobalt","#1059C6"],["berry","#BD1C6B"],["teal","#00716B"],["grape","#9418E7"]],"faces":{"display":{"line":32,"gap":3,"space":10,"glyphs":{"A":[33,30,24,4,"001FF000003FF000003FF800007FF800007FFC0000FFFC0000FEFE0000FCFE0001FC7F0001F87F0003F83F0003F83F8007F01F8007F01FC00FFFFFC00FFFFFE01FFFFFE01FFFFFF01FFFFFF03F8007F83F8003F87F0003F87F0001FCFE0001FC"],"B":[28,25,24,4,"FFFFF000FFFFFC00FFFFFE00FFFFFE00FFFFFE00FE00FF007E007F007E007E007E00FE007FFFFC007FFFF8007FFFF8007FFFFE007FFFFF007E007F807E003F807E003F80FE003F80FE003F80FFFFFF80FFFFFF00FFFFFF00FFFFFE00FFFFF800"],"C":[31,28,24,4,"00FFF00003FFFC000FFFFF001FFFFF803FFFFFC03FE07FC07F801FE07F000FE07F0007F0FE0007F0FE000000FE000000FE000000FE000000FE0007F07F0007F07F000FE07FC01FE03FF07FC01FFFFFC01FFFFF8007FFFF0003FFFC0000FFF000"],"D":[29,26,24,4,"FFFF8000FFFFF000FFFFFC00FFFFFE00FFFFFF00FFFFFF80FE00FF80FE003FC0FE001FC0FE001FC0FE000FC0FE000FC0FE000FC0FE000FC0FE001FC0FE001FC0FE003FC0FE00FF80FFFFFF80FFFFFF00FFFFFE00FFFFFC00FFFFF000FFFF8000"],"E":[25,22,24,4,"FFFFFCFFFFFCFFFFFCFFFFFCFFFFFCFE00007E00007E00007E00007F00007FFFF87FFFF87FFFF87FFFF87F00007E00007E0000FE0000FE0000FFFFFCFFFFFCFFFFFCFFFFFCFFFFFC"],"F":[25,22,24,4,"FFFFFCFFFFFCFFFFFCFFFFFCFFFFFCFFFFF8FE0000FE0000FE0000FE0000FFFFF8FFFFF8FFFFF8FFFFF8FFFFF8FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000"],"G":[31,28,24,4,"00FFF80003FFFE000FFFFF001FFFFF801FFFFFC03FE03FE07F800FE07F0007F07F0007F0FE000000FE000000FE00FFF0FE01FFF0FE01FFF0FE01FFF07F01FFF07F0007F07F8007F03FE01FF01FFFFFF01FFFFFF007FFFDF003FFF9F000FFE1F0"],"H":[29,26,24,4,"FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0FE001FC0"],"I":[10,7,24,4,"FEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFEFE"],"J":[26,23,24,4,"0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FEFC00FEFC00FEFC00FEFC00FEFE00FEFF01FC7F87FC7FFFF83FFFF81FFFF00FFFE003FF80"],"K":[29,26,24,4,"FE003F80FE007F00FE007F00FE00FE00FE01FC00FE03F800FE03F000FE07F000FE0FE000FE1FC000FE3FC000FE3FC000FE7FE000FEFFF000FFFFF000FFFFF800FFF3F800FFE1FC00FFE1FE00FFC0FE00FF80FF00FF007F00FE003F80FE003FC0"],"L":[25,22,24,4,"FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FE0000FFFFFCFFFFFCFFFFFCFFFFFCFFFFFCFFFFFC"],"M":[38,35,24,4,"FFE0007FE0FFE000FFE0FFF000FFE0FFF000FFE0FFF001FFE0FFF801FFE0FFF803FFE0FFFC03F7E0FEFC07F7E0FEFC07E7E0FE7E07E7E0FE7E0FE7E0FE7F0FC7E0FE3F1FC7E0FE3F9F87E0FE1F9F87E0FE1FBF07E0FE0FFF07E0FE0FFE07E0FE0FFE07E0FE07FE07E0FE07FC07E0FE03FC07E0FE03F807E0"],"N":[30,27,24,4,"FF800FE0FFC00FE0FFE00FE0FFE00FE0FFF00FE0FFF80FE0FFF80FE0FFFC0FE0FEFE0FE0FEFF0FE0FE7F0FE0FE3F8FE0FE3FCFE0FE1FCFE0FE0FEFE0FE07FFE0FE07FFE0FE03FFE0FE01FFE0FE01FFE0FE00FFE0FE007FE0FE003FE0FE003FE0"],"O":[32,29,24,4,"00FFF80003FFFE000FFFFF001FFFFF801FFFFFC03FF8FFE07FC01FE07F800FF07F0007F0FE0007F0FE0003F8FE0003F8FE0003F8FE0003F8FE0007F07F0007F07F800FF07FC01FE03FFFFFE01FFFFFC01FFFFF8007FFFF0003FFFE0000FFF000"],"P":[26,23,24,4,"FFFFC0FFFFF0FFFFF8FFFFFCFFFFFEFE01FEFE00FEFE007EFE007EFE00FEFE01FEFFFFFEFFFFFCFFFFFCFFFFF0FFFFE0FFF800FE0000FE0000FE0000FE0000FE0000FE0000FE0000"],"Q":[32,29,27,3,"000F800000FFF80003FFFE000FFFFF001FFFFF801FFFFFC03FF8FFE07FC01FE07F800FF07F0007F0FE0007F0FE0003F8FE0003F8FE0003F8FE0003F8FE1FC7F07F1FE7F07F8FFFF07FC7FFE03FFFFFE01FFFFFC01FFFFF8007FFFF8003FFFFC000FFFFE000001FE000000FF0"],"R":[27,24,24,4,"FFFFC0FFFFF0FFFFF8FFFFFCFFFFFEFE00FEFE007FFE007FFE007FFE00FEFE03FEFFFFFEFFFFFCFFFFF8FFFFE0FE3FC0FE1FE0FE0FE0FE07F0FE07F8FE03FCFE01FCFE00FEFE00FF"],"S":[28,25,24,4,"07FFE0001FFFF8003FFFFC007FFFFE007FFFFE007F00FF00FE007F00FE0000007F8000007FFF80007FFFF8003FFFFE001FFFFF0003FFFF00000FFF8000007F80FE003F80FF003F807F807F007FFFFF003FFFFE001FFFFC000FFFF80003FFE000"],"T":[28,25,24,4,"FFFFFF80FFFFFF80FFFFFF80FFFFFF80FFFFFF80FFFFFF80007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000007E0000"],"U":[27,24,24,4,"FC007FFC007FFC007FFC007FFC007FFC007FFC007FFC007FFC007FFC007FFC007FFC007FFC007FFC007FFE007FFE007FFE007F7F00FE7FFFFE3FFFFC3FFFFC1FFFF807FFE003FFC0"],"V":[33,30,24,4,"FE0001FC7F0003F87F0003F83F8007F03F8007F01FC00FE01FC00FE00FC00FC00FE01FC00FE01F8007F03F8007F03F8003F87F0003F87F0001FCFE0001FCFE0000FCFC0000FFFC00007FF800007FF800003FF000003FF000001FE000001FE000"],"W":[46,43,24,4,"FF003F800FE07F003FC00FE07F007FC01FC07F007FC01FC03F807FE01FC03F80FFE01FC03F80FFE03F801F80FFF03F801FC1FBF03F801FC1FBF07F000FC1F9F87F000FE3F1F87F000FE3F1F87E000FE3F0FCFE0007E7E0FCFE0007F7E0FCFC0007F7E07EFC0003FFC07FFC0003FFC07FFC0003FFC03FF80001FF803FF80001FF801FF80001FF801FF00001FF001FF000"],"X":[31,28,24,4,"7F801FE03FC03FC01FE07F801FE07F800FF0FF0007F9FE0003FFFC0001FFF80001FFF00000FFF000007FE000003FC000007FE00000FFF00001FFF80001FFF80003FFFC0007F9FE000FF0FF001FE07F803FC07F803FC03FC07F801FE0FF000FF0"],"Y":[31,28,24,4,"FE000FF0FF000FE07F801FC03F803F801FC07F800FE07F000FF0FE0007F1FC0003FBFC0001FFF80000FFF00000FFE000007FC000003FC000003F8000003F8000003F8000003F8000003F8000003F8000003F8000003F8000003F8000003F8000"],"Z":[27,24,24,4,"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0003FE0007FC000FF8001FF0003FE0007FC000FF8001FF0003FE0007FC000FF8001FF0003FE0007FC000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"],"0":[30,27,24,4,"00FFF00003FFFC000FFFFE001FFFFF001FFFFF803FC07FC07F801FC07F000FE07F000FE07E000FE0FE0007E0FE0007E0FE0007E0FE0007E07E000FE07F000FE07F001FE07F801FC03FE07FC01FFFFF801FFFFF0007FFFE0003FFFC0000FFF000"],"1":[17,14,24,4,"03FC3FFCFFFCFFFCFFFCFFFC60FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC00FC"],"2":[27,24,24,4,"03FFE00FFFF81FFFFC3FFFFE7FFFFE7F80FEFF007FFE007FFC007F00007E0000FE0003FC0007F8001FF0007FE000FF8003FE000FF8003FF0007FFFFF7FFFFF7FFFFF7FFFFF7FFFFF"],"3":[27,24,24,4,"03FFF00FFFF81FFFFE3FFFFE7FFFFF7F80FF7F007F7E007F00007E007FFE007FF8007FF0007FFC007FFE0000FF00003FFE003FFE007FFF007F7FFFFF7FFFFE3FFFFC0FFFF803FFE0"],"4":[29,26,24,4,"0007FC00000FFC00001FFC00003FFC00007FFC0000FFFC0001FDFC0003F9FC0007F1FC0007E1FC000FC1FC001F81FC003F01FC007F01FC00FE01FC00FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFF800001FC000001FC000001FC000001FC00"],"5":[27,24,24,4,"1FFFFC1FFFFC1FFFFC3FFFFC3FFFFC3E00003E00003E00003E3FC03EFFF07FFFF87FFFFC7FE3FE7F00FE00007E00007F00007FFE007EFF00FE7FFFFE3FFFFC3FFFF80FFFF003FFC0"],"6":[28,25,24,4,"01FFE00007FFF8000FFFFC001FFFFE003FE0FF003F803F007F001F007E0000007E07C0007E3FF800FEFFFE00FFFFFF00FFFFFF00FFE0FF807F803F807F003F807F003F807F003F803FC07F803FF1FF001FFFFF000FFFFE0003FFFC0000FFF000"],"7":[26,23,24,4,"FFFFFEFFFFFEFFFFFEFFFFFEFFFFFE0001FE0001FC0003FC0003F80007F80007F0000FE0001FE0001FC0003F80007F80007F0000FF0001FE0001FC0003FC0003F80007F0000FF000"],"8":[29,26,24,4,"03FFF8000FFFFE001FFFFF003FFFFF807FFFFF807F803F807F001F807F001F803F803F803FFFFF000FFFFE0007FFF8001FFFFF003FFFFF807F807FC07F001FC0FE001FC0FE001FC0FF003FC07FFFFFC07FFFFF803FFFFF001FFFFE0003FFF800"],"9":[28,25,24,4,"07FFC0000FFFF0003FFFF8003FFFFC007FC3FE007F00FF00FE007F00FE003F00FE007F80FF00FF807F83FF807FFFFF803FFFFF801FFF9F8007FE1F8000F03F8000003F007E007F007F00FE003FC3FE003FFFFC001FFFF8000FFFF00003FFC000"],"#":[28,25,24,4,"03E07C0003E07C0003E07C0003E0FC0007E0FC0007E0FC007FFFFF807FFFFF807FFFFF807FFFFF8007C0F80007C0F8000FC1F8000FC1F800FFFFFF00FFFFFF00FFFFFF00FFFFFF001F83F0000F81F0000F81F0001F83F0001F83F0001F03E000"],"+":[21,18,18,8,"01E00001E00001E00001E00001E00001E000FFFFC0FFFFC0FFFFC0FFFFC0FFFFC001E00001E00001E00001E00001E00001E00001E000"],"-":[11,8,5,14,"FFFFFFFFFF"],".":[10,7,7,21,"3C7EFEFEFE7E7C"],":":[10,7,17,11,"7CFEFEFEFE7C00000000007CFEFEFEFE7C"],"!":[10,7,24,4,"FCFCFCFCFCFCFCFCFCFCFC7C7C7C7C7800007CFCFEFEFC7C"],"?":[24,21,24,4,"07FF001FFFC03FFFE07FFFF0FFFFF0FE03F8FC03F8FC03F80003F8000FF0003FE000FFC000FF8001FC0001F80001F80000000000000001F00003F80003F80003F80003F80001F000"]}},"small":{"line":16,"gap":2,"space":6,"glyphs":{"A":[14,12,12,2,"0F000F000F801F801D8019C039C038E07FE07FE07070E070"],"B":[12,10,12,2,"FF00FFC0E1C0E1C0E1C0FF80FF80E1C0E1C0E1C0FF80FF00"],"C":[13,11,12,2,"1F803FC070E0F000E000E000E000E000F00070E03FC01F80"],"D":[13,11,12,2,"FE00FF80E3C0E1E0E0E0E0E0E0E0E0E0E0E0E3C0FF80FE00"],"E":[12,10,12,2,"FFC0FFC0E000E000E000FE00FE00E000E000E000FFC0FFC0"],"F":[11,9,12,2,"FF80FF80E000E000E000FF80FF80E000E000E000E000E000"],"G":[14,12,12,2,"1F803FE078C0F000E000E3F0E3F0E070F07078F03FF01F30"],"H":[13,11,12,2,"E0E0E0E0E0E0E0E0E0E0FFE0FFE0E0E0E0E0E0E0E0E0E0E0"],"I":[8,6,12,2,"FCFC3838383838383838FCFC"],"J":[11,9,12,2,"038003800380038003800380038003804380E780FF003E00"],"K":[13,11,12,2,"E1C0E380E780EF00FE00FC00FE00FF00E780E380E1C0E1E0"],"L":[11,9,12,2,"E000E000E000E000E000E000E000E000E000E000FF80FF80"],"M":[16,14,12,2,"F87CF87CF87CFCFCECDCECDCECDCEFDCE79CE79CE79CE31C"],"N":[13,11,12,2,"F0E0F8E0F8E0FCE0ECE0EEE0EEE0E6E0E7E0E3E0E3E0E1E0"],"O":[14,12,12,2,"1F803FC070E0F0F0E070E070E070E070F0F070E03FC01F80"],"P":[12,10,12,2,"FF00FF80E3C0E1C0E1C0E3C0FF80FF00E000E000E000E000"],"Q":[15,13,13,2,"1F803FC070E0F0F0E070E270E370E3F0F1F070E03FF01FB80010"],"R":[12,10,12,2,"FF00FF80E1C0E1C0E1C0FF80FF00E700E700E380E3C0E1C0"],"S":[12,10,12,2,"3F007F80E380E000F8007F003FC003C021C0E1C07F803E00"],"T":[13,11,12,2,"FFE0FFE00E000E000E000E000E000E000E000E000E000E00"],"U":[12,10,12,2,"E1C0E1C0E1C0E1C0E1C0E1C0E1C0E1C0E1C0F3C07F803F00"],"V":[13,11,12,2,"E0E070E070E070C039C039C039801B801F801F000F000F00"],"W":[18,16,12,2,"E3C763C673CE73CE77CE37EC366C3E7C3E7C3E781C781C38"],"X":[13,11,12,2,"E1E0F1C07B803F801F001E001E003F003F8073C0F1C0E0E0"],"Y":[13,11,12,2,"E0E0F1E071C03B803B801F001F000E000E000E000E000E00"],"Z":[12,10,12,2,"7FC07FC00380078007000E001E003C0078007800FFC0FFC0"],"0":[12,10,12,2,"1E007F807380F1C0F9C0EDC0E5C0E7C0E3C071807F801E00"],"1":[8,6,12,2,"0C1CFCFC1C1C1C1C1C1C1C1C"],"2":[11,9,12,2,"3E007F00E3800380038007000F001E003C007000FF80FF80"],"3":[12,10,12,2,"1F007F80E1C001C003C01F801F8003C001C0E1C07F803F00"],"4":[12,10,12,2,"038007800F801F803B8073806380FFC0FFC0038003800380"],"5":[12,10,12,2,"7F807F80600060007F007F8063C001C001C0E3C07F801F00"],"6":[12,10,12,2,"1F003F807000E000FF00FF80F3C0E1C0E1C073C07F803F00"],"7":[11,9,12,2,"FF80FF800380070007000E000E001C001C003C0038007800"],"8":[12,10,12,2,"1E001E003300330033003F007F80E1C0E1C0F3C07F803F00"],"9":[11,9,12,2,"3E007F00F380E380E380F7807F003F000E000E000C001C00"],"#":[15,13,12,2,"1CE01CE018C0FFF8FFF039C039C039C0FFF0FFF031807380"],"+":[11,9,9,5,"1C001C001C001C00FF80FF801C001C001C00"],"-":[8,6,2,9,"FCFC"],".":[5,3,3,11,"E0E0E0"],":":[5,3,9,5,"E0E0E0000000E0E0E0"],"!":[5,3,12,2,"E0E0E0E0E0E0400000E0E0E0"],"?":[11,9,12,2,"3E00FF00E38003800F801F003C0038000000380038003800"],"/":[10,8,12,2,"070E0E0C1C1C3838307070E0"],",":[5,3,6,11,"E0E0E06040C0"],"'":[5,3,4,2,"E0E0E0E0"],"&":[14,12,13,1,"1E003F00738073807F803F003C707E60E7E0E7E0E3C07FE03EF0"],"(":[7,5,15,2,"38707060E0E0E0E0E0E0F070703818"],")":[7,5,15,2,"E0707030383838383838707070E0C0"]}},"tiny":{"line":8,"gap":1,"space":6,"glyphs":{"A":[6,5,7,0,"708888F8888888"],"B":[6,5,7,0,"F08888F08888F0"],"C":[6,5,7,0,"78808080808078"],"D":[6,5,7,0,"F08888888888F0"],"E":[6,5,7,0,"F88080F08080F8"],"F":[6,5,7,0,"F88080F0808080"],"G":[6,5,7,0,"788080B8888878"],"H":[6,5,7,0,"888888F8888888"],"I":[6,5,7,0,"F82020202020F8"],"J":[6,5,7,0,"38080808088870"],"K":[6,5,7,0,"8890A0C0A09088"],"L":[6,5,7,0,"808080808080F8"],"M":[6,5,7,0,"88D8A8A8888888"],"N":[6,5,7,0,"88C8C8A8989888"],"O":[6,5,7,0,"70888888888870"],"P":[6,5,7,0,"F08888F0808080"],"Q":[6,5,7,0,"70888888A89068"],"R":[6,5,7,0,"F08888F0A09088"],"S":[6,5,7,0,"788080700808F0"],"T":[6,5,7,0,"F8202020202020"],"U":[6,5,7,0,"88888888888870"],"V":[6,5,7,0,"88888888505020"],"W":[6,5,7,0,"888888A8A8D888"],"X":[6,5,7,0,"88885020508888"],"Y":[6,5,7,0,"88885020202020"],"Z":[6,5,7,0,"F80810204080F8"],"0":[6,5,7,0,"708898A8C88870"],"1":[6,5,7,0,"20602020202070"],"2":[6,5,7,0,"708808102040F8"],"3":[6,5,7,0,"F00808700808F0"],"4":[6,5,7,0,"10305090F81010"],"5":[6,5,7,0,"F880F008088870"],"6":[6,5,7,0,"708080F0888870"],"7":[6,5,7,0,"F8081020202020"],"8":[6,5,7,0,"70888870888870"],"9":[6,5,7,0,"70888878080870"],"#":[6,5,7,0,"5050F850F85050"],"+":[6,5,7,0,"002020F8202000"],"-":[6,5,7,0,"000000F8000000"],":":[6,5,7,0,"00202000202000"],".":[6,5,7,0,"00000000002020"],"/":[6,5,7,0,"08081020408080"],"!":[6,5,7,0,"20202020200020"],"?":[6,5,7,0,"70880810200020"]}}},"icons":{"drum":"00000038001C3C003C3E007C0F00F00781E003C3C001E78000FF00007E0007FFE01FFFF81FFFF83FFFF83FFFF82FFFF027FFE0383C183FC3F81FFFF81FFFF807FFE0003C00000000","bass":"00001F00003F00007F00007F00007F00007C0000FC0001F00003E0003FC0007F8000FF0007FF001FFF003FFF003FFE007FFC007C7C007C7C003FF8003FF8001FF00007C000000000","lead":"0000000000000001FE003FFE01FFFE01FFFE01FFFE01FFFC01FE1C00E01C00E01C00E01C00E01C00E07C00E3FC03E7FC1FE7FC3FE7F83FE7F83FC7F03FC1803F80000C0000000000","keys":"0000000000000000001DDBB83DDBBC3DDBBC3DDBBC3DDBBC3DDBBC3DDBBC3DDBBC3DDBBC3DDBBC3C183C3F7EFC3F7EFC3F7EFC3F7EFC3F7EFC3F7EFC3F7EFC1F7EF8000000000000","beep":"0000000000000000000000000000000000000FF8FE0FF8FE0FF8FE0E38E00E38E00E38E00E38E00E38E00E38E00E38E07E3FE07E3FE07E3FE0000000000000000000000000000000","flute":"00000000000000000E00007E0000FE0003FE0007FE000F3E001F38003FF00079E001F9C003FF8007CF000FCC001FF8003E70007E60007FC0007F80007F00007C0000000000000000","buzz":"00000000000000000000000000000000E0E001E1E001E1E003E3E003E3E007E7E00FEFE00FEFE01FFFE01EFEE03EFEE07CFCFE7CFCFE78F8FE000000000000000000000000000000","bell":"000000001800001800007E0000FF0001FF8003FFC007FFE007FFE007FFE007FFE007FFE007FFE007FFE007FFE007FFE00FFFF01FFFF81FFFF8003C00007E00007E00003C00000000","kick":"00000001FF8003FFC00F81F00E3C701CFF3839FF9C33FFCC77FFEE77C3EE7781EE6781E67781EE77C3EE77FFEE33FFCC39FF9C1CFF380E3C701F81F83FFFDC79FF9E70000E600006","snare":"00000000000000000001FF800FFFF03FFFFC3FFFFC7FFFFC7FFFFC5FFFF84FFFF071FF8C7E007C3FFFFC3FFFFC0FFFF003FFC00381C00700E00700E00E00700E00700C00380C0018","clap":"000000006000006C0E036C1E036C1C036D98036D80036D80036D80036D8F736D8F7FFFC07FFFC07FFFC03FFFC01FFFDC1FFFDE0FFFCE07FFC603FF8001FF0001FF0001FF00000000","tom-high":"000000000000000000000000000000003C0001FF8003FFC003FFC007FFC007FFC005FF8004FF00063C4007C3C003FFC003FFC001FF80003C00000000000000000000000000000000","tom-mid":"000000000000000000000000003C0003FFC00FFFF00FFFF01FFFF01FFFF017FFE013FFC01C3C301FC3F01FFFF01FFFF00FFFF00FFFF003FFC0003C00000000000000000000000000","tom-low":"000000003C0007FFE01FFFF81FFFF83FFFF83FFFF82FFFF027FFE0383C183FC3F83FFFF83FFFF83FFFF83FFFF83FFFF83FFFF83FFFF837FFF8303C18301818301818301818000000","hat":"000000000000000000001800001800001800007E001FFFF83FFFFC3FFFFC0000007FFFFE3FFFFC07FFE00018000018000018000018000018000019E00019E003FFC003FFC0000000","hat-open":"00000000180000180001FF801FFFF87FFFFE1FFFF801FF8000180000180001FF801FFFF87FFFFE1FFFF801FF800018000018000018000018000019E00019E003FFC003FFC0000000","crash":"00C00030C00038C0003CC0001C000000007C003FFE007FFC03FFF00FFFC03FFE007FF8003E180000180000180000180000180000180000180000180000FF0007FFE007C3E0060060","ride":"000000000000001800001800001800007E0000FF000FFFF07FFFFEFF00FF7FFFFE0FFFF000180000180000180000180000180000180000180000180000FF0007FFE007C3E0060060"},"drum11":["1F003F8071C06EC06EC06EC071C03F801F0020804040","00003F807FC040407FC07FC07FC07FC07FC03F800000","00003F807FC040407FC07FC03F801100208040408020","08202A402A002A003E60BE00DE007E403E201C001C00","040004003F80FFE0FFE03F8004000400040005803F80","04003F80FFE004000400FFE03F800400040005803F80"],"mark64":["000000000000000000000000000000000000000000000000000000000000000000000000000000000000001FF8000000000001FFFF800000000007FFFFE0000000001FFFFFF8000000007FE007FE00000000FF0000FF00000001FC00003F80000003F000000FC0000007E0000007E000000F80000001F000001F00000000F800003E000000007C00003E000000007C00007C000000003E000078000000001E0000F8000000001F0000F0000000000F0003F0000000000FC007E00000000007E00FF0000000000FF00FF0000000000FF00FF0000000000FF00FF0000000000FF00FF0000000000FF00FF0000000000FF00FF0000000000FF00FF0000000000FF00FF0000000000FF00FF0000000000FF007E00000000007E003C00000000003C00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000","000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003C000000000000007E00000000000000FF00000000000000FF000000001F8000FF0001F8007FE000FF0007FE007FE0007E0007FE01FFF0003C000FFF81E1F01E00780F8783C0F07F81FE0F03C3C0F07F81FE0F03C3C1F1FFE7FF8F83C3C7F1FFFFFF8FE3C3CFE3FFFFFFC7F3C3CFE3FFFFFFC7F3C3C783FFFFFFC1E3C3E003FFE7FFC007C1F007FF81FFE00F81FFFFFF81FFFFFF807FFFFE007FFFFE007FFFF8001FFFFE001FFFE00007FFF80007FF800001FFE00001FE0000007F800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"],"mark32":["000000000000000000000000001FF800007FFE0000E0070001C00380030000C0070000E00E0000700C0000301C0000383C00003C3C00003C3C00003C3C00003C3C00003C180000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000","0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000180000003C0001E03C0783F0180FC631C38C6633E7CC66F7FFEF66E7FFE76707E7E0E3FFC3FFC1FF00FF807C003E0000000000000000000000000"]};
+/* ART-END */
 const STEPS = 16, NPAT = 8, CHAIN_MAX = 16, KEY0 = 53;
+/* a track is a bar, its notes and its name, in one of the bright four; a pattern is a solid tile, in one of all eight */
 const TR = [
-  {name:'DRUM', kind:'drum',  color:'#FFB02E'},
-  {name:'BASS', kind:'pitch', color:'#4FA3FF'},
-  {name:'LEAD', kind:'pitch', color:'#FF5FA2'},
-  {name:'KEYS', kind:'pitch', color:'#3DDC97'}
+  {name:'DRUM', kind:'drum',  color:'lilac', icon:'drum'},
+  {name:'BASS', kind:'pitch', color:'sky',   icon:'bass'},
+  {name:'LEAD', kind:'pitch', color:'pink',  icon:'lead'},
+  {name:'KEYS', kind:'pitch', color:'aqua',  icon:'keys'}
 ];
+const PCOL = ['pink','cobalt','aqua','berry','lilac','teal','sky','grape'];
+const DEEP = {cobalt:1, berry:1, teal:1, grape:1};
 const SOUNDS = ['BEEP','FLUTE','BUZZ','BELL','BASS'];
-const DRUMS = ['KICK','TOM','SNAR','CLAP','HAT','OPEN'];
-/* the drums as pictures of 11 x 11 dots, low to high: stand-ins until the design's icons arrive */
-const ICON = [
-  ['...#####...','..#.....#..','.#..###..#.','#..#####..#','#..#####..#','#..#####..#','.#..###..#.','..#.....#..','...#####...','..#.....#..','.##.....##.'],
-  ['..#######..','.#.......#.','#.........#','###########','#.........#','#.........#','#.........#','#.........#','#.........#','.#.......#.','..#######..'],
-  ['#.........#','.#.......#.','..#.....#..','...#...#...','....#.#....','..#######..','.#.......#.','.#.#.#.#.#.','.#.......#.','.#.......#.','..#######..'],
-  ['....#.#....','..#.#.#.#..','..#.#.#.#..','..#.#.#.#..','#.#.#.#.#..','#.#######..','#.#######..','.########..','..#######..','...#####...','...#####...'],
-  ['.....#.....','.....#.....','..#######..','###########','..#######..','.....#.....','.....#.....','.....#.....','.....#.....','...#####...','..#######..'],
-  ['.....#.....','..#######..','###########','...........','...........','###########','..#######..','.....#.....','.....#.....','...#####...','..#######..'],
-];
-const PCOL = ['#FF6B6B','#FFA94D','#FFD43B','#69DB7C','#38D9A9','#4DABF7','#9775FA','#F783AC'];
+const DRUMS = ['KICK','TOM','SNARE','CLAP','HAT','OPEN'];
+const DRUM_ICONS = ['kick','tom-mid','snare','clap','hat','hat-open'];
 const LENS = [1,2,4,8,16];
 const NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const BLACK = [0,1,0,1,0,0,1,0,1,0,1,0];
@@ -180,7 +181,6 @@ const pc = n => ((n % 12) + 12) % 12;
 const noteName = n => NOTE[pc(n)] + (Math.floor(n / 12) - 1);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const STORE = 'fm1-tracker-proto-v1';
-const C = {bg:'#0B0D10', lane:'#0F1216', laneSel:'#181D25', line:'#1C2128', beat:'#2C333D', fg:'#E8ECF1', dim:'#7B8794', white:'#FFFFFF', rowW:'#141920', rowB:'#0E1115'};
 
 function emptyPattern(){ return {t:[[],[],[],[]]}; }
 function N(a){ return a.map(x => ({s:x[0], l:x[1], n:x[2]})); }
@@ -212,15 +212,17 @@ const play = {on:false, songMode:false, step:0, chainPos:0, pat:0, next:0, vis:[
 const undo = [];
 const held = {};
 let pendingAdvance = false;
-let toast = {msg:'', until:0};
-const say = (m, ms) => { toast = {msg:String(m).toUpperCase(), until:performance.now() + (ms || 1300)}; };
+/* a toast is the result in a word or two, for about a second: ok (done), info (a value), warn, danger (erased) */
+let toast = {msg:'', kind:'info', until:0};
+const say = (m, kind, ms) => { toast = {msg:String(m).toUpperCase(), kind:kind || 'info', until:performance.now() + (ms || 1200)}; };
+let bootUntil = performance.now() + 1500;
 const pat = () => song.p[ui.pat];
 const stepDur = () => 60 / song.tempo / 4;
 function edit(fn){ undo.push(snap()); if (undo.length > 40) undo.shift(); fn(); saveSoon(); }
 function doUndo(){
   const s = undo.pop();
-  if (!s) { say('Nothing to undo'); return; }
-  song = JSON.parse(s); ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); ui.fitKey = ''; saveSoon(); say('Undone');
+  if (!s) { say('Nothing to undo', 'warn'); return; }
+  song = JSON.parse(s); ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); ui.fitKey = ''; saveSoon(); say('Undone', 'ok');
 }
 
 /* ---------- sound ---------- */
@@ -240,7 +242,7 @@ function ensureAudio(){
     }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     return true;
-  } catch (e) { audioFailed = true; say('No sound in this browser', 2500); return false; }
+  } catch (e) { audioFailed = true; say('No sound here', 'warn', 2500); return false; }
 }
 const lvlGain = l => Math.pow(l / 8, 1.4);
 function voiceOn(snd, midi, t, lvl){
@@ -369,6 +371,7 @@ function updateVis(){
   }
 }
 
+
 /* ---------- actions ---------- */
 function whiteIndex(k){ let w = -1; for (let i = 0; i <= k; i++) if (!BLACK[pc(KEY0 + i)]) w++; return Math.max(w, 0); }
 function keyValue(k){
@@ -393,6 +396,7 @@ function recStep(){
 }
 function keyDown(k){
   if (held[k]) return;
+  bootUntil = 0;
   const ok = ensureAudio();
   const tr = ui.tr, drum = TR[tr].kind === 'drum', n = keyValue(k), lvl = Math.max(lvlGain(song.lvl[tr]), 0.25);
   const h = held[k] = {tr, n, voice:null, note:null, t0:0};
@@ -426,50 +430,53 @@ function keyUp(k){
   }
 }
 function eraseTap(){
+  bootUntil = 0;
   if (ui.view === 'edit') {
     const list = pat().t[ui.tr], hit = list.filter(x => x.s <= ui.cur && ui.cur < x.s + x.l);
-    if (!hit.length) { say('Nothing here'); return; }
+    if (!hit.length) { say('Nothing here', 'warn'); return; }
     edit(() => { for (const x of hit) list.splice(list.indexOf(x), 1); });
   } else if (ui.view === 'song') {
     if (ui.slot >= song.chain.length) return;
-    if (song.chain.length <= 1) { say('Song needs one bar'); return; }
+    if (song.chain.length <= 1) { say('Keep one bar', 'warn'); return; }
     edit(() => { song.chain.splice(ui.slot, 1); });
     ui.slot = clamp(ui.slot, 0, song.chain.length - 1);
     if (play.songMode) play.chainPos = clamp(play.chainPos, 0, song.chain.length - 1);
-  } else say('Hold ARP to clear track');
+  } else say('Hold ARP to clear');
 }
 function eraseHold(){
   if (ui.view === 'song') return;
-  if (!pat().t[ui.tr].length) { say('Track is empty'); return; }
+  if (!pat().t[ui.tr].length) { say('Track is empty', 'warn'); return; }
   edit(() => { pat().t[ui.tr] = []; });
-  say('Cleared ' + TR[ui.tr].name);
+  say('Cleared ' + TR[ui.tr].name, 'danger');
 }
 function copyPattern(){
   let to = -1;
   for (let i = 1; i < NPAT; i++) { const j = (ui.pat + i) % NPAT; if (song.p[j].t.every(l => !l.length)) { to = j; break; } }
-  if (to < 0) { say('No empty pattern'); return; }
+  if (to < 0) { say('No empty pattern', 'warn'); return; }
   edit(() => { song.p[to] = JSON.parse(JSON.stringify(pat(), (k, v) => k[0] === '_' ? undefined : v)); });
-  ui.pat = to; say('Copied to ' + String.fromCharCode(65 + to));
+  ui.pat = to; say('Copied to ' + String.fromCharCode(65 + to), 'ok');
 }
 function press(b){
+  bootUntil = 0;
   ensureAudio();
   if (b === 'HOME') ui.view = 'tracks';
   else if (b === 'EDIT') ui.view = 'edit';
   else if (b === 'SEQ') { ui.view = 'song'; ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); }
   else if (b === 'PLAY') { if (play.on) stopPlay(); else startPlay(); }
-  else if (b === 'REC') { ui.rec = !ui.rec; say(ui.rec ? (play.on ? 'Rec on: play keys' : 'Rec on: press play') : 'Rec off'); }
-  else if (b === 'SAVE') say(save() ? 'Saved' : 'Could not save');
+  else if (b === 'REC') ui.rec = !ui.rec;       /* the red disc and the hint line say it */
+  else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); }
   else if (b === 'SEL') copyPattern();
   else if (b === 'FX') doUndo();
   else if (b === 'OCT-' || b === 'OCT+') {
     const tr = ui.tr;
-    if (TR[tr].kind === 'drum') { say('Drums have no octave'); return; }
+    if (TR[tr].kind === 'drum') { say('No octave here', 'warn'); return; }
     const o = clamp(ui.oct[tr] + (b === 'OCT+' ? 1 : -1), -3, 2);
     if (o !== ui.oct[tr]) { ui.top[tr] = clamp(ui.top[tr] + 12 * (o - ui.oct[tr]), 23, 115); ui.oct[tr] = o; }
-    say('Octave ' + (o > 0 ? '+' : '') + o);
+    say('Octave ' + (o < 0 ? '-' : '+') + Math.abs(o));
   } else say('Not used yet');
 }
 function turn(e, d){
+  bootUntil = 0;
   ensureAudio();
   if (e === 'SELECT') {
     if (ui.view === 'tracks') ui.tr = clamp(ui.tr + d, 0, 3);
@@ -480,7 +487,7 @@ function turn(e, d){
     if (ui.view === 'song') {
       if (ui.slot >= song.chain.length) edit(() => { song.chain.push(ui.pat); });
       else edit(() => { song.chain[ui.slot] = (song.chain[ui.slot] + d + NPAT) % NPAT; });
-    } else if (play.on && play.songMode) say('Stop the song first');
+    } else if (play.on && play.songMode) say('Stop the song', 'warn');
     else ui.pat = (ui.pat + d + NPAT) % NPAT;
   } else if (e === 'K1') {
     const i = clamp(LENS.indexOf(ui.len) + d, 0, LENS.length - 1); ui.len = LENS[i];
@@ -491,143 +498,257 @@ function turn(e, d){
     say('Length ' + ui.len);
   } else if (e === 'K2') { const v = clamp(song.tempo + d * 2, 60, 200); if (v !== song.tempo) { song.tempo = v; saveSoon(); } say('Tempo ' + song.tempo); }
   else if (e === 'K3') {
-    if (TR[ui.tr].kind === 'drum') { say('One drum kit for now'); return; }
+    if (TR[ui.tr].kind === 'drum') { say('One kit for now', 'warn'); return; }
     song.snd[ui.tr] = (song.snd[ui.tr] + d + SOUNDS.length) % SOUNDS.length; saveSoon(); say('Sound ' + SOUNDS[song.snd[ui.tr]]);
   } else if (e === 'K4') { song.lvl[ui.tr] = clamp(song.lvl[ui.tr] + d, 0, 8); saveSoon(); say(TR[ui.tr].name + ' level ' + song.lvl[ui.tr]); }
 }
 
-/* ---------- screen ---------- */
-const cv = document.getElementById('lcd'), g = cv.getContext('2d');
-const MONO = getComputedStyle(document.documentElement).getPropertyValue('--font-mono') || 'monospace';
-const CW = [6,8,16], CH = [8,16,32], PX = [8,13,27];
-function fill(x, y, w, h, c){ g.fillStyle = c; g.fillRect(x, y, w, h); }
-function frame(x, y, w, h, c, t){ t = t || 1; fill(x, y, w, t, c); fill(x, y + h - t, w, t, c); fill(x, y, t, h, c); fill(x + w - t, y, t, h, c); }
-function text(x, y, s, c, size){
-  size = size === undefined ? 1 : size; s = String(s).toUpperCase();
-  g.fillStyle = c; g.font = '600 ' + PX[size] + 'px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let i = 0; i < s.length; i++) g.fillText(s[i], x + i * CW[size] + CW[size] / 2, y + CH[size] / 2 + 0.5);
-  return x + s.length * CW[size];
+/* ---------- screen: 240 x 240, and only what the firmware draws: filled rectangles and one-ink bitmaps, in the 16
+   colours. firmware/src/twirl.c draws the same, call for call ---------- */
+const COL = {};
+ART.palette.forEach(p => { COL[p[0]] = p[1]; });
+function unpack(hex, w, h){           /* a row at a time, the left dot in the top bit -> runs [x, length] a row */
+  const bpr = (w + 7) >> 3, rows = [];
+  for (let r = 0; r < h; r++) {
+    const runs = []; let start = -1;
+    for (let x = 0; x <= w; x++) {
+      const on = x < w && (parseInt(hex.substr((r * bpr + (x >> 3)) * 2, 2), 16) >> (7 - (x & 7))) & 1;
+      if (on && start < 0) start = x;
+      if (!on && start >= 0) { runs.push([start, x - start]); start = -1; }
+    }
+    rows.push(runs);
+  }
+  return rows;
 }
-const textR = (xr, y, s, c, size) => text(xr - String(s).length * CW[size === undefined ? 1 : size], y, s, c, size);
-const textC = (xc, y, s, c, size) => text(Math.round(xc - String(s).length * CW[size === undefined ? 1 : size] / 2), y, s, c, size);
-const GX = 48, SW = 12;
+const FACE = {};
+Object.keys(ART.faces).forEach(k => {
+  const F = ART.faces[k], G = {};
+  Object.keys(F.glyphs).forEach(ch => { const a = F.glyphs[ch]; G[ch] = {adv:a[0], top:a[3], rows:unpack(a[4], a[1], a[2])}; });
+  FACE[k] = {line:F.line, gap:F.gap, space:F.space, g:G};
+});
+const ICON = {};
+Object.keys(ART.icons).forEach(k => { ICON[k] = unpack(ART.icons[k], 24, 24); });
+const DRUM11 = ART.drum11.map(h => unpack(h, 11, 11));
+const MARK = {64:ART.mark64.map(h => unpack(h, 64, 64)), 32:ART.mark32.map(h => unpack(h, 32, 32))};
+
+const lcd = document.createElement('canvas');
+lcd.width = 240; lcd.height = 240;
+let g = lcd.getContext('2d');
+function rect(x, y, w, h, c){ if (w <= 0 || h <= 0) return; g.fillStyle = COL[c]; g.fillRect(x, y, w, h); }
+function block(x, y, w, h, c, step){  /* a rectangle with corners stepped 0, 1 or 2 dots */
+  if (!step || w <= 2 * step || h <= 2 * step) { rect(x, y, w, h, c); return; }
+  if (step === 1) { rect(x + 1, y, w - 2, h, c); rect(x, y + 1, w, h - 2, c); return; }
+  rect(x + 2, y, w - 4, h, c); rect(x + 1, y + 1, w - 2, h - 2, c); rect(x, y + 2, w, h - 4, c);
+}
+function frame(x, y, w, h, c, t, step){   /* t dots thick; step 1 leaves the four outer corner dots out */
+  rect(x + step, y, w - 2 * step, t, c); rect(x + step, y + h - t, w - 2 * step, t, c);
+  rect(x, y + step, t, h - 2 * step, c); rect(x + w - t, y + step, t, h - 2 * step, c);
+}
+function bitmap(rows, x, y, c){
+  g.fillStyle = COL[c];
+  for (let r = 0; r < rows.length; r++) for (let k = 0; k < rows[r].length; k++) g.fillRect(x + rows[r][k][0], y + r, rows[r][k][1], 1);
+}
+function textW(face, s){
+  const F = FACE[face]; let w = 0, last = false; s = String(s).toUpperCase();
+  for (let i = 0; i < s.length; i++) { const G = F.g[s[i]]; if (G) { w += G.adv; last = true; } else { w += F.space; last = false; } }
+  return last ? w - F.gap : w;
+}
+function text(face, x, y, s, c){      /* x, y: the top left of the line; gives back where the pen ends */
+  const F = FACE[face]; s = String(s).toUpperCase();
+  for (let i = 0; i < s.length; i++) {
+    const G = F.g[s[i]];
+    if (!G) { x += F.space; continue; }
+    bitmap(G.rows, x, y + G.top, c); x += G.adv;
+  }
+  return x;
+}
+const textR = (face, xr, y, s, c) => text(face, xr - textW(face, s), y, s, c);
+const textC = (face, xc, y, s, c) => text(face, xc - (textW(face, s) >> 1), y, s, c);
+const lineX = s => 63 + 11 * s, stepX = s => 64 + 11 * s;   /* a step: a line slot of one dot, then a block of ten */
 const letter = i => String.fromCharCode(65 + i);
-function icon(x, y, d, c, z){
-  const I = ICON[d % ICON.length]; g.fillStyle = c;
-  for (let r = 0; r < 11; r++) for (let k = 0; k < 11; k++) if (I[r][k] === '#') g.fillRect(x + k * z, y + r * z, z, z);
+const inkOn = c => DEEP[c] ? 'text' : 'ground';
+
+function patternBlock(x, y, w, h, i, label){
+  const c = PCOL[i], ink = inkOn(c), big = h >= 32, face = big ? 'display' : 'small';
+  block(x, y, w, h, c, big ? 2 : 1);
+  if (label !== undefined) text('tiny', x + 3, y + 3, label, ink);
+  text(face, x + ((w - textW(face, letter(i))) >> 1), y + ((h - FACE[face].line) >> 1), letter(i), ink);
 }
-function patBox(x, y, i){ fill(x, y, 32, 32, PCOL[i]); text(x + 8, y, letter(i), '#0B0D10', 2); }
-function statusLine(){
-  if (!play.on) return 'STOPPED';
-  return play.songMode ? 'SONG ' + (play.vChain + 1) + '/' + song.chain.length : 'LOOP';
+function noteBlock(x, y, w, h, c){ block(x, y, w, h, c, (w >= 6 && h >= 6) ? 1 : 0); }
+function cursor(x, y, w, h){          /* white is you */
+  frame(x, y, w, h, 'text', 2, 1);
+  rect(x, y, 1, 1, 'ground'); rect(x + w - 1, y, 1, 1, 'ground'); rect(x, y + h - 1, 1, 1, 'ground'); rect(x + w - 1, y + h - 1, 1, 1, 'ground');
 }
-function drawTracks(){
-  patBox(0, 0, ui.pat);
-  text(40, 0, 'TRACKS', C.fg); text(40, 16, statusLine(), play.on ? C.fg : C.dim);
-  textR(240, 0, 'TEMPO ' + song.tempo, C.fg);
-  if (ui.rec) { fill(226, 20, 10, 10, '#FF4D5E'); textR(222, 16, 'REC', '#FF4D5E'); }
-  const q = pat();
-  for (let tr = 0; tr < 4; tr++) {
-    const y0 = 36 + tr * 40, h = 38, sel = tr === ui.tr, col = song.lvl[tr] ? TR[tr].color : C.dim;
-    fill(0, y0, 240, h, sel ? C.laneSel : C.lane);
-    fill(0, y0, 3, h, TR[tr].color);
-    text(8, y0 + 11, TR[tr].name, sel ? C.fg : C.dim);
-    for (let b = 0; b < 4; b++) fill(GX + b * 48, y0, 1, h, C.beat);
-    const list = q.t[tr];
-    if (TR[tr].kind === 'drum') {
-      const at = new Array(STEPS).fill(0);
-      for (const n of list) at[n.s] |= 1 << n.n;
-      for (let st = 0; st < STEPS; st++) {
-        let used = 0;
-        for (let d = 0; d < DRUMS.length; d++) {
-          if (!(at[st] >> d & 1)) continue;
-          let band = d >> 1;
-          for (let k = 0; k < 2 && (used >> band & 1); k++) band = (band + 1) % 3;
-          if (used >> band & 1) { fill(GX + st * SW + 5, y0 + 1, 2, 2, C.fg); continue; }
-          used |= 1 << band;
-          icon(GX + st * SW + 1, y0 + 2 + (2 - band) * 12, d, col, 1);
-        }
-      }
-    } else if (list.length) {
-      let lo = 127, hi = 0; for (const n of list) { if (n.n < lo) lo = n.n; if (n.n > hi) hi = n.n; }
-      const span = Math.max(7, hi - lo), base = (lo + hi) / 2 - span / 2;
-      for (const n of list) {
-        const y = Math.round(y0 + h - 7 - (n.n - base) / span * (h - 10));
-        fill(GX + n.s * SW + 1, y, n.l * SW - 2, 4, col);
+function stepCursor(step, y, h, len){ /* a frame of one dot round the column, and a foot as long as the next note */
+  const x = lineX(step);
+  rect(x, y - 1, 1, h + 2, 'text'); rect(x + 11, y - 1, 1, h + 2, 'text');
+  rect(x, y - 1, 12, 1, 'text'); rect(x, y + h, 12, 1, 'text');
+  rect(x + 1, y + h + 2, 11 * Math.max(1, Math.min(len || 1, STEPS - step)) - 1, 3, 'text');
+}
+function playhead(step, y, h, rec){   /* green is the music; red while it records */
+  const x = lineX(step), c = rec ? 'record' : 'play';
+  rect(x - 2, y - 4, 6, 3, c); rect(x, y - 1, 2, h + 2, c);
+}
+function playGlyph(x, y){ for (let i = 0; i < 20; i++) { const hh = 24 - 2 * Math.floor(i * 12 / 20); rect(x + i, y + ((24 - hh) >> 1), 1, hh, 'play'); } }
+function stopGlyph(x, y){ block(x, y + 2, 20, 20, 'text-2', 2); }
+const DISC16 = [6, 10, 12, 14, 14, 16, 16, 16, 16, 16, 16, 14, 14, 12, 10, 6];
+function recGlyph(x, y){ for (let r = 0; r < 16; r++) rect(x + ((16 - DISC16[r]) >> 1), y + r, DISC16[r], 1, 'record'); }
+function transport(rec){
+  if (rec) recGlyph(184, 8);
+  if (play.on) playGlyph(214, 4); else stopGlyph(214, 4);
+}
+function hintLine(parts){ let x = 4; parts.forEach(p => { x = text('small', x, 224, p[0], p[1] || 'text-2'); }); }
+function hintParts(){
+  const n = song.chain.length;
+  if (ui.rec) return [['REC', 'record'], [play.on ? ' PLAY THE KEYS' : ' PRESS PLAY']];
+  if (ui.view === 'edit') return [['KEYS', 'text'], [TR[ui.tr].kind === 'drum' ? ' ADD HITS' : ' ADD NOTES']];
+  if (ui.view === 'song') return [['PRESETS', 'text'], [ui.slot >= n ? ' ADDS A BAR' : ' CHANGES IT']];
+  return [['EDIT', 'text'], [pat().t.every(l => !l.length) ? ' TO ADD NOTES' : ' OPENS ' + TR[ui.tr].name]];
+}
+const TOAST = {ok:'play', info:'text', warn:'warn', danger:'record'};
+function toastTile(msg, kind){        /* a solid tile over the middle, with a moat of two dots of ground round it */
+  const big = textW('display', msg) <= 204, face = big ? 'display' : 'small';
+  const w = textW(face, msg) + 24, h = big ? 48 : 32, x = (240 - w) >> 1, y = (240 - h) >> 1;
+  block(x - 2, y - 2, w + 4, h + 4, 'ground', 2);
+  block(x, y, w, h, TOAST[kind] || 'text', 2);
+  text(face, x + 12, y + ((h - FACE[face].line) >> 1), msg, 'ground');
+}
+function mark(x, y, size){ bitmap(MARK[size][0], x, y, 'play'); bitmap(MARK[size][1], x, y, 'text'); }
+
+function lane(y, tr, notes, selected, muted){
+  const T = TR[tr], col = muted ? 'text-2' : T.color;
+  rect(0, y, 240, 38, 'surface');
+  rect(0, y, 6, 38, T.color);
+  text('small', 10, y + 11, T.name, selected ? 'text' : 'text-2');
+  for (let i = 0; i <= 4; i++) rect(lineX(4 * i), y, 1, 38, 'outline');
+  if (T.kind === 'drum') {            /* a picture a hit, in three bands: kick and tom low, snare and clap, the hats high */
+    const at = new Array(STEPS).fill(0);
+    for (const n of notes) at[n.s] |= 1 << n.n;
+    for (let st = 0; st < STEPS; st++) {
+      let used = 0;
+      for (let d = 0; d < DRUMS.length; d++) {
+        if (!(at[st] >> d & 1)) continue;
+        let band = d >> 1;
+        for (let k = 0; k < 2 && (used >> band & 1); k++) band = (band + 1) % 3;    /* its band is taken: the next */
+        if (used >> band & 1) { rect(lineX(st) + 5, y + 1, 2, 2, 'text'); continue; }   /* a fourth: a dot */
+        used |= 1 << band;
+        bitmap(DRUM11[d], lineX(st), y + 1 + (2 - band) * 12, col);
       }
     }
-    if (sel) frame(0, y0, 240, h, C.white);
+  } else if (notes.length) {          /* each note by its pitch between the lane's lowest and highest */
+    let lo = 127, hi = 0;
+    for (const n of notes) { if (n.n < lo) lo = n.n; if (n.n > hi) hi = n.n; }
+    const span = Math.max(7, hi - lo), base2 = lo + hi - span;
+    for (const n of notes) noteBlock(stepX(n.s), y + 31 - Math.floor(((2 * n.n - base2) * 28 + span - 1) / (2 * span)), n.l * 11 - 1, 4, col);
   }
-  if (play.on && play.vStep >= 0 && play.vPat === ui.pat) fill(GX + play.vStep * SW, 36, 2, 158, C.white);
-  text(0, 202, 'SONG', C.dim);
-  for (let i = 0; i < song.chain.length; i++) {
-    const x = GX + i * SW, p = song.chain[i];
-    fill(x, 201, 11, 18, PCOL[p]); text(x + 1.5, 202, letter(p), '#0B0D10');
-    if (play.on && play.songMode && play.vChain === i) fill(x, 220, 11, 2, C.white);
-  }
-  text(0, 224, 'EDIT OPENS ' + TR[ui.tr].name, C.dim);
+  if (selected) cursor(0, y, 240, 38);
 }
-function drawEdit(){
-  const tr = ui.tr, drum = TR[tr].kind === 'drum', col = TR[tr].color, list = pat().t[tr];
+function drawTracks(){
+  const q = pat();
+  patternBlock(0, 0, 40, 32, ui.pat);
+  text('tiny', text('display', 48, 0, song.tempo, 'text'), 21, 'BPM', 'text-2');
+  transport(ui.rec);
+  for (let tr = 0; tr < 4; tr++) lane(36 + tr * 40, tr, q.t[tr], tr === ui.tr, !song.lvl[tr]);
+  if (play.on && play.vStep >= 0 && play.vPat === ui.pat) playhead(play.vStep, 36, 158, ui.rec);
+  for (let i = 0; i < song.chain.length; i++) {
+    patternBlock(i * 15, 198, 14, 20, song.chain[i]);
+    if (play.on && play.songMode && play.vChain === i) rect(i * 15 + 1, 220, 12, 2, 'play');
+  }
+}
+function drawNotes(){
+  const tr = ui.tr, T = TR[tr], drum = T.kind === 'drum', col = T.color, list = pat().t[tr];
   const key = tr + ':' + ui.pat;
   if (key !== ui.fitKey) { fitWindow(tr); ui.fitKey = key; }
-  fill(0, 0, 4, 32, col);
-  text(8, 0, TR[tr].name, C.fg); text(8, 16, drum ? 'KIT' : SOUNDS[song.snd[tr]], C.dim);
-  patBox(64, 0, ui.pat);
+  const GY = 36, GH = 168, rows = drum ? 6 : 12, rh = GH / rows, top = ui.top[tr];
+  rect(0, 0, 6, 32, col);
+  text('small', 10, 0, T.name, 'text');
+  text('small', 10, 16, drum ? 'KIT' : SOUNDS[song.snd[tr]], 'text-2');
+  patternBlock(67, 0, 40, 32, ui.pat);
+  if (ui.rec) recGlyph(113, 8);
   const here = list.filter(x => x.s <= ui.cur && ui.cur < x.s + x.l).sort((a, b) => b.n - a.n);
   const shown = here.length ? here[0].n : ui.last[tr];
   if (shown !== null && shown !== undefined) {
-    if (drum) icon(216, 5, shown, here.length ? C.fg : C.dim, 2);
-    else textR(240, 0, noteName(shown), here.length ? C.fg : C.dim, 2);
-  }
-  if (ui.rec) fill(108, 11, 10, 10, '#FF4D5E');
-  const gy = 36, gh = 168, rows = drum ? 6 : 12, rh = gh / rows, top = ui.top[tr];
-  for (let r = 0; r < rows; r++) {
-    const y = gy + r * rh;
     if (drum) {
-      const d = 5 - r;
-      fill(0, y, 240, rh - 1, r % 2 ? C.rowB : C.rowW);
-      icon(11, y + 2, d, shown === d ? C.fg : C.dim, 2);
-    } else {
-      const n = top - r, bl = BLACK[pc(n)];
-      fill(GX, y, 192, rh - 1, bl ? C.rowB : C.rowW);
-      fill(0, y, 44, rh - 1, bl ? '#20252C' : '#C9CED6');
-      if (pc(n) === 0) text(4, y + 3, noteName(n), '#20252C', 0);
-      if (n === shown) fill(40, y, 4, rh - 1, col);
+      const xr = 238 - textW('small', DRUMS[shown]);
+      text('small', xr, 8, DRUMS[shown], here.length ? 'text' : 'text-2');
+      bitmap(ICON[DRUM_ICONS[shown]], xr - 28, 4, col);
+    } else textR('display', 238, 0, noteName(shown), here.length ? 'text' : 'text-2');
+  }
+  for (let r = 0; r < rows; r++) {
+    const y = GY + r * rh;
+    if (drum) {                       /* a row a drum, the low ones at the bottom: its picture, then its name */
+      const d = 5 - r, c = shown === d ? 'text' : 'text-2';
+      if (r % 2 === 0) rect(64, y, 175, rh - 1, 'surface');
+      bitmap(ICON[DRUM_ICONS[d]], 2, y + 1, c);
+      text('tiny', 30, y + 10, DRUMS[d], c);
+    } else if (!BLACK[pc(top - r)]) rect(64, y, 175, rh - 1, 'surface');
+  }
+  if (!drum) {                        /* a small keyboard down the left edge */
+    rect(0, GY, 60, GH - 1, 'text-2');
+    for (let r = 0; r < rows; r++) {
+      const y = GY + r * rh, n = top - r, bl = BLACK[pc(n)];
+      if (bl) { rect(0, y, 36, rh - 1, 'ground'); rect(36, y + 6, 24, 1, 'ground'); }
+      else if (r > 0 && !BLACK[pc(n + 1)]) rect(0, y - 1, 60, 1, 'ground');
+      if (n === shown) rect(0, y, bl ? 36 : 60, rh - 1, col);
+      if (pc(n) === 0) text('tiny', 46, y + 3, noteName(n), 'ground');
     }
   }
-  for (let b = 0; b <= 4; b++) fill(GX + b * 48 - (b === 4 ? 1 : 0), gy, 1, gh, C.beat);
-  fill(GX + ui.cur * SW, gy, SW, gh, 'rgba(255,255,255,0.10)');
+  rect(stepX(ui.cur), GY, 10, GH - 1, 'outline');
+  for (let i = 0; i <= 4; i++) rect(lineX(4 * i), GY, 1, GH - 1, 'outline');
   for (const n of list) {
-    const x = GX + n.s * SW + 1;
-    if (drum) icon(x, gy + (5 - n.n) * rh + 8, n.n, col, 1);
-    else if (n.n > top) fill(x, gy, 10, 2, col);
-    else if (n.n < top - 11) fill(x, gy + gh - 3, 10, 2, col);
-    else { const y = gy + (top - n.n) * rh + 1; fill(x, y, n.l * SW - 2, rh - 3, col); fill(x, y, 2, rh - 3, 'rgba(255,255,255,0.55)'); }
+    if (drum) noteBlock(stepX(n.s), GY + (5 - n.n) * rh + 4, 10, rh - 9, col);
+    else if (n.n > top) rect(stepX(n.s), GY, 10, 2, col);          /* above the window, below it: a mark at the edge */
+    else if (n.n < top - 11) rect(stepX(n.s), GY + GH - 3, 10, 2, col);
+    else noteBlock(stepX(n.s), GY + (top - n.n) * rh, n.l * 11 - 1, rh - 1, col);
   }
-  frame(GX + ui.cur * SW, gy, SW, gh, C.white);
-  if (play.on && play.vStep >= 0 && play.vPat === ui.pat) fill(GX + play.vStep * SW, gy, 2, gh, C.white);
-  for (let b = 0; b < 4; b++) text(GX + b * 48 + 3, 208, b + 1, C.dim, 0);
-  fill(GX + ui.cur * SW + 2, 205, 8, 2, C.white);
-  textR(GX - 4, 204, ui.cur + 1 < 10 ? '0' + (ui.cur + 1) : ui.cur + 1, C.fg);
-  text(0, 224, drum ? 'KEYS ADD HITS' : 'LEN ' + ui.len + '  KEYS ADD NOTES', C.dim);
+  stepCursor(ui.cur, GY, GH - 1, drum ? 1 : ui.len);
+  if (play.on && play.vStep >= 0 && play.vPat === ui.pat) playhead(play.vStep, GY, GH - 1, ui.rec);
+  for (let i = 0; i < 4; i++) text('tiny', stepX(4 * i) + 2, 211, i + 1, 'text-2');
+  textR('small', 58, 206, (ui.cur + 1 < 10 ? '0' : '') + (ui.cur + 1), 'text');
 }
 function drawSong(){
-  text(0, 0, 'SONG', C.fg, 2);
-  textR(240, 0, 'TEMPO ' + song.tempo, C.fg);
-  textR(240, 16, play.on && play.songMode ? 'BAR ' + (play.vChain + 1) + '/' + song.chain.length : song.chain.length + ' BARS', C.dim);
   const n = song.chain.length;
+  text('display', 0, 0, 'SONG', 'text');
+  textR('small', 202, 0, song.tempo + ' BPM', 'text');
+  if (play.on && play.songMode) {
+    const bar = (play.vChain + 1) + '/' + n;
+    textR('small', 202, 16, bar, 'text');
+    textR('tiny', 202 - textW('small', bar) - 3, 23, 'BAR', 'text-2');
+  } else textR('small', 202, 16, n + ' BARS', 'text-2');
+  transport(false);
   for (let i = 0; i < CHAIN_MAX; i++) {
-    const x = 4 + (i % 4) * 59, y = 38 + Math.floor(i / 4) * 46, w = 55, h = 42;
+    const x = 2 + (i % 4) * 60, y = 36 + Math.floor(i / 4) * 46;
     if (i < n) {
-      const p = song.chain[i];
-      fill(x, y, w, h, PCOL[p]); text(x + 20, y + 5, letter(p), '#0B0D10', 2); text(x + 3, y + 2, i + 1, '#0B0D10', 0);
-      if (play.on && play.songMode && play.vChain === i) fill(x + 4, y + h - 6, w - 8, 3, '#0B0D10');
-    } else if (i === n) { frame(x, y, w, h, C.beat); text(x + 20, y + 5, '+', C.dim, 2); }
-    else frame(x, y, w, h, C.line);
-    if (i === ui.slot) { frame(x - 2, y - 2, w + 4, h + 4, C.white, 2); }
+      patternBlock(x, y, 56, 40, song.chain[i], i + 1);
+      if (play.on && play.songMode && play.vChain === i) rect(x + 8, y + 42, 40, 3, 'play');
+    } else if (i === n) {
+      frame(x, y, 56, 40, 'text-2', 1, 1);
+      textC('display', x + 28, y + 4, '+', i === ui.slot ? 'text' : 'text-2');
+    } else frame(x, y, 56, 40, 'outline', 1, 1);
+    if (i === ui.slot) cursor(x - 2, y - 2, 60, 44);
   }
-  text(0, 224, ui.slot >= n ? 'PRESETS ADDS A BAR' : 'PRESETS CHANGES  ARP CUTS', C.dim);
+}
+function drawBoot(){
+  mark(88, 44, 64);
+  textC('display', 120, 122, 'TWIRL', 'text');
+  for (let i = 0; i < 4; i++) bitmap(ICON[TR[i].icon], 54 + i * 36, 168, TR[i].color);
+  textC('tiny', 120, 224, 'MUSTACHEOS', 'text-2');
+}
+function drawScreen(now){
+  rect(0, 0, 240, 240, 'ground');
+  if (now < bootUntil) { drawBoot(); return; }
+  if (ui.view === 'tracks') drawTracks(); else if (ui.view === 'edit') drawNotes(); else drawSong();
+  hintLine(hintParts());
+  if (ui.rec && play.on) frame(0, 0, 240, 240, 'record', 2, 0);
+  if (now < toast.until) toastTile(toast.msg, toast.kind);
+}
+
+const cv = document.getElementById('lcd'), out = cv.getContext('2d');
+function present(){                   /* sharp at a whole multiple of the 240 dots, smoothed in between */
+  const px = Math.max(240, Math.round(cv.clientWidth * (window.devicePixelRatio || 1)));
+  if (cv.width !== px) { cv.width = px; cv.height = px; }
+  out.imageSmoothingEnabled = px % 240 !== 0;
+  out.drawImage(lcd, 0, 0, px, px);
 }
 let glowSig = '';
 function updateGlow(){
@@ -639,23 +760,25 @@ function updateGlow(){
       for (let k = 0; k < 27; k++) if (keyValue(k) === n.n && (!drum || !BLACK[pc(KEY0 + k)])) mask |= 1 << k;
     }
   }
-  const sig = mask + '|' + Object.keys(held).join(',') + '|' + (play.on ? 1 : 0) + (ui.rec ? 1 : 0);
+  const sig = mask + '|' + Object.keys(held).join(',') + '|' + (play.on ? 1 : 0) + (ui.rec ? 1 : 0) + ui.tr;
   if (sig === glowSig) return; glowSig = sig;
   keyEls.forEach((el, k) => { el.classList.toggle('glow', !!(mask & (1 << k))); el.classList.toggle('down', !!held[k]); });
   btnEls.PLAY.classList.toggle('lit', play.on); btnEls.REC.classList.toggle('recon', ui.rec);
+  document.documentElement.style.setProperty('--trk', COL[TR[ui.tr].color]);
 }
 function draw(){
   updateVis();
-  g.setTransform(3, 0, 0, 3, 0, 0);
-  fill(0, 0, 240, 240, C.bg);
-  if (ui.view === 'tracks') drawTracks(); else if (ui.view === 'edit') drawEdit(); else drawSong();
-  if (performance.now() < toast.until) {
-    const w = toast.msg.length * 8 + 16, x = Math.round((240 - w) / 2), y = 106;
-    fill(x - 1, y - 1, w + 2, 26, C.white); fill(x, y, w, 24, '#0B0D10'); text(x + 8, y + 4, toast.msg, C.white);
-  }
+  drawScreen(performance.now());
+  present();
   updateGlow();
   requestAnimationFrame(draw);
 }
+(function drawMark(){
+  const keep = g;
+  g = document.getElementById('mark').getContext('2d');
+  mark(0, 0, 32);
+  g = keep;
+})();
 
 /* ---------- panel ---------- */
 const btnEls = {}, keyEls = [];
@@ -738,16 +861,26 @@ window.addEventListener('keyup', ev => {
 });
 window.addEventListener('blur', () => { Object.keys(held).forEach(k => keyUp(+k)); });
 
+
 const resetBtn = document.getElementById('reset');
 let resetArmed = 0;
 resetBtn.addEventListener('click', () => {
   if (Date.now() < resetArmed) {
     stopPlay(); undo.length = 0; song = demoSong(); ui.pat = 0; ui.slot = 0; ui.cur = 0; ui.fitKey = ''; save();
-    resetBtn.textContent = 'Reset to the demo song'; resetArmed = 0; say('Demo song loaded');
+    resetBtn.textContent = 'Reset to the demo song'; resetArmed = 0; say('Demo song loaded', 'ok');
   } else { resetArmed = Date.now() + 3000; resetBtn.textContent = 'Click again to replace your song'; setTimeout(() => { if (resetArmed) { resetArmed = 0; resetBtn.textContent = 'Reset to the demo song'; } }, 3000); }
 });
-window.__fm1 = {ui, play, get song(){ return song; }, press, turn, keyDown, keyUp};
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
+/* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
+   o.boot: the opening screen; o.toast: [words, kind] */
+window.__fm1 = {ui, play, get song(){ return song; }, set song(s){ song = s; ui.fitKey = ''; }, demoSong, press, turn, keyDown, keyUp, textW,
+  frame(o){
+    o = o || {};
+    bootUntil = o.boot ? 2e6 : 0;
+    toast = o.toast ? {msg:String(o.toast[0]).toUpperCase(), kind:o.toast[1], until:2e6} : {msg:'', kind:'info', until:0};
+    drawScreen(1e6);
+    bootUntil = 0; toast.until = 0;
+    return lcd.toDataURL('image/png');
+  }};
 requestAnimationFrame(draw);
 })();
 </script>
