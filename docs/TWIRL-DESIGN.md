@@ -1,7 +1,8 @@
 # Twirl: design
 
-What the tracker does, as the browser prototype ([../prototype/index.html](../prototype/index.html)) does it. The
-prototype is the specification: where this text and the prototype differ, the prototype is right.
+What the tracker does. The firmware (`firmware/src/twirl.c`) was written from the browser prototype
+([../prototype/index.html](../prototype/index.html)) and should behave as it does; where they differ, that is a bug
+in one of them.
 
 ## Aims
 
@@ -29,8 +30,8 @@ prototype is the specification: where this text and the prototype differ, the pr
   the step. The window fits itself to the pattern's notes and follows the last key played.
 - **SONG** (SEQ): a 4 x 4 grid of pattern blocks, with a + slot after the last bar.
 
-Text is on a fixed grid: 8 x 16 for most of it, 16 x 32 capitals for the large letters, and a 6 x 8 size for the
-smallest labels, which the firmware does not have yet.
+Text is on a fixed grid: 8 x 16 for most of it, 16 x 32 capitals for the large letters, and digits of 3 x 5 dots
+(drawn at one or two pixels a dot) for the smallest labels.
 
 ## Controls
 

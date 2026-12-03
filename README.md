@@ -5,14 +5,20 @@
 Twirl turns the FM-1 into a four-track song maker that a child can read. Tracks run left to right as coloured
 lanes, notes are blocks you drop in with the keys, and patterns chain into a song.
 
-> **Status: setting up. There is nothing to install yet.**
-> What this repository builds today is still the base's sine-wave demo under Twirl's name and identity, so that the
-> build, the tests and the update path are in place first. The tracker itself exists as a playable browser
-> prototype ([prototype/index.html](prototype/index.html)) and is being ported to the firmware.
+> **Status: first port, not yet tried on an FM-1.**
+> The tracker runs: the three screens, note entry, recording, the song, five sounds and a drum kit. So far it has
+> only been built and run on a computer (the base's host mode, in the GitHub workflow), never on the hardware, so
+> there is no release to install yet. The screens below are from that host run; the colours are placeholders.
+
+<p align="center">
+<img src="docs/twirl-tracks.png" width="240" alt="The tracks view: four lanes, time left to right">
+<img src="docs/twirl-notes.png" width="240" alt="The note editor: piano-roll blocks">
+<img src="docs/twirl-song.png" width="240" alt="The song: pattern blocks in a row">
+</p>
 
 Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 
-## What it will do
+## What it does
 
 - **Four tracks:** drums, bass, lead and keys. The three pitched tracks play chords.
 - **Tracks view:** time runs left to right over 16 steps, one lane per track. Pitched lanes draw notes as bars
@@ -20,7 +26,9 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Note editor:** the selected track as piano-roll blocks. A key drops a note at the cursor, and the cursor moves on
   when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
-- **Simple sounds first:** a few synth voices and a drum kit. FM comes once the tracker works.
+- **Simple sounds first:** five synth voices (BEEP, FLUTE, BUZZ, BELL, BASS) and a six-piece drum kit. Real FM
+  comes later.
+- **Saves by itself** when nothing sounds, and with SAVE. FX takes back the last eight changes.
 
 | Control | Does |
 | --- | --- |
@@ -38,7 +46,7 @@ The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
 ## Try the prototype
 
 Open [prototype/index.html](prototype/index.html) in a browser. It draws the FM-1's 240 x 240 screen and uses only
-controls the FM-1 has, so it is the specification for the port. Its sounds are browser stand-ins.
+controls the FM-1 has. The firmware was written from it, and it is still the quickest place to try a change.
 
 ## Build
 
@@ -53,7 +61,7 @@ git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
 ```
 
 ```sh
-tests/run_host.sh                           # the app on your computer: build/host/twirl.wav and screen PNGs
+tests/run_host.sh tests/scripts/twirl.txt   # Twirl on your computer: build/host/twirl.wav and screen PNGs
 ./build.sh                                  # -> build/twirl.fwsc (fails on what would brick the FM-1)
 tests/run_tests.sh                          # the host tests (after a build of every board, as the workflow does)
 ```
@@ -68,7 +76,7 @@ the official one.
 ## What is where
 
 ```
-firmware/src/twirl.c      <- the app. Today: the base's demo. The tracker goes here.
+firmware/src/twirl.c      <- Twirl: the song, the sound, the sequencer, the screens
 firmware/src/platform.c   <- the plumbing (boot, USB, MIDI, updates, audio, storage). Dinghy's; left as it is.
 firmware/src/kit_*.h      <- clock sync, MIDI basics, mirror, backup (from OberVave, through Dinghy)
 prototype/index.html      <- the playable browser prototype
