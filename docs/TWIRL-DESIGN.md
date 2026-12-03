@@ -227,7 +227,9 @@ In the prototype the page's Back to new button does the same.
 From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 
 - Integers only: no float or double, no 64-bit division.
-- The audio callback fills 256 stereo frames at 44.1 kHz every 5.8 ms; stay under half of that.
+- The audio callback fills 256 stereo frames at 44.1 kHz every 5.8 ms; stay under half of that. Ten voices of the
+  dearest sound count about 770 instructions a sample on a computer, under the base's yardstick of 1000 to 1500
+  ([../ROADMAP.md](../ROADMAP.md)); not yet timed on the chip.
 - Memory: 568 KB of code, 96 KB of RAM, a pool of 336 KB, a stack of 24 KB.
 - Storage: settings of 4 KB, 8 blobs of 4 KB, 8 slots of 16 KB. Save only while it is silent.
 - `kit_clock.h` has the tempo, the transport and the MIDI clock.

@@ -33,7 +33,9 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       the opening screen and colours right way up and the right colours; every key, button and knob doing what the
       screen says, the knobs turning the right way. (S)
 - [ ] **Sound:** ten voices and the drums at once without crackle or dropouts. If the audio interrupt runs out of
-      time, fewer voices or cheaper ones. (S to M)
+      time, fewer voices or cheaper ones. Try it with PIPES, the dearest sound: ten keys held, then PLAY. On a
+      computer that case counts 770 instructions a sample, where the base says about 1000 to 1500 fit (below), so
+      it should; the FM-1 has the last word. (S to M)
 - [ ] **Screen speed:** a view is drawn whole and sent on every step. At 200 BPM that is a full screen every 75 ms.
       If it lags or the keys feel slow, redraw only what moved: the playhead's column, the lane that changed. (M)
 - [ ] Saving: make a song, switch off, switch on. Then the same after an install of another firmware and back. (S)
@@ -147,6 +149,18 @@ Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
 There are no samples: every sound is worked out as it plays, which is why it is small. The first three lessons cost
 about three kilobytes together; shaping sounds, its screen, its lesson and the eleven new sounds another 2.3. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
 and the chip has no floating point.
+
+What the sound costs, counted on a computer in the workflow (`tests/perf_count.py`; a computer's instructions,
+not the FM-1's, but the base's yardstick is in the same: engines of about 1000 to 1500 a sample fit its audio
+interrupt):
+
+| Ten voices of | Instructions a sample, the whole program | Of that, the voices |
+| --- | --- | --- |
+| PIPES (two sines a voice: the dearest) | 770 | 640 |
+| BEES (two saws and two filters a voice) | 410 | 280 |
+| nothing | 130 | |
+
+The drums on top of ten voices are not counted yet.
 
 ## Keeping things in step
 
