@@ -148,14 +148,16 @@ Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
 
 | | Used | Of | Free |
 | --- | --- | --- | --- |
-| Program (code, letters, pictures) | 83 KB | 568 KB | 85 % |
-| Memory while it runs | 47 KB | 96 KB | half |
-| The pool (big buffers; the screen's canvas is in it) | 113 KB | 336 KB | two thirds |
+| Program (code, letters, pictures) | 85 KB | 568 KB | 85 % |
+| Memory while it runs | 51 KB | 96 KB | nearly half |
+| The pool (big buffers; the screen's canvas is in it) | 121 KB | 336 KB | nearly two thirds |
 | Songs | up to 8, one a slot (a song is 8 KB) | 8 slots of 16 KB | half of each slot |
 | Other saved data | none | 4 KB of settings, 8 blobs of 4 KB | all |
 
 There are no samples: every sound is worked out as it plays, which is why it is small. The first three lessons cost
-about three kilobytes together; shaping sounds, its screen, its lesson and the eleven new sounds another 2.3. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
+about three kilobytes together; shaping sounds, its screen, its lesson and the eleven new sounds another 2.3;
+eight songs, their screen and the count-in 2.9, and a second song in memory (to look into the slots, and to hold
+the one erased last) 8 of the pool. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
 and the chip has no floating point.
 
 What the sound costs, counted on a computer in the workflow (`tests/perf_count.py`; a computer's instructions,
