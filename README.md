@@ -5,16 +5,18 @@
 Twirl turns the FM-1 into a four-track song maker that a child can read. Tracks run left to right as coloured
 lanes, notes are blocks you drop in with the keys, and patterns chain into a song.
 
-> **Status: first port, not yet tried on an FM-1.**
-> The tracker runs: the three screens, note entry, recording, the song, five sounds and a drum kit. So far it has
-> only been built and run on a computer (the base's host mode, in the GitHub workflow), never on the hardware, so
-> there is no release to install yet. The screens below are from that host run; the colours are placeholders.
+> **Status: not yet tried on an FM-1.**
+> The tracker runs and wears its own look: the three screens, note entry, recording, the song, five sounds and a
+> drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
+> never on the hardware, so there is no release to install yet. The screens below are the firmware's own, from
+> that host run. What comes next is in [ROADMAP.md](ROADMAP.md).
 
 <p align="center">
-<img src="docs/twirl-tracks.png" width="240" alt="The tracks view: four lanes, time left to right">
-<img src="docs/twirl-notes.png" width="240" alt="The note editor: piano-roll blocks">
-<img src="docs/twirl-drums.png" width="240" alt="The drum editor: a picture for each drum">
-<img src="docs/twirl-song.png" width="240" alt="The song: pattern blocks in a row">
+<img src="docs/twirl-boot.png" width="240" alt="The opening screen: the Twirl mark, the name and the four tracks' pictures">
+<img src="docs/twirl-tracks.png" width="240" alt="The tracks view while it plays: four lanes, time left to right, a green playhead">
+<img src="docs/twirl-notes.png" width="240" alt="The note editor: piano-roll blocks beside a small keyboard">
+<img src="docs/twirl-drums.png" width="240" alt="The drum editor: a row for each drum, named by its picture">
+<img src="docs/twirl-song.png" width="240" alt="The song while it plays: pattern tiles in a row">
 </p>
 
 Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
@@ -26,11 +28,13 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   placed by relative pitch; the drum lane draws each hit as a picture of its drum, low drums at the bottom.
 - **Note editor:** the selected track as piano-roll blocks. A key drops a note at the cursor, and the cursor moves on
   when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums, each
-  named by its picture, not by a word.
+  named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
 - **Simple sounds first:** five synth voices (BEEP, FLUTE, BUZZ, BELL, BASS) and a six-piece drum kit. Real FM
   comes later.
 - **Saves by itself** when nothing sounds, and with SAVE. FX takes back the last eight changes.
+- **Says what to press:** one line at the bottom of every screen names the control that matters now. Colour means
+  one thing each: white is the cursor, green is the music, red is recording.
 
 | Control | Does |
 | --- | --- |
@@ -47,8 +51,16 @@ The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
 
 ## Try the prototype
 
-Open [prototype/index.html](prototype/index.html) in a browser. It draws the FM-1's 240 x 240 screen and uses only
-controls the FM-1 has. The firmware was written from it, and it is still the quickest place to try a change.
+Open [prototype/index.html](prototype/index.html) in a browser. It draws the FM-1's 240 x 240 screen from the same
+pictures and letters as the firmware and uses only controls the FM-1 has. The firmware was written from it, and it
+is still the quickest place to try a change. Its sounds are the browser's, not the firmware's.
+
+## Your saved work
+
+Twirl keeps one song, in its own place in the FM-1's flash, and saves it by itself. It cannot read what another
+firmware saved, and that firmware cannot read Twirl's song. All firmwares share the same flash, so installing Twirl
+may overwrite another firmware's projects, and installing another firmware may overwrite Twirl's song. Back up with
+the firmware you are leaving before you switch.
 
 ## Build
 
@@ -68,6 +80,9 @@ tests/run_host.sh tests/scripts/twirl.txt   # Twirl on your computer: build/host
 tests/run_tests.sh                          # the host tests (after a build of every board, as the workflow does)
 ```
 
+The host tests also hold the firmware's screens to the design, dot for dot (`tests/look_test.py` against
+`design/screens`).
+
 GitHub builds and tests every push. A tag `vX.Y` also publishes the FM-1 package as a release, with a build
 attestation ([.github/workflows/release.yml](.github/workflows/release.yml)).
 
@@ -79,10 +94,13 @@ the official one.
 
 ```
 firmware/src/twirl.c      <- Twirl: the song, the sound, the sequencer, the screens
+firmware/src/twirl_art.h  <- its colours, letters, icons and mark as tables (written by tools/design_gen.py)
+design/                   <- the look: the design system's hand-over file, what each screen must be, the font licences
 firmware/src/platform.c   <- the plumbing (boot, USB, MIDI, updates, audio, storage). Dinghy's; left as it is.
 firmware/src/kit_*.h      <- clock sync, MIDI basics, mirror, backup (from OberVave, through Dinghy)
 prototype/index.html      <- the playable browser prototype
 docs/TWIRL-DESIGN.md      <- screens, controls, data model, the chip's budget
+ROADMAP.md                <- what comes next
 docs/                     <- the rest is Dinghy's own documentation: API.md, RULES.md, MAKE-IT-YOURS.md, SMK37.md.
                              Where it says dinghy.c, read twirl.c.
 ```

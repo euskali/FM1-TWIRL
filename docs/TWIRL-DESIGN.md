@@ -15,27 +15,40 @@ in one of them.
 - 4 tracks: DRUM (percussion), BASS, LEAD, KEYS (pitched, several notes at once).
 - 8 patterns, A to H, 16 steps each (one bar of sixteenths).
 - A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
-  SNAR, CLAP, HAT, OPEN.
+  SNARE, CLAP, HAT, OPEN.
 - A song: the tempo, a sound and a level for each track, and a chain of up to 16 pattern slots.
 - Pitched sounds in the prototype: BEEP, FLUTE, BUZZ, BELL, BASS.
 
 ## Screens (240 x 240)
 
-- **TRACKS** (HOME): the pattern's letter, the tempo, the play state; four lanes of 38 px, time left to right, a
-  step is 12 px; the playhead; the song as a strip of letters. The selected lane is outlined.
-  - A pitched lane places each note by its pitch relative to the lane's lowest and highest note.
-  - The drum lane draws each hit as a small picture of its drum (11 x 11 dots), in three bands: kick and tom low,
-    snare and clap in the middle, the hats high. Two drums of one band on the same step: the second takes the next
-    free band.
-- **NOTES** (EDIT): the selected track as piano-roll blocks. Pitched: 12 semitone rows of 14 px with a small
-  keyboard down the left edge, and the note's name large at the top right. Drums: six rows, each named by its
-  drum's picture (the same 11 x 11 dots at twice the size), the hits drawn as the small one. No drum is named by a
-  word anywhere. A column cursor shows
-  the step. The window fits itself to the pattern's notes and follows the last key played.
-- **SONG** (SEQ): a 4 x 4 grid of pattern blocks, with a + slot after the last bar.
+The look is the Twirl design system's ([../design/README.md](../design/README.md)): 16 colours, three bitmap faces,
+icons and the mark, drawn with filled rectangles and one-ink bitmaps only. A step is 11 dots wide from x = 64 on the
+tracks and in the editor alike. The firmware's still screens are held to `design/screens`, dot for dot.
 
-Text is on a fixed grid: 8 x 16 for most of it, 16 x 32 capitals for the large letters, and digits of 3 x 5 dots
-(drawn at one or two pixels a dot) for the smallest labels.
+- **Opening**: the mark, TWIRL, the four tracks' pictures in their colours. It stays a moment, or until a control
+  is touched.
+- **TRACKS** (HOME): the pattern's tile, the tempo, and a shape for the transport (a green triangle playing, a grey
+  square stopped, a red disc when REC is on). Four lanes of 38 dots, each with its colour bar and its name; the
+  selected lane has the white cursor round it. A green playhead crosses all four. The song runs along the bottom
+  as small tiles, a green tick under the bar that plays.
+  - A pitched lane places each note by its pitch between the lane's lowest and highest note.
+  - The drum lane draws each hit as an 11 x 11 picture of its drum, in three bands: kick and tom low, snare and
+    clap in the middle, the hats high. Two drums of one band on the same step: the second takes the next free
+    band. A fourth drum on one step shows as a dot.
+  - A track turned down to level 0 draws its notes in grey.
+- **NOTES** (EDIT): the selected track as piano-roll blocks, the same step grid. Pitched: 12 semitone rows of 14
+  dots with a small keyboard down the left edge, and the note's name large at the top right. Drums: six rows of 28,
+  each named by its drum's 24 x 24 picture with the name small beside it; the drum at the cursor is shown again at
+  the top right. The step cursor is a frame round the column with a foot as long as the note the next key adds.
+  The window fits itself to the pattern's notes and follows the last key played.
+- **SONG** (SEQ): a 4 x 4 grid of pattern tiles, each with its slot's number, and a + slot after the last bar. A
+  green bar sits under the bar that plays.
+- **The hint line** at the bottom names the control that matters now, as the panel prints it, and says what it
+  does: EDIT OPENS LEAD, KEYS ADD NOTES, PRESETS ADDS A BAR.
+- **A toast** says what just happened in a word or two on a solid tile, for about a second: green for done (SAVED),
+  white for a value (TEMPO 104), amber for a warning (NO EMPTY PATTERN), red for erased (CLEARED LEAD).
+- **Recording** (REC on while it plays): a red border round the screen, a red playhead, and the hint REC PLAY THE
+  KEYS.
 
 ## Controls
 
@@ -68,11 +81,14 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 - Memory: 568 KB of code, 96 KB of RAM, a pool of 336 KB, a stack of 24 KB.
 - Storage: settings of 4 KB, 8 blobs of 4 KB, 8 slots of 16 KB. Save only while it is silent.
 - `kit_clock.h` has the tempo, the transport and the MIDI clock.
-- The screen draws filled rectangles, lines, pixels and 1-bit text. Draw only what changed.
+- The screen draws filled rectangles, lines, pixels and 1-bit text. Twirl draws a view whole into a 240 x 240
+  canvas (113 KB of the pool) and sends it; whether that is quick enough on the chip is not yet known.
 
 ## Not decided
 
-- The look: colours, fonts, the logo and the drum pictures. Those in the firmware and the prototype are stand-ins
-  (`DICON` in `twirl.c`, `ICON` in the prototype: eleven strings a picture, `#` a dot).
 - What ENV, LFO and GLO do.
 - How songs are named and chosen among the save slots.
+- Whether the drum lane keeps its pictures or goes to the hand-over's bars with a picture legend
+  ([../design/README.md](../design/README.md)).
+
+What comes next is in [../ROADMAP.md](../ROADMAP.md).

@@ -1,0 +1,122 @@
+# Twirl: roadmap
+
+What comes next, in the order it should happen. Each step ends with something that can be checked. Sizes are rough:
+S is an evening, M a few, L a week or more.
+
+Last updated 2026-12-03.
+
+## Where Twirl stands
+
+- The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, five
+  sounds and a drum kit.
+- It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
+  dot for dot.
+- **It has never run on an FM-1.** Everything so far is the base's host mode on a computer. That is the first
+  thing to change, and until it has, nothing below it is certain.
+
+## 1. First run on an FM-1 (next)
+
+The aim: Twirl boots, plays and saves on a real unit, and comes off again.
+
+- [ ] Note which FM-1 it is: the newer units (an M-VAVE logo under the display) have the other flash chip and
+      screen. The base handles both; this is where that is proved for Twirl. (S)
+- [ ] Have the way back ready first: the [Firmware Hub](https://thefirmwarehub.com)'s return to the official
+      firmware, and the USB rescue (hold OCT- while switching on). (S)
+- [ ] Boot the development package in an FM-1 emulator before the hardware, if one runs it. The hub's knowledge
+      base names one that takes a `.fwsc`. (S)
+- [ ] Install the development package (`twirl-fwsc` from a workflow run) and go through the screens. Look for:
+      the opening screen and colours right way up and the right colours; every key, button and knob doing what the
+      screen says, the knobs turning the right way. (S)
+- [ ] **Sound:** ten voices and the drums at once without crackle or dropouts. If the audio interrupt runs out of
+      time, fewer voices or cheaper ones. (S to M)
+- [ ] **Screen speed:** a view is drawn whole and sent on every step. At 200 BPM that is a full screen every 75 ms.
+      If it lags or the keys feel slow, redraw only what moved: the playhead's column, the lane that changed. (M)
+- [ ] Saving: make a song, switch off, switch on. Then the same after an install of another firmware and back. (S)
+- [ ] MIDI in plays the selected track; the MIDI clock runs the transport. (S)
+
+Done when: a pattern can be made, played, saved and found again after a power cycle, on the unit it is meant for.
+
+## 2. Sounds worth playing
+
+Nobody has listened to Twirl's sounds yet. The numbers are right; the ears have not been asked.
+
+- [ ] Listen to the five voices and the kit on the FM-1's own output and tune them: levels between tracks, the
+      kick's weight, the hats' length, the bell's ring. (M)
+- [ ] A count-in or a click for recording, so the first note has something to land on. (S)
+- [ ] The level knob in more useful steps, and level 0 as a clear mute. (S)
+
+Done when: the demo song sounds like something one would want to add to.
+
+## 3. More than one song
+
+- [ ] Seven more songs in the slots that are already there, and a way to choose one that a child can use: a grid of
+      tiles like the song screen, a colour or a picture each rather than a typed name. (M)
+- [ ] A new, empty song, and a way to get the demo back. (S)
+- [ ] The backup page (the kit's `kit_backup.h` is already in): try it, and say in the README how. (S)
+
+## 4. More to play with
+
+Roughly in order of how much they add for how much they cost.
+
+- [ ] A sound picker with the design's sound icons (beep, flute, buzz, bell are drawn and waiting). (S)
+- [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
+- [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
+- [ ] Swing. (S)
+- [ ] Patterns of 32 steps, or two bars side by side. (L: it touches every screen)
+- [ ] **FM voices.** The FM-1 is an FM synth and Twirl does not use that yet. A small FM voice with a few named
+      presets, not an editor. (L)
+- [ ] A job each for ENV, LFO and GLO, once the above says what is missing most. (S each)
+
+## 5. A release, and the Firmware Hub
+
+The hub lists open-source music firmwares for the FM-1 and installs them from the browser. What it asks for, and
+where Twirl stands (checked against the hub's knowledge base and submission page on 2026-12-03):
+
+| The hub asks | Twirl |
+| --- | --- |
+| The source public, under an open licence | GPL-3.0-only. **The repository is still private.** |
+| A GitHub release with the `.fwsc` attached | Not yet: no tag has been pushed. The workflow publishes one on a tag `vX.Y`. |
+| An update loader in the package | Yes, the base's. |
+| An identity starting `FM-1_` that no other firmware uses | `FM-1_928N`. Free in the hub's list on 2026-12-02; check again on the day. |
+| Both flash chips accepted, in the app and the loader | Yes, the base's (0x856014 and 0xB36014). |
+| `fmhub.json` in the root of the default branch | Drafted ([fmhub.json](fmhub.json)); `verify` is added after the hub's e-mail. |
+| A square picture, 240 to 1024, under 300 KB | [docs/card.png](docs/card.png). |
+| Sounds you may share | Nothing to declare: every sound is made by code, there are no samples. |
+| The README says what happens to saved work | Yes ("Your saved work"). |
+| **Tested on a real FM-1 with the release file** | **No.** This is step 1, and the hub lists nothing untested. |
+
+The hub's own test list, to be done with the exact release file:
+
+- [ ] Install from the official V15, and from another custom firmware. Both end with Twirl running, and the hub
+      names it after Connect.
+- [ ] Leave: with Twirl running, install another package. Twirl must start that package's update loader.
+- [ ] USB: the FM-1 shows as a MIDI device, answers with Twirl's identity, under a port name the hub knows
+      ("FM-1", or tell the hub the name).
+- [ ] Pull the cable during "Writing", plug in again, press Install: the update goes on. Twirl's identity has four
+      digits where the base's has three; if the hub cannot pick the update up again, ask the hub for a free
+      three-digit one.
+
+Then:
+
+- [ ] Decide what the name and the mark may be used for by others, and say so in LICENSING.md. (S)
+- [ ] Make the repository public. (S)
+- [ ] Tag `v0.1`. For the hub's "Built from source on GitHub" key, the release must be built by the hub's shared
+      workflow (`zvenson/fm1-build@v1`), not by Twirl's own: move the tag part of `release.yml` over to it. (S)
+- [ ] Send the form at thefirmwarehub.com/submit, open the link in its e-mail, put the code it sends into
+      `fmhub.json` as `verify`. (S)
+- [ ] Nice to have on the card: the quick-reference card as `cheat`, the prototype hosted somewhere public as
+      `play`, a one-minute video. (S each)
+
+## Keeping things in step
+
+- The look has one source, `design/twirl-lcd.json`. A change there goes through `tools/design_gen.py` and
+  `tools/proto_shots.py`, and the tests say whether the firmware followed ([design/README.md](design/README.md)).
+- The prototype and the firmware should behave alike. A new feature is tried in the prototype first.
+- The base moves on: `git fetch https://github.com/zvenson/dinghy` and merge, mostly for the platform's fixes.
+
+## Known limits
+
+- 64 notes a track in a pattern; undo goes back eight steps.
+- A track at level 0 still sounds quietly under the fingers.
+- Four drums on one step: the tracks screen shows three pictures and a dot.
+- One song.

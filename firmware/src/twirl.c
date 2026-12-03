@@ -3,7 +3,8 @@
  * On Dinghy's platform (zvenson; Felucca: Leo Kuroshita; SLOOP: isod89), see LICENSING.md. The way this file polls,
  * talks to the audio interrupt and saves only when nothing sounds is Dinghy's dinghy.c.
  *
- * What it does is what prototype/index.html does (docs/TWIRL-DESIGN.md):
+ * What it does is what prototype/index.html does (docs/TWIRL-DESIGN.md), and it looks as its design system has it
+ * (design/, twirl_art.h):
  *
  *   4 tracks   DRUM, BASS, LEAD, KEYS; 8 patterns A..H of 16 steps; a song of up to 16 patterns in a row
  *   HOME       the tracks: time left to right, a lane a track, the notes drawn by their pitch

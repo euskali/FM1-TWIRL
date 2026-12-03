@@ -5,6 +5,15 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Twirl's own look**, from its design system (`design/`): 16 colours, three bitmap faces, pictures for the tracks
+  and the drums, the mark and an opening screen. Tracks have a colour each, patterns are lettered tiles, the cursor
+  is white, the playhead green, recording red. Play, stop and record are shapes. A line at the bottom names the
+  control that matters now, and a short word on a tile says what just happened. The step is 11 dots on every screen.
+- The firmware and the prototype draw from the same tables (`tools/design_gen.py`), and the tests hold the
+  firmware's still screens to the design dot for dot (`tests/look_test.py`).
+- Drum hits in the tracks view use the design's drum pictures; the drum editor's rows have the larger ones and the
+  drum's name.
+- REC no longer shows a message: the red disc and the hint line say it. Some messages are shorter.
 - **The tracker**, ported from the browser prototype: four tracks, eight patterns, a song of up to 16 bars; the
   tracks view, the piano-roll note editor and the song view; step entry and recording; five sounds and a drum kit;
   undo; saving to a slot. Built and run on the host only, not yet on an FM-1.

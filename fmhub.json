@@ -1,0 +1,12 @@
+{
+  "displayname": "Twirl",
+  "what": "A friendly four-track tracker a child can read. Tracks run left to right as coloured lanes, notes are piano-roll blocks dropped in with the keys, drums are pictures, and lettered patterns chain into a song. One line on the screen always says what to press.",
+  "kinds": [
+    "tracker"
+  ],
+  "devices": [
+    "m-vave-fm-1"
+  ],
+  "image": "docs/card.png",
+  "color": "#3BD36E"
+}
