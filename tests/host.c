@@ -8,7 +8,9 @@
  *   build/host/dinghy build/host/dinghy        (-> build/host/dinghy.wav, build/host/dinghy-<ms>.ppm)
  *   build/host/dinghy OUT script.txt [FPS]    (your own script; with FPS: OUT-NNNNN.ppm, a frame every 1/FPS s:
  *                                             a film of your firmware, e.g. ffmpeg -r 30 -i OUT-%05d.ppm ...)
- *   tests/run_host.sh [script] does it all (BOARD=smk37: the SMK-37 build); DINGHY_PERF=1: instructions per sample
+ *   tests/run_host.sh [script] does it all (BOARD=smk37: the SMK-37 build); DINGHY_PERF=1: instructions per sample;
+ *   DINGHY_STORE=file: what is saved is read from the file at the start (if it is there) and written to it at the
+ *   end, so a second run finds what the first one saved, as after switching off and on (Twirl's addition)
  *
  * Change SCRIPT below to try your own app. */
 #include <stdint.h>
@@ -128,6 +130,21 @@ static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_
 static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i) : -1; }
 static int slot_load(uint32_t i, void *p, uint32_t n) { return i < NSLOT ? host_load(host_slot[i], SLOT_MAX, p, n) : -1; }
 static int slot_save(uint32_t i, const void *p, uint32_t n) { return i < NSLOT ? host_save(host_slot[i], SLOT_MAX, p, n, "slot", i) : -1; }
+
+static void host_store_io(int save)             /* DINGHY_STORE=file: the storage kept from one run to the next */
+{
+    const char *name = getenv("DINGHY_STORE");
+    FILE *f;
+    if (!name || !(f = fopen(name, save ? "wb" : "rb"))) return;
+    if (save) {
+        fwrite(host_set, 1, sizeof host_set, f); fwrite(host_blob, 1, sizeof host_blob, f); fwrite(host_slot, 1, sizeof host_slot, f);
+        printf("store  -> %s\n", name);
+    } else if (fread(host_set, 1, sizeof host_set, f) != sizeof host_set || fread(host_blob, 1, sizeof host_blob, f) != sizeof host_blob ||
+               fread(host_slot, 1, sizeof host_slot, f) != sizeof host_slot) {
+        memset(host_set, 0, sizeof host_set); memset(host_blob, 0, sizeof host_blob); memset(host_slot, 0, sizeof host_slot);
+    } else printf("store  <- %s\n", name);
+    fclose(f);
+}
 
 static uint8_t mq[64][4];                       /* status, data 1, data 2, source (1 USB, 2 TRS) */
 static uint32_t mq_w, mq_r;
@@ -375,6 +392,7 @@ static void platform_poll(void)                 /* one call = one millisecond */
         write_ppm(SHOT[shot++]);
     if (fm1_ms >= end_ms) {
         write_wav();
+        host_store_io(1);
         perf_report();
         exit(0);
     }
@@ -386,6 +404,7 @@ int main(int argc, char **argv)
     if (argc > 2) read_script(argv[2]);
     if (argc > 3) frame_fps = (uint32_t)atoi(argv[3]);
     perf_open();
+    host_store_io(0);
     app_main();
     return 0;
 }

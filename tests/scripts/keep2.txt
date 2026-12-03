@@ -1,0 +1,6 @@
+# Switched off and on again, the third run: song 3 is the one that is open, with what was put in it, and song 1 is
+# beside it. GLO ends the first lesson, LFO shows the songs. (buttons: 5 LFO, 7 GLO)
+300 btn 7
+1600 btn 5
+1800 shot
+2000 end

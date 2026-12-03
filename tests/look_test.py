@@ -41,6 +41,10 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
               7000: "songs-erased", 8300: "songs-back", 9500: "songs-open-1"},
     # the count-in: REC on; its first beat; its third; the pattern on its third step, recording
     "rec": {1700: "rec-armed", 2100: "count-1", 3300: "count-3", 4575: "rec-step-3"},
+    # switched off and on (the runs share what is saved): the lesson done is still done, the sound as it was left;
+    # then the song that was open is open, the other beside it
+    "keep": {1800: "lessons-soundl", 2200: "soundl-done"},
+    "keep2": {1800: "songs-two"},
     # back to new: ARP held through the opening screen
     "new": {1800: "like-new"},
 }
