@@ -1,5 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Dinghy: the smallest FM-1 firmware to build your own on. A sine wave on the keys, and the basics every instrument
+/* Twirl: a friendly tracker for the M-VAVE FM-1 (README.md, docs/TWIRL-DESIGN.md).
+ *
+ * NOT THE TRACKER YET. This file is still Dinghy's demo app (zvenson, Dinghy 0.6.1), renamed and given Twirl's name
+ * and its own storage magic, so that the repository builds, tests and installs as Twirl from the first commit. The
+ * tracker replaces everything below the platform include; prototype/index.html is what it will do.
+ *
+ * Dinghy's own words about this file:
+ * Dinghy: the smallest FM-1 firmware to build your own on. A sine wave on the keys, and the basics every instrument
  * needs around it. This is the file to change. Below it, platform.c is done (updates, the USB rescue, MIDI over USB
  * and the TRS jack, USB audio, keys, knobs, LEDs, the screen, flash storage; the FM-1 and the SMK-37), and the kit_*.h
  * files bring what OberVave has grown: take the ones you want.
@@ -26,6 +33,8 @@ static void clock_rt(uint32_t st);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in (platform.c) */
 #define MIDI_RT_HOOK(st) clock_rt(st)           /* clock and transport as they arrive (usb.c, midi_uart.c): kit_clock.h */
 #define LCD_MIRROR 1                            /* what is painted also goes to FM-1 Mirror: kit_mirror.h */
+#define APP_NAME "TWIRL"                        /* the rescue, the crash screen and the backup say this */
+#define STORE_MAGIC 0x4C525754u                 /* "TWRL": our own settings, blobs and slots (store.h), never Dinghy's */
 #include "platform.c"
 #if BOARD_SMK37
 #include "smk_wheel.h"
@@ -211,7 +220,7 @@ static void draw_head(void)
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(0, 18, 240, &FONT_L, APP_NAME, C_ACC, 1);
-    draw_text_box(0, 52, 240, &FONT_S, "a sine to build on  v" APP_VER, C_OFF, 1);
+    draw_text_box(0, 52, 240, &FONT_S, "the tracker is coming  v" APP_VER, C_OFF, 1);
 }
 
 static void draw_note(void)
