@@ -735,12 +735,17 @@ static const lstep_t L_FIRST[] = {              /* what the controls are: ten of
     {"SEQ", " SHOWS THE SONG", BTN_SEQ, L_ANYVIEW, LE_SONG},
     {"PLAY", " PLAYS THE SONG", BTN_PLAY, V_SONG, LE_PLAYSONG},
 };
-static const lstep_t L_BEAT[] = {               /* a beat from nothing, in an empty pattern: kick, snare, hats */
+static const lstep_t L_BEAT[] = {               /* a beat from nothing, in an empty pattern: kick, snare, hats, and
+                                                 * a listen after each, to hear what each one adds */
     {"EDIT", " OPENS THE DRUMS", BTN_EDIT, L_ANYVIEW, LS_DRUMS},
     {"KICK", " ON 1 2 3 4", L_DRUMKEYS + 0u, V_EDIT, LS_KICKS},
+    {"PLAY", " HEARS THE KICK", BTN_PLAY, L_ANYVIEW, LE_PLAY},
+    {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
     {"SNARE", " ON 2 AND 4", L_DRUMKEYS + 2u, V_EDIT, LS_SNARES},
+    {"PLAY", " HEARS THE SNARE", BTN_PLAY, L_ANYVIEW, LE_PLAY},
+    {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
     {"HAT", " IN BETWEEN", L_DRUMKEYS + 4u, V_EDIT, LS_HATS},
-    {"PLAY", " STARTS IT", BTN_PLAY, L_ANYVIEW, LE_PLAY},
+    {"PLAY", " HEARS THE BEAT", BTN_PLAY, L_ANYVIEW, LE_PLAY},
     {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
 };
 static const lstep_t L_SONG[] = {               /* a song is parts in a row: hear it, copy a part, change it, add it */

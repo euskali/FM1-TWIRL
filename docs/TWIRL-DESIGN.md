@@ -195,12 +195,18 @@ pattern or the song has 16 bars.
 | --- | --- | --- |
 | 1 | EDIT OPENS THE DRUMS | the drums are open in the editor |
 | 2 | KICK ON 1 2 3 4 | there is a kick on each beat (steps 1, 5, 9, 13: the numbered ones) |
-| 3 | SNARE ON 2 AND 4 | there is a snare on beats 2 and 4 |
-| 4 | HAT IN BETWEEN | there are four closed hats, wherever |
-| 5 | PLAY STARTS IT | the music starts |
-| 6 | PLAY STOPS IT | it stops |
+| 3 | PLAY HEARS THE KICK | the music starts |
+| 4 | PLAY STOPS IT | it stops |
+| 5 | SNARE ON 2 AND 4 | there is a snare on beats 2 and 4 |
+| 6 | PLAY HEARS THE SNARE | the music starts |
+| 7 | PLAY STOPS IT | it stops |
+| 8 | HAT IN BETWEEN | there are four closed hats, wherever |
+| 9 | PLAY HEARS THE BEAT | the music starts |
+| 10 | PLAY STOPS IT | it stops |
 
-In steps 2 to 4 the editor draws an empty box in the drum's row on each step where a hit still goes (kicks on 1 2 3
+A listen after each drum, so what each one adds is heard: the kick alone, then with the snare, then the whole beat.
+
+In the three drum steps the editor draws an empty box in the drum's row on each step where a hit still goes (kicks on 1 2 3
 4, snares on 2 and 4, hats on the steps between the beats). With the cursor on a box the hint is the step's own and
 the drum's keys glow; anywhere else it says SELECT TO A BOX, since a hit moves the cursor on by one step and the
 step after a kick is not the next beat.

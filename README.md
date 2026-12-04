@@ -44,7 +44,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Says what to press:** one line at the bottom of every screen names the control that matters now. Colour means
   one thing each: white is the cursor, green is the music, red is recording.
 - **Lessons built in:** FIRST STEPS walks a new player through ten things to try, from PLAY to a first note to the
-  song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats. MAKE A SONG shows what a song is made of:
+  song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats, with a listen after each. MAKE A SONG shows what a song is made of:
   hear it, copy a part, change the copy, add it to the end. MAKE A SOUND goes through the four knobs of a sound,
   one at a time, with a key after each to hear it. RECORD A TUNE is REC, the count-in, the keys along with the
   music, and hearing it back. The line at the bottom says each step, its button

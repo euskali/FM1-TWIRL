@@ -26,8 +26,8 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "lesson": {500: "lesson-1", 1600: "lesson-4", 1900: "lesson-5", 4000: "lesson-8", 4400: "lesson-10", 6100: "song"},
     # MAKE A BEAT: the lessons with it under the cursor; started, in an empty pattern; the drums open; the kicks in;
     # the snares in; the hats in; over; the lessons again, with DONE on it
-    "beat": {1900: "lessons-2", 2200: "beat-1", 2500: "beat-2", 3800: "beat-3", 4600: "beat-4", 6000: "beat-5",
-             8200: "beat-done", 8500: "lessons-beat"},
+    "beat": {1900: "lessons-2", 2200: "beat-1", 2500: "beat-2", 3800: "beat-3", 5900: "beat-4", 7300: "beat-5",
+             9500: "beat-done", 9800: "lessons-beat"},
     # MAKE A SONG: started; after the song was heard, back on the tracks; the copy open; the song; on the +; the copy
     # added; over; the lessons again, with DONE on it
     "songl": {2000: "songl-1", 3100: "songl-5", 4600: "songl-7", 5200: "songl-9", 5500: "songl-10", 5800: "songl-11",

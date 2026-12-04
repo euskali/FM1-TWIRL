@@ -323,12 +323,17 @@ const L_FIRST = [                   /* what the controls are: ten of them, once 
   ['SEQ', ' SHOWS THE SONG', 'SEQ', null, LE.SONG],
   ['PLAY', ' PLAYS THE SONG', 'PLAY', 'song', LE.PLAYSONG]
 ];
-const L_BEAT = [                    /* a beat from nothing, in an empty pattern: kick, snare, hats */
+const L_BEAT = [                    /* a beat from nothing, in an empty pattern: kick, snare, hats, and a listen after
+                                       each, to hear what each one adds */
   ['EDIT', ' OPENS THE DRUMS', 'EDIT', null, LE.DRUMS],
   ['KICK', ' ON 1 2 3 4', 'DRUM0', 'edit', LE.KICKS],
+  ['PLAY', ' HEARS THE KICK', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
   ['SNARE', ' ON 2 AND 4', 'DRUM2', 'edit', LE.SNARES],
+  ['PLAY', ' HEARS THE SNARE', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
   ['HAT', ' IN BETWEEN', 'DRUM4', 'edit', LE.HATS],
-  ['PLAY', ' STARTS IT', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' HEARS THE BEAT', 'PLAY', null, LE.PLAY],
   ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP]
 ];
 const L_SONG = [                    /* a song is parts in a row: hear it, copy a part, change it, add it */
