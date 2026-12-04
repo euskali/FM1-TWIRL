@@ -128,12 +128,12 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
         <table>
           <tr><td>HOME, EDIT, SEQ</td><td>Tracks, notes, song</td></tr>
           <tr><td>PLAY, REC</td><td>Play and stop. While it plays, the keys record. PLAY with REC on counts a bar in first, and a click keeps the beat</td></tr>
-          <tr><td>SELECT</td><td>Move: track, step, bar, lesson or song (the word beside each knob says what it does on this screen)</td></tr>
+          <tr><td>SELECT</td><td>Move: track, step, bar, lesson or song; on the sound's screen, pick the wave (the word beside each knob says what it does on this screen)</td></tr>
           <tr><td>ALGORITHM</td><td>Change track. On the lessons' and songs' screens: up and down</td></tr>
-          <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the bar; on the sound's screen, pick a sound</td></tr>
+          <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the bar; on the sound's screen, pick a sound (the twenty, then the ones you kept, MY 1 to 8)</td></tr>
           <tr><td>EDIT again</td><td>In the note editor: the cursor stays on its step after a key (STAY shows at the bottom left), and a new key there replaces the note, to try notes out. Again: it moves on as before</td></tr>
 <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (20 of them), track level. In the note editor, on BASS, LEAD or KEYS, knob 4 is chords: a key puts in a whole chord on that note (happy, sad, power, dreamy, spooky; all the way down for single notes)</td></tr>
-          <tr><td>ENV</td><td>The track's sound, to shape: knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound</td></tr>
+          <tr><td>ENV</td><td>The track's sound, to shape: SELECT picks its wave (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass); knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound. SAVE keeps it as MY 1 to 8, for every song; hold ARP to erase a kept one. A sound whose wave you changed and haven't kept is NEW</td></tr>
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one. On the songs' screen: copy the song into the next free place</td></tr>
           <tr><td>FX</td><td>Undo</td></tr>
@@ -185,32 +185,26 @@ const TR = [
 ];
 const PCOL = ['pink','cobalt','aqua','berry','lilac','teal','sky','grape'];
 const DEEP = {cobalt:1, berry:1, teal:1, grape:1};
-/* the sounds, as firmware/src/twirl.c's SOUND, line for line: [name, engine, its turn (var), [start, ring, bright,
-   wobble], level, bend, glide]. Five engines; a sound is one of them, turned and shaped. bend, glide: a pitch that
-   slides into the note, from bend/256 of it above, by 1/2^glide of what is left a block of 256 frames */
+/* the sounds, as firmware/src/twirl.c's WAVE, SLIDE and SOUND, line for line. A wave: [name, engine, its turn (var),
+   level]. A slide: [bend, glide], a pitch that slides into the note, from bend/256 of it above, by 1/2^glide of what is
+   left a block of 256 frames. A sound: [name, wave, slide, [start, ring, bright, wobble]]. A track's sound is kept in
+   the song as its wave, slide and shape (song.wav, .sld, .shp); song.snd is where it came from: one of the twenty, or
+   one kept (20..27: MY 1..8) */
 const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, FM_HELD = 128;
-const SOUND = [
-  ['BEEP',  S_BEEP,  0,           [2, 2, 4, 0], 3200],
-  ['FLUTE', S_FLUTE, 0,           [4, 3, 4, 4], 8000],
-  ['BUZZ',  S_BUZZ,  0,           [2, 2, 4, 0], 3600],
-  ['BELL',  S_BELL,  7,           [2, 4, 4, 0], 6000],
-  ['BASS',  S_BASS,  0,           [2, 2, 4, 0], 9000],
-  ['GAME',  S_BEEP,  64,          [0, 1, 7, 0], 3000],
-  ['HONK',  S_BEEP,  32,          [2, 2, 6, 0], 3600],
-  ['MOON',  S_FLUTE, 0,           [6, 6, 2, 4], 9000],
-  ['UFO',   S_FLUTE, 0,           [5, 5, 4, 7], 8000],
-  ['HORN',  S_BUZZ,  0,           [4, 3, 6, 3], 3600],
-  ['BEES',  S_BUZZ,  1,           [3, 4, 5, 0], 5000],
-  ['STAR',  S_BELL,  14,          [0, 6, 3, 0], 5000],
-  ['XYLO',  S_BELL,  8,           [0, 2, 5, 0], 7000],
-  ['HARP',  S_BELL,  2,           [0, 6, 6, 0], 6000],
-  ['PIPES', S_BELL,  2 | FM_HELD, [2, 3, 5, 0], 5000],
-  ['TUBA',  S_BASS,  0,           [4, 3, 6, 0], 9000],
-  ['ZAP',   S_BEEP,  64,          [0, 1, 7, 0], 3000, 768, 3],
-  ['JUMP',  S_BEEP,  0,           [0, 1, 5, 0], 3200, -128, 4],
-  ['BOMB',  S_FLUTE, 0,           [0, 3, 4, 0], 8000, 768, 6],
-  ['SLIDE', S_FLUTE, 0,           [2, 3, 4, 3], 8000, -128, 5]
+const WAVE = [
+  ['SQUARE', S_BEEP, 0, 3200], ['PULSE', S_BEEP, 64, 3000], ['THIN', S_BEEP, 32, 3600], ['SOFT', S_FLUTE, 0, 8000],
+  ['SAW', S_BUZZ, 0, 3600], ['SAWS', S_BUZZ, 1, 5000], ['BELL', S_BELL, 7, 6000], ['GLASS', S_BELL, 14, 5000],
+  ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000]
 ];
+const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5]];
+const SOUND = [
+  ['BEEP',  0, 0, [2, 2, 4, 0]], ['FLUTE', 3, 0, [4, 3, 4, 4]], ['BUZZ',  4, 0, [2, 2, 4, 0]], ['BELL',  6, 0, [2, 4, 4, 0]],
+  ['BASS',  11, 0, [2, 2, 4, 0]], ['GAME',  1, 0, [0, 1, 7, 0]], ['HONK',  2, 0, [2, 2, 6, 0]], ['MOON',  3, 0, [6, 6, 2, 4]],
+  ['UFO',   3, 0, [5, 5, 4, 7]], ['HORN',  4, 0, [4, 3, 6, 3]], ['BEES',  5, 0, [3, 4, 5, 0]], ['STAR',  7, 0, [0, 6, 3, 0]],
+  ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
+  ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]]
+];
+const NMY = 8;                      /* sounds kept (SAVE on the sound's screen): shelf.mine, null or {wave, slide, shp} */
 const SND_ICON = ['beep','flute','buzz','bell','bass'];     /* (a sound has its engine's picture) */
 const SHAPES = ['START','RING','BRIGHT','WOBBLE'];
 /* the shape, 0..8, as numbers (the firmware's tables): frames to rise and to fall; how bright, as each engine takes it */
@@ -244,13 +238,45 @@ function demoSong(){
   return fixSong({v:1, tempo:100, snd:[0,4,0,3], lvl:[6,6,6,4], p, chain:[0,0,1,0]});
 }
 function newSong(){ return fixSong({v:1, tempo:100, snd:[0,4,0,3], lvl:[6,6,6,4], p:Array.from({length:NPAT}, emptyPattern), chain:[0]}); }   /* nothing in it: one bar, of pattern A */
-function fixSong(s){                /* a song from before a sound had a shape: each sound as it comes */
-  s.snd = s.snd.map(i => ((i | 0) % SOUND.length + SOUND.length) % SOUND.length);
-  if (!Array.isArray(s.shp) || s.shp.length !== 4) s.shp = s.snd.map(i => SOUND[i][3].slice());
-  s.shp = s.shp.map((a, t) => Array.isArray(a) && a.length === 4 ? a.map(v => clamp(v | 0, 0, 8)) : SOUND[s.snd[t]][3].slice());
+function fixSong(s){                /* a song from before a sound had a shape, or a wave of its own: each as it came */
+  s.snd = s.snd.map(i => clamp(i | 0, 0, SOUND.length + NMY - 1));
+  const base = t => SOUND[s.snd[t] < SOUND.length ? s.snd[t] : 0];
+  if (!Array.isArray(s.shp) || s.shp.length !== 4) s.shp = s.snd.map((i, t) => base(t)[3].slice());
+  s.shp = s.shp.map((a, t) => Array.isArray(a) && a.length === 4 ? a.map(v => clamp(v | 0, 0, 8)) : base(t)[3].slice());
+  if (!Array.isArray(s.wav) || s.wav.length !== 4) s.wav = s.snd.map((i, t) => base(t)[1]);
+  if (!Array.isArray(s.sld) || s.sld.length !== 4) s.sld = s.snd.map((i, t) => base(t)[2]);
+  s.wav = s.wav.map(v => clamp(v | 0, 0, WAVE.length - 1)); s.sld = s.sld.map(v => clamp(v | 0, 0, SLIDE.length - 1));
   return s;
 }
-function shapeReset(tr){ song.shp[tr] = SOUND[song.snd[tr]][3].slice(); }      /* a sound chosen: its own shape */
+const sndListed = i => i < SOUND.length || (i < SOUND.length + NMY && !!shelf.mine[i - SOUND.length]);   /* in PRESETS' list */
+function sndPick(tr, i){            /* a sound chosen: its wave, its slide, its own shape */
+  if (!sndListed(i)) i = 0;
+  song.snd[tr] = i;
+  const m = i < SOUND.length ? {wave:SOUND[i][1], slide:SOUND[i][2], shp:SOUND[i][3]} : shelf.mine[i - SOUND.length];
+  song.wav[tr] = m.wave; song.sld[tr] = m.slide; song.shp[tr] = m.shp.slice();
+}
+function sndNext(i, d){             /* PRESETS' list, d on from i (round) */
+  const n = SOUND.length + NMY;
+  for (; d; d += d > 0 ? -1 : 1) for (let k = 0; k < n; k++) { i = d > 0 ? (i + 1) % n : (i + n - 1) % n; if (sndListed(i)) break; }
+  return i;
+}
+function sndName(tr){               /* where it came from, if its wave and slide are still that one's; else NEW */
+  const i = song.snd[tr];
+  if (i < SOUND.length) return song.wav[tr] === SOUND[i][1] && song.sld[tr] === SOUND[i][2] ? SOUND[i][0] : 'NEW';
+  const m = shelf.mine[i - SOUND.length];
+  return m && song.wav[tr] === m.wave && song.sld[tr] === m.slide ? 'MY ' + (i - SOUND.length + 1) : 'NEW';
+}
+const sndMine = tr => tr && song.snd[tr] >= SOUND.length && sndName(tr)[0] === 'M' ? song.snd[tr] - SOUND.length : -1;
+function soundKeep(tr){             /* SAVE on the sound's screen: kept as one of MY 1..8 (its own place again, if one) */
+  const m = sndMine(tr), i = song.snd[tr];
+  let n = m >= 0 ? m : i >= SOUND.length && !shelf.mine[i - SOUND.length] ? i - SOUND.length : shelf.mine.findIndex(x => !x);
+  lessonDid(LE.KEEP);
+  if (n < 0) { say('Erase one first', 'warn'); return; }
+  shelf.mine[n] = {wave:song.wav[tr], slide:song.sld[tr], shp:song.shp[tr].slice()};
+  song.snd[tr] = SOUND.length + n;
+  saveSoon(); persist();
+  say(m >= 0 ? 'My ' + (n + 1) + ' saved' : 'Saved as my ' + (n + 1), 'ok');
+}
 function validSong(s){
   return s && s.v === 1 && Array.isArray(s.p) && s.p.length === NPAT && Array.isArray(s.chain) && s.chain.length > 0 &&
     s.p.every(q => q && Array.isArray(q.t) && q.t.length === 4) && Array.isArray(s.snd) && Array.isArray(s.lvl);
@@ -258,12 +284,15 @@ function validSong(s){
 /* What is kept, in this browser: eight songs (null: none there), which one is open, the lessons gone through (a bit
    each). The open song is worked on in `song`, and put on the shelf when it is saved; a new one nothing was done to
    is not kept */
-const shelf = {v:2, cur:0, learnt:0, songs:new Array(NSONG).fill(null)};
+const shelf = {v:2, cur:0, learnt:0, songs:new Array(NSONG).fill(null), mine:new Array(NMY).fill(null)};
 function loadShelf(){
   try {
     const a = JSON.parse(localStorage.getItem(STORE));
     if (a && a.v === 2 && Array.isArray(a.songs) && a.songs.length === NSONG) {
       shelf.cur = clamp(a.cur | 0, 0, NSONG - 1); shelf.learnt = a.learnt | 0;
+      if (Array.isArray(a.mine)) a.mine.slice(0, NMY).forEach((m, i) => {   /* the sounds kept */
+        shelf.mine[i] = m && Array.isArray(m.shp) && m.shp.length === 4 ? {wave:clamp(m.wave | 0, 0, WAVE.length - 1),
+          slide:clamp(m.slide | 0, 0, SLIDE.length - 1), shp:m.shp.map(v => clamp(v | 0, 0, 8))} : null; });
       a.songs.forEach((x, i) => { shelf.songs[i] = validSong(x) ? fixSong(x) : null; });
       return;
     }
@@ -311,6 +340,7 @@ let bootUntil = performance.now() + 1500;
 const LE = {PLAY:0, STOP:1, TRACK:2, EDIT:3, NOTE:4, MOVE:5, UNDO:6, HOME:7, SONG:8, PLAYSONG:9, COPY:10, BAR:11,
             KEY:12, SOUND:13, SHAPE:14,       /* on the sound's screen: a key played, a sound picked, a knob turned (SHAPE + which) */
             RECNOTE:18,                       /* a key was recorded */
+            WAVE:28, KEEP:29,                 /* on the sound's screen: a wave picked; the sound kept (SAVE) */
             DRUMS:19, KICKS:20, SNARES:21, HATS:22, EDITOPEN:23, PLUS:24, SOUNDOPEN:25, RECON:26, RECOFF:27};  /* from DRUMS on: how things stand */
 const L_FIRST = [                   /* what the controls are: ten of them, once each */
   ['PLAY', ' STARTS IT', 'PLAY', null, LE.PLAY],
@@ -354,6 +384,8 @@ const L_SOUND = [                   /* a sound, shaped: pick one, then the four 
   ['ENV', ' OPENS THE SOUND', 'ENV', null, LE.SOUNDOPEN],
   ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
   ['PRESETS', ' PICKS ONE', 'PRESETS', 'sound', LE.SOUND],
+  ['SELECT', ' PICKS A WAVE', 'SELECT', 'sound', LE.WAVE],
+  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
   ['KNOB 1', ' IS THE START', 'K1', 'sound', LE.SHAPE + 0],
   ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
   ['KNOB 2', ' IS THE RING', 'K2', 'sound', LE.SHAPE + 1],
@@ -361,7 +393,8 @@ const L_SOUND = [                   /* a sound, shaped: pick one, then the four 
   ['KNOB 3', ' IS HOW BRIGHT', 'K3', 'sound', LE.SHAPE + 2],
   ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
   ['KNOB 4', ' IS THE WOBBLE', 'K4', 'sound', LE.SHAPE + 3],
-  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY]
+  ['KEYS', ' PLAY IT', 'KEYS', 'sound', LE.KEY],
+  ['SAVE', ' KEEPS IT', 'SAVE', 'sound', LE.KEEP]
 ];
 const L_REC = [                     /* recording: REC, PLAY counts in, the keys along with it, and back */
   ['REC', ' IS FOR RECORDING', 'REC', null, LE.RECON],
@@ -489,13 +522,13 @@ function pulseWave(d){              /* a pulse up for d of its cycle, its mean t
   return pulses[d];
 }
 function voiceOn(tr, midi, t, lvl){
-  const S = SOUND[song.snd[tr]], eng = S[1], vr = S[2], sh = song.shp[tr], st = sh[0], rg = sh[1], br = sh[2], wb = sh[3];
+  const W = WAVE[song.wav[tr]], SL = SLIDE[song.sld[tr]], eng = W[1], vr = W[2], sh = song.shp[tr], st = sh[0], rg = sh[1], br = sh[2], wb = sh[3];
   const f = 440 * Math.pow(2, (midi - 69) / 12), out = ac.createGain(), gn = out.gain;
   out.connect(bus);
   const oscs = [], bent = [];       /* bent: what the wobble moves, [a frequency, how many times the note's] */
   const mk = (type, times) => { const o = ac.createOscillator(); if (type) o.type = type; o.frequency.value = f * times; oscs.push(o); bent.push([o.frequency, times]); return o; };
   const gain = v => { const x = ac.createGain(); x.gain.value = v; return x; };
-  const peak = Math.max(S[4] / 20000 * lvl, 0.0002), att = ATK_N[st] / 44100, rel = REL_N[rg] / 44100;
+  const peak = Math.max(W[3] / 20000 * lvl, 0.0002), att = ATK_N[st] / 44100, rel = REL_N[rg] / 44100;
   const rings = eng === S_BELL && !(vr & FM_HELD);        /* it dies away by itself, faster once let go */
   const tau = 256 / 44100 * Math.pow(2, BELL_SH[rg]), tau2 = 256 / 44100 * Math.pow(2, BELL_SH[rg] > 4 ? BELL_SH[rg] - 3 : 1);
   if (eng === S_BEEP) {             /* a square, its edge rounded; or a narrower pulse */
@@ -523,9 +556,9 @@ function voiceOn(tr, midi, t, lvl){
     const lp = onePole(BR_BASS[br]), g2 = gain(56 / 256);
     mk('triangle', 1).connect(lp); mk('square', 1).connect(g2); g2.connect(lp); lp.connect(out);
   }
-  if (S[5]) bent.forEach(x => {     /* the slide: every pitch in it starts off the note and comes to it */
-    x[0].setValueAtTime(f * x[1] * (1 + S[5] / 256), t);
-    x[0].setTargetAtTime(f * x[1], t, 256 / 44100 * Math.pow(2, S[6]));
+  if (SL[0]) bent.forEach(x => {    /* the slide: every pitch in it starts off the note and comes to it */
+    x[0].setValueAtTime(f * x[1] * (1 + SL[0] / 256), t);
+    x[0].setTargetAtTime(f * x[1], t, 256 / 44100 * Math.pow(2, SL[1]));
   });
   if (wb) {                         /* the wobble: every pitch in it up and down together */
     const l = ac.createOscillator(); l.frequency.value = 5.2;
@@ -736,7 +769,8 @@ function keyUp(k){
 }
 function eraseTap(){
   bootUntil = 0;
-  if (ui.view === 'lessons' || ui.view === 'sound') return;   /* (nothing to erase among the lessons, or in a sound) */
+  if (ui.view === 'sound') { if (sndMine(ui.tr) >= 0) say('Hold ARP to erase'); return; }
+  if (ui.view === 'lessons') return;   /* (nothing to erase among the lessons) */
   if (ui.view === 'songs') { say('Hold ARP to erase'); return; }
   if (ui.view === 'edit') {
     const list = pat().t[ui.tr], hit = list.filter(x => x.s <= ui.cur && ui.cur < x.s + x.l);
@@ -752,7 +786,12 @@ function eraseTap(){
 }
 function eraseHold(){
   if (ui.view === 'songs') { eraseSong(ui.sng); return; }     /* the song under the cursor */
-  if (ui.view === 'song' || ui.view === 'lessons' || ui.view === 'sound') return;
+  if (ui.view === 'sound') {          /* a kept sound, no longer kept (the track keeps sounding so: NEW) */
+    const m = sndMine(ui.tr);
+    if (m >= 0) { shelf.mine[m] = null; persist(); say('My ' + (m + 1) + ' erased', 'danger'); }
+    return;
+  }
+  if (ui.view === 'song' || ui.view === 'lessons') return;
   if (!pat().t[ui.tr].length) { say('Track is empty', 'warn'); return; }
   edit(() => { pat().t[ui.tr] = []; });
   say('Cleared ' + TR[ui.tr].name, 'danger');
@@ -839,6 +878,7 @@ function press(b){
     else openSong(ui.sng);
   }
   else if (b === 'REC') ui.rec = !ui.rec;       /* the red disc and the hint line say it */
+  else if (b === 'SAVE' && ui.view === 'sound' && ui.tr) soundKeep(ui.tr);   /* on the sound's screen: the sound, kept */
   else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); }
   else if (b === 'SEL') { if (ui.view === 'songs') copySong(ui.sng); else copyPattern(); }
   else if (b === 'FX') { if (ui.view === 'songs') songBack(); else doUndo(); }
@@ -865,7 +905,12 @@ function turn(e, d){
       if (v !== song.shp[tr][k]) { song.shp[tr][k] = v; saveSoon(); lessonDid(LE.SHAPE + k); }
       return;
     }
-    if (e === 'PRESETS') { song.snd[tr] = ((song.snd[tr] + d) % SOUND.length + SOUND.length) % SOUND.length; shapeReset(tr); saveSoon(); lessonDid(LE.SOUND); return; }
+    if (e === 'PRESETS') { sndPick(tr, sndNext(song.snd[tr], d)); saveSoon(); lessonDid(LE.SOUND); return; }
+    if (e === 'SELECT') {             /* the wave: the shape stays as it is */
+      const v = clamp(song.wav[tr] + d, 0, WAVE.length - 1);
+      if (v !== song.wav[tr]) { song.wav[tr] = v; saveSoon(); lessonDid(LE.WAVE); }
+      return;
+    }
   }
   if (e === 'PRESETS' && ui.view === 'lessons') return;   /* (nothing to change among the lessons: not the pattern, unseen) */
   if (e === 'SELECT') {
@@ -895,7 +940,7 @@ function turn(e, d){
   } else if (e === 'K2') { const v = clamp(song.tempo + d * 2, 60, 200); if (v !== song.tempo) { song.tempo = v; saveSoon(); } say('Tempo ' + song.tempo); }
   else if (e === 'K3') {
     if (TR[ui.tr].kind === 'drum') { say('One kit for now', 'warn'); return; }
-    song.snd[ui.tr] = ((song.snd[ui.tr] + d) % SOUND.length + SOUND.length) % SOUND.length; shapeReset(ui.tr); saveSoon(); say('Sound ' + SOUND[song.snd[ui.tr]][0]);
+    sndPick(ui.tr, sndNext(song.snd[ui.tr], d)); saveSoon(); say('Sound ' + sndName(ui.tr));
   } else if (e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind !== 'drum') {   /* in the editor: a note or a chord */
     ui.chord[ui.tr] = clamp(ui.chord[ui.tr] + d, 0, CHORDS.length - 1);
     say(ui.chord[ui.tr] ? CHORDS[ui.chord[ui.tr]][0] + ' chords' : 'Single notes');
@@ -1065,7 +1110,7 @@ function drawNotes(){
   const GY = 36, GH = 168, rows = drum ? 6 : 12, rh = GH / rows, top = ui.top[tr];
   rect(0, 0, 6, 32, col);
   text('small', 10, 0, T.name, 'text');
-  text('small', 10, 16, drum ? 'KIT' : SOUND[song.snd[tr]][0], 'text-2');
+  text('small', 10, 16, drum ? 'KIT' : sndName(tr), 'text-2');
   patternBlock(67, 0, 40, 32, ui.pat);
   if (ui.rec) recGlyph(113, 8);
   const ch = chordNow(tr);           /* the note at the cursor (the highest; with chords, the lowest: the chord's own) */
@@ -1164,18 +1209,19 @@ function drawLessons(){             /* the lessons, a row each as a track has: a
   }
 }
 function drawSound(){               /* a track's sound: its name and picture, and its four shapes as four columns of eight pieces, one a knob */
-  const tr = ui.tr || 1, T = TR[tr], S = SOUND[song.snd[tr]], xr = 238 - textW('display', S[0]);
+  const tr = ui.tr || 1, T = TR[tr], nm = sndName(tr), xr = 238 - textW('display', nm);
   rect(0, 0, 6, 32, T.color);
   text('small', 10, 0, T.name, 'text');
   text('small', 10, 16, 'SOUND', 'text-2');
-  text('display', xr, 0, S[0], 'text');
-  bitmap(ICON[SND_ICON[S[1]]], xr - 28, 4, T.color);
+  text('display', xr, 0, nm, 'text');
+  bitmap(ICON[SND_ICON[WAVE[song.wav[tr]][1]]], xr - 28, 4, T.color);
   for (let c = 0; c < 4; c++) {
     const xc = 30 + 60 * c;
     for (let i = 0; i < 8; i++) block(xc - 18, 40 + 16 * (7 - i), 36, 14, i < song.shp[tr][c] ? T.color : 'outline', 1);
     textC('tiny', xc, 172, SHAPES[c], 'text-2');
     textC('small', xc, 184, c + 1, 'text');
   }
+  text('small', text('small', 10, 203, 'WAVE', 'text-2') + 6, 203, WAVE[song.wav[tr]][0], 'text');   /* (SELECT) */
 }
 function drawBoot(){
   mark(88, 44, 64);
@@ -1207,7 +1253,7 @@ function present(){                   /* sharp at a whole multiple of the 240 do
 let glowSig = '';
 const ROLES = {                       /* SELECT, ALGORITHM, PRESETS on each screen ('-': nothing there) */
   tracks:['Track', 'Track', 'Pattern'], edit:['Step', 'Track', 'Pattern'], song:['Bar', 'Pattern', 'Pattern'],
-  lessons:['Lesson', 'Lesson', '-'], songs:['Song', 'Row', '-'], sound:['-', 'Track', 'Sound']};
+  lessons:['Lesson', 'Lesson', '-'], songs:['Song', 'Row', '-'], sound:['Wave', 'Track', 'Sound']};
 function updateGlow(){
   let mask = 0;
   if (ui.view === 'edit') {
@@ -1340,7 +1386,7 @@ let resetArmed = 0;
 resetBtn.addEventListener('click', () => {
   if (Date.now() < resetArmed) {
     stopPlay(); undo.length = 0;        /* as on the first day: the demo song alone, nothing learnt, the first lesson */
-    shelf.songs.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; song = demoSong();
+    shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; song = demoSong();
     Object.assign(ui, {tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null, null, null, null], fitKey:'', lsn:0, sng:0}); save();
     resetBtn.textContent = 'Back to new'; resetArmed = 0;
     lesson.on = false; lessonStart(0); say('Like new', 'danger');
@@ -1348,9 +1394,9 @@ resetBtn.addEventListener('click', () => {
 });
 /* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
    o.boot: the opening screen; o.toast: [words, kind] */
-window.__fm1 = {ui, play, lesson, shelf, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
+window.__fm1 = {ui, play, lesson, shelf, sndName, eraseHold, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
   get dirty(){ return dirty; }, get gone(){ return gone; }, save,
-  fresh(){ clearTimeout(saveTimer); shelf.songs.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; dirty = true; song = demoSong(); ui.fitKey = ''; },   /* as on the first day: the demo song, not kept yet */ audio(){ return ensureAudio() ? {ac, bus} : null; }, press, turn, keyDown, keyUp, textW,
+  fresh(){ clearTimeout(saveTimer); shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; dirty = true; song = demoSong(); ui.fitKey = ''; },   /* as on the first day: the demo song, not kept yet */ audio(){ return ensureAudio() ? {ac, bus} : null; }, press, turn, keyDown, keyUp, textW,
   frame(o){
     o = o || {};
     bootUntil = o.boot ? 2e6 : 0;

@@ -76,6 +76,10 @@ class TransferTest {
         assertEquals(8000L, s.ms)                         // 4 bars of 2 s at 120
         assertEquals(3 * 3, s.totalNotes)
         assertNull(Song.parse(ByteArray(4)))              // an erased place: a 4-byte record
+        val old = song(120, intArrayOf(0)).copyOf(Song.SIZE2)   // a song from before waves: version 2, shorter
+        ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN).putInt(0, Song.VER2)
+        assertEquals(1, Song.parse(old)!!.chainLen)
+        assertNull(Song.parse(song(120, intArrayOf(0)).copyOf(Song.SIZE2)))   // (the new version, cut short: not)
         val plan = RenderPlan(s)
         assertEquals(4, plan.loops)                       // over half a minute: 4 times through
         assertEquals(RenderPlan.PLAY_AT + 32_000, plan.stopAt)

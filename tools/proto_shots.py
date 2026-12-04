@@ -76,14 +76,17 @@ SET = """(name) => {
   }
   // a sound's screen: LEAD's, as it comes
   if (name === 'sound') ui.view = 'sound';
-  // MAKE A SOUND (tests/scripts/soundl.txt): LEAD's sound open; the flute picked; its four knobs turned
+  // MAKE A SOUND (tests/scripts/soundl.txt): LEAD's sound open; the flute picked; the wave SAW (NEW); its four knobs
+  // turned; kept as MY 1
   if (name.indexOf('soundl-') === 0 || name === 'lessons-soundl') {
     const n = name === 'soundl-1' ? 1 : name === 'soundl-2' ? 2 : name === 'soundl-4' ? 4 : 11;
     if (n >= 2) ui.view = 'sound';
-    if (n >= 4) { song.snd[2] = 1; song.shp[2] = [4, 3, 4, 4]; }
-    if (n >= 11) song.shp[2] = [6, 2, 6, 7];
+    if (n >= 4) { song.snd[2] = 1; song.wav[2] = 3; song.sld[2] = 0; song.shp[2] = [4, 3, 4, 4]; }
+    if (n >= 11) { song.wav[2] = 4; song.shp[2] = [6, 2, 6, 7]; }
     if (n <= 4) o.toast = ['MAKE A SOUND', 'info'];
-    if (name === 'soundl-done' || name === 'lessons-soundl') shelf.learnt = 8; else les(3, n - 1);
+    if (name === 'soundl-done' || name === 'lessons-soundl') {
+      shelf.learnt = 8; shelf.mine[0] = {wave:4, slide:0, shp:[6, 2, 6, 7]}; song.snd[2] = 20;
+    } else les(3, {1:0, 2:1, 4:3, 11:12}[n]);
     if (name === 'lessons-soundl') ui.view = 'lessons';
   }
   // the songs (tests/scripts/songs.txt): the first day; the cursor on an empty one; a new song in 3, a note put in it;

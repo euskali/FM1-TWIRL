@@ -16,10 +16,12 @@ in one of them.
 - 8 patterns, A to H, 16 steps each (one bar of sixteenths).
 - A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
   SNARE, CLAP, HAT, OPEN.
-- A song: the tempo, a sound, its shape and a level for each track, and a chain of up to 16 pattern slots.
+- A song: the tempo, a sound (its wave, slide and shape) and a level for each track, and a chain of up to 16
+  pattern slots.
 - Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
   apart from the songs (in the settings).
-- Sixteen pitched sounds, and for each track four numbers from 0 to 8 that shape its sound (below).
+- Twenty pitched sounds on twelve waves, and for each track four numbers from 0 to 8 that shape its sound (below).
+  Up to eight sounds of one's own (MY 1 to 8), kept apart from the songs.
 
 ## Screens (240 x 240)
 
@@ -70,7 +72,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | ARP | Erases at the cursor; held for 0.7 s, clears the track in this pattern; in the song, cuts the slot |
 | SEL | Copies the pattern into the next empty pattern and goes there. On the songs' screen: copies the song under the cursor into the next free place (COPIED TO 4), the cursor with it |
 | FX | Undo (with nothing to undo: NOTHING TO UNDO; a lesson that asks for FX still goes on) |
-| SAVE | Saves |
+| SAVE | Saves. On the sound's screen: keeps the sound as MY 1 to 8 |
 | OCT- / OCT+ | The octave of the selected pitched track |
 | SELECT | Moves: the lane (tracks), the step (editor; it stops at 1 and 16), the slot (song), the lesson, the song (songs' screen) |
 | ALGORITHM | Changes the track; up and down the lessons and the songs' screen; in the song, as PRESETS |
@@ -112,10 +114,29 @@ floating point:
 | BELL | two sine waves, the second bending the first (FM); it dies away by itself, or is held | how far the second bends the first |
 | BASS | a triangle with a little square, through a filter | opens the filter |
 
-A sound is an engine, a turn of it, a level, and where its four shapes start from: one line of the table `SOUND` in
-`twirl.c` (and the same line in the prototype). A new sound costs a few bytes and no time.
+A **wave** is an engine with a turn to it and a level: twelve of them, the table `WAVE` in `twirl.c` (and the same
+in the prototype). SELECT picks one on the sound's screen, in this order:
 
-| Sound | Engine | What it is | START RING BRIGHT WOBBLE |
+| Wave | Engine | What it is |
+| --- | --- | --- |
+| SQUARE | BEEP | the square |
+| PULSE | BEEP | a pulse a quarter of the cycle wide |
+| THIN | BEEP | a pulse an eighth wide |
+| SOFT | FLUTE | the triangle |
+| SAW | BUZZ | the saw |
+| SAWS | BUZZ | two saws 13 cents apart, beating against each other |
+| BELL | BELL | the second sine 3.5 times the first |
+| GLASS | BELL | 7 times |
+| WOOD | BELL | 4 times |
+| PLUCK | BELL | the same pitch twice |
+| ORGAN | BELL | the same pitch twice, held |
+| BASS | BASS | the triangle with a little square |
+
+A **sound** is a wave, a slide (none, or one of four, the table `SLIDE`) and where its four shapes start from: one
+line of the table `SOUND`. A new sound costs a few bytes and no time. A track's own sound is kept in the song as its
+wave, its slide and its shape, so changing any of them changes only that track; `song.snd` says where it came from.
+
+| Sound | Engine (wave) | What it is | START RING BRIGHT WOBBLE |
 | --- | --- | --- | --- |
 | BEEP | BEEP | the square | 2 2 4 0 |
 | FLUTE | FLUTE | the triangle, coming in softly, wobbling a little | 4 3 4 4 |
@@ -138,7 +159,9 @@ A sound is an engine, a turn of it, a level, and where its four shapes start fro
 | BOMB | FLUTE | from two octaves up, falling slowly: a whistle coming down | 0 3 4 0 |
 | SLIDE | FLUTE | from an octave down, rising slowly: a slide whistle | 2 3 4 3 |
 
-The first five are the engines as they come, with BRIGHT in the middle. The names of the other fifteen say what
+(Each sound's wave is the one whose description it shares above: GAME is PULSE, HONK THIN, STAR GLASS, and so on;
+MOON is SOFT, which plays it a little quieter than before there were waves.) The first five are the engines as they
+come, with BRIGHT in the middle. The names of the other fifteen say what
 each was built to be like; whether they are, only a listen tells, and nobody has listened yet.
 
 The last four slide: a sound's line can say where its pitch starts (so many 256ths of the note's pitch above it, or
@@ -162,7 +185,26 @@ pieces (36 x 14 on a 16 pitch from y 40, centred on x 30, 90, 150, 210), filled 
 colour as far as the knob stands, the rest outline; under each its word in the tiny face and its knob's number.
 KNOB 1 to 4 turn the four; PRESETS picks another sound, which sets the four to where that sound starts from (so
 does KNOB 3 on the other screens); ALGORITHM changes the track, but not to the drums; the keys play. The hint line:
-KNOBS SHAPE IT.
+KNOBS SHAPE IT. Under the columns, at y 203: WAVE in text-2 and the wave's name in white (SELECT changes it; the
+shape stays as it is).
+
+**What a sound is called**: the sound it came from, while its wave and slide are still that sound's (a shape turned
+does not change a name); with another wave, NEW.
+
+**Sounds kept** (MY 1 to MY 8): SAVE on the sound's screen keeps the track's sound (wave, slide, shape) as the first
+free MY, toast SAVED AS MY 3, and the track's sound is called MY 3 from then on. SAVE on a sound that is MY 3 keeps it
+again in its place (MY 3 SAVED). All eight kept: ERASE ONE FIRST. They are kept in a blob of their own (blob 0,
+`mysnd_t`, 60 bytes), not in a song, so every song can have them: PRESETS (and KNOB 3) goes through the twenty and
+then the kept ones. ARP held on the sound's screen, the track's sound being MY 3: MY 3 ERASED (tapped: HOLD ARP TO
+ERASE); the track keeps sounding as it did, and is called NEW. A song keeps its own copy of each track's sound, so a
+kept sound changed or erased later does not change any song; a song only stops calling it MY 3. Back to new erases
+them all. The blob is written when it is quiet, as the settings are. Twirl for MustacheOS backs up the songs and the
+settings, not this blob.
+
+**Songs from before waves**: `song_t` version 3 adds `wav[4]`, `sld[4]` at its end. A version 2 song (8 bytes shorter)
+is still read: each track is given its sound's wave and slide (`song_read`), and it sounds as it did (MOON a little
+quieter). `tests/old_song_test.py` checks a song read as version 2 against the same song as version 3, screens and
+sound sample for sample.
 
 `tests/sound_test.py` measures all of this in the host's sound: the knobs' two ends, and each sound's start, how it
 lasts, how it ends, how its pitch moves and its first eight harmonics, so that no two are one sound under two names.
@@ -249,14 +291,17 @@ room in the song for one more bar.
 | 1 | ENV OPENS THE SOUND | the sound's screen is open |
 | 2 | KEYS PLAY IT | a key is played there |
 | 3 | PRESETS PICKS ONE | another sound is chosen |
-| 4 | KNOB 1 IS THE START | START has changed |
+| 4 | SELECT PICKS A WAVE | the wave has changed |
 | 5 | KEYS PLAY IT | a key is played |
-| 6 | KNOB 2 IS THE RING | RING has changed |
+| 6 | KNOB 1 IS THE START | START has changed |
 | 7 | KEYS PLAY IT | a key is played |
-| 8 | KNOB 3 IS HOW BRIGHT | BRIGHT has changed |
+| 8 | KNOB 2 IS THE RING | RING has changed |
 | 9 | KEYS PLAY IT | a key is played |
-| 10 | KNOB 4 IS THE WOBBLE | WOBBLE has changed |
+| 10 | KNOB 3 IS HOW BRIGHT | BRIGHT has changed |
 | 11 | KEYS PLAY IT | a key is played |
+| 12 | KNOB 4 IS THE WOBBLE | WOBBLE has changed |
+| 13 | KEYS PLAY IT | a key is played |
+| 14 | SAVE KEEPS IT | SAVE is pressed there (kept as a MY sound; if all eight are taken it still counts) |
 
 **RECORD A TUNE**: playing along with the music and keeping it. On whatever track is selected, in the pattern on
 the screen.
