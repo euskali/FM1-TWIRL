@@ -58,7 +58,9 @@ SET = """(name) => {
     if (n >= 5) { hits(4, [2, 6, 10, 14]); ui.cur = 15; ui.last[0] = 4; }
     if (name === 'beat-1') ui.view = 'tracks';
     if (name === 'beat-1' || name === 'beat-2') o.toast = ['MAKE A BEAT', 'info'];   /* (just started: its name) */
-    if (name === 'beat-done' || name === 'lessons-beat') shelf.learnt = 2; else les(1, n - 1);
+    /* the steps shown: the start, the kicks, the kicks heard (PLAY HEARS THE KICK), the hats (with the snares heard:
+     * SELECT TO A BOX), the beat heard (PLAY HEARS THE BEAT) */
+    if (name === 'beat-done' || name === 'lessons-beat') shelf.learnt = 2; else les(1, [0, 1, 2, 7, 8][n - 1]);
     if (name === 'lessons-beat') ui.view = 'lessons';
   }
   // MAKE A SONG (tests/scripts/songl.txt): A copied to C, a note more in the copy, the copy added as a fifth bar
