@@ -1287,7 +1287,7 @@ static void pat_tile(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t p, uin
 {
     const tw_face_t *f = h >= 32 ? &TW_DISPLAY : &TW_SMALL;
     uint32_t c = PCOL[p % NPAT], ink = c >= K_COBALT ? K_TEXT : K_GROUND;   /* the deep four carry a light letter */
-    char s[4] = {(char)('A' + p % NPAT), 0, 0, 0};
+    char s[12] = {(char)('A' + p % NPAT), 0};              /* (put_u writes the slot number here too) */
     g_block(x, y, w, h, c, h >= 32 ? 2 : 1);
     g_text(f, x + ((w - g_text_w(f, s)) >> 1), y + ((h - f->line) >> 1), s, ink);
     if (label) { put_u(s, label); g_text(&TW_TINY, x + 3, y + 3, s, ink); }

@@ -3,7 +3,7 @@
 What comes next, in the order it should happen. Each step ends with something that can be checked. Sizes are rough:
 S is an evening, M a few, L a week or more.
 
-Last updated 2026-12-03.
+Last updated 2026-12-03 (Twirl for MustacheOS).
 
 ## Where Twirl stands
 
@@ -13,6 +13,8 @@ Last updated 2026-12-03.
   MAKE A SOUND and RECORD A TUNE. GLO shows them.
 - Eight songs, picked from a screen of tiles (LFO); a new one in any free place; erase, and a way back.
 - A count-in and a click for recording.
+- Twirl for MustacheOS (`android/`): the songs backed up to an Android player, played there by the firmware itself,
+  saved for Spotify, put back on the FM-1.
 - Back to new: ARP held while switching on.
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
@@ -75,7 +77,12 @@ Done when: the demo song sounds like something one would want to add to.
       of flash, some 0.2 s to write); switch off and on and find the open song open. (S)
 - [ ] A song's own colour or picture, if numbers and bars are not enough to tell eight apart. (S)
 - [x] Copy a song into a free place, to try something on a copy: SEL on the songs' screen.
-- [ ] The backup page (the kit's `kit_backup.h` is already in): try it, and say in the README how. (S)
+- [x] The songs off the FM-1: Twirl for MustacheOS (`android/`) uses the kit's backup over USB MIDI.
+- [ ] On a real FM-1 and the G7: plug in, back up, erase a song, put it back; does the G7's USB-C work as a host,
+      does it have Android's MIDI service, does the lock let the app open by itself. (S)
+- [ ] Bring a backup file to the app another way (a tablet makes it, the player takes it), if the G7 cannot be a
+      USB host. (S)
+- [ ] A backup page for a computer, in Chrome (Web MIDI), with the same file. (S)
 
 ## 4. More to play with
 

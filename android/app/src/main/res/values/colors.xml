@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MustacheOS palette (SpotKiosk) -->
+    <color name="mo_play">#3BD36E</color>
+    <color name="mo_text">#F2F2F2</color>
+</resources>
