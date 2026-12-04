@@ -1,0 +1,21 @@
+# The editor's cursor staying put. GLO ends the first lesson; EDIT opens LEAD in pattern A; PRESETS back to H (empty);
+# EDIT again: CURSOR STAYS (STAY at the bottom left). C4 goes on step 1 and the cursor stays; D4 takes its place; C4
+# and D4 together are both put in (keys held together add). EDIT again: CURSOR MOVES ON; E4 is added to them and the
+# cursor moves on by the note length, to step 3. The stills are compared dot for dot by tests/look_test.py stay.
+# (buttons: 6 EDIT, 7 GLO; encoders: 6 PRESETS; keys: bit 7 = C4, bit 9 = D4, bit 11 = E4)
+300 btn 7
+500 btn 6
+600 enc 6 -1
+700 btn 6
+800 keys 0x80
+900 keys 0
+1000 keys 0x200
+1100 keys 0
+1200 keys 0x280
+1300 keys 0
+2600 shot
+2700 btn 6
+2800 keys 0x800
+2900 keys 0
+4300 shot
+4400 end

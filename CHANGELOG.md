@@ -5,6 +5,8 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **EDIT again keeps the cursor where it is**, to try notes out: STAY shows at the bottom left, and on a pitched track a
+  new key replaces the notes on that step (keys held together still make a chord). EDIT again: it moves on as before.
 - **Chords.** In the note editor on BASS, LEAD or KEYS, KNOB 4 picks what a key puts in: single notes, or a HAPPY,
   SAD, POWER, DREAMY or SPOOKY chord on that note. The header names the chord and the small keyboard lights its notes.
 - **The editor's cursor stops at step 16**: SELECT, and the step forward after a note, no longer go round to step 1.

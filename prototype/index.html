@@ -131,7 +131,8 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td>SELECT</td><td>Move: track, step, bar, lesson or song (the word beside each knob says what it does on this screen)</td></tr>
           <tr><td>ALGORITHM</td><td>Change track. On the lessons' and songs' screens: up and down</td></tr>
           <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the bar; on the sound's screen, pick a sound</td></tr>
-          <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (20 of them), track level. In the note editor, on BASS, LEAD or KEYS, knob 4 is chords: a key puts in a whole chord on that note (happy, sad, power, dreamy, spooky; all the way down for single notes)</td></tr>
+          <tr><td>EDIT again</td><td>In the note editor: the cursor stays on its step after a key (STAY shows at the bottom left), and a new key there replaces the note, to try notes out. Again: it moves on as before</td></tr>
+<tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (20 of them), track level. In the note editor, on BASS, LEAD or KEYS, knob 4 is chords: a key puts in a whole chord on that note (happy, sad, power, dreamy, spooky; all the way down for single notes)</td></tr>
           <tr><td>ENV</td><td>The track's sound, to shape: knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound</td></tr>
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one. On the songs' screen: copy the song into the next free place</td></tr>
@@ -291,7 +292,7 @@ function saveSoon(){
 loadShelf();
 let song = shelf.songs[shelf.cur] ? copyOf(shelf.songs[shelf.cur]) : shelf.songs.some(x => x) ? newSong() : demoSong();
 if (!shelf.songs.some(x => x)) saveSoon();              /* the first day: the demo song, and it is kept */
-const ui = {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, oct:[0,-2,0,-1], top:[0,47,71,59], last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0]};
+const ui = {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, oct:[0,-2,0,-1], top:[0,47,71,59], last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false};
 const play = {on:false, songMode:false, step:0, chainPos:0, pat:0, next:0, vis:[], vStep:-1, vPat:0, vChain:0, vT:0, timer:0, count0:-1, beat:0};   /* count0: when the count-in began (-1: none) */
 const undo = [];
 const held = {};
@@ -377,6 +378,7 @@ const patEmpty = i => song.p[i].t.every(l => !l.length);
 const learnt = i => ((shelf.learnt | 0) >> i & 1) === 1;
 function lessonStart(which){
   let j = -1;
+  ui.stay = false;                   /* (the lessons count on the cursor moving on) */
   if (which === 1 || which === 2) { /* a beat is made in an empty pattern, a part is copied into one */
     for (let i = which === 2 ? 1 : 0; i < NPAT && j < 0; i++) if (patEmpty((ui.pat + i) % NPAT)) j = (ui.pat + i) % NPAT;
     if (j < 0 || (which === 2 && song.chain.length >= CHAIN_MAX)) {   /* no room in this song: a new one, in a free place */
@@ -709,6 +711,9 @@ function keyDown(k){
     edit(() => {
       if (at(n) >= 0) ns.forEach(m => { const i = at(m); if (i >= 0) list.splice(i, 1); });   /* there: taken away (all of it) */
       else {
+        if (ui.stay && !drum && Object.keys(held).length === 1)   /* staying, pitched, the first key down: it takes the
+                                                                     place of what starts here (keys held together add) */
+          for (let i = list.length - 1; i >= 0; i--) if (list[i].s === ui.cur) list.splice(i, 1);
         const add = ns.filter(m => at(m) < 0);
         if (list.length + add.length > MAXN) { say('Pattern is full', 'warn'); did = false; }
         else { add.forEach(m => list.push({s:ui.cur, l:drum ? 1 : Math.min(ui.len, STEPS - ui.cur), n:m})); pendingAdvance = true; }
@@ -726,7 +731,7 @@ function keyUp(k){
   }
   if (pendingAdvance && !Object.keys(held).length) {   /* the cursor moves on; at the last step it stays (no going round) */
     pendingAdvance = false;
-    if (ui.view === 'edit') ui.cur = Math.min(ui.cur + (TR[ui.tr].kind === 'drum' ? 1 : ui.len), STEPS - 1);
+    if (ui.view === 'edit' && !ui.stay) ui.cur = Math.min(ui.cur + (TR[ui.tr].kind === 'drum' ? 1 : ui.len), STEPS - 1);
   }
 }
 function eraseTap(){
@@ -810,6 +815,7 @@ function press(b){
   if (b === 'HOME') { ui.view = 'tracks'; lessonDid(LE.HOME); }
   else if (b === 'EDIT') {           /* from the song: the bar under the cursor is the pattern opened */
     if (ui.view === 'song' && ui.slot < song.chain.length && !(play.on && play.songMode)) ui.pat = song.chain[ui.slot];
+    if (ui.view === 'edit') { ui.stay = !ui.stay; say(ui.stay ? 'Cursor stays' : 'Cursor moves on'); }   /* again: stay put, or move on */
     ui.view = 'edit'; lessonDid(LE.EDIT);
   }
   else if (b === 'SEQ') { ui.view = 'song'; ui.slot = clamp(ui.slot, 0, Math.min(song.chain.length, CHAIN_MAX - 1)); lessonDid(LE.SONG); }
@@ -1105,6 +1111,7 @@ function drawNotes(){
   if (play.on && play.vStep >= 0 && play.vPat === ui.pat) playhead(play.vStep, GY, GH - 1, ui.rec);
   for (let i = 0; i < 4; i++) text('tiny', stepX(4 * i) + 2, 211, i + 1, 'text-2');
   textR('small', 58, 206, (ui.cur + 1 < 10 ? '0' : '') + (ui.cur + 1), 'text');
+  if (ui.stay) text('tiny', 2, 211, 'STAY', 'text');   /* the cursor stays put (EDIT again) */
 }
 function drawSong(){
   const n = song.chain.length;

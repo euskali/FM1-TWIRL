@@ -45,6 +45,7 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     # the songs: the demo kept in place 1, the new one open in place 2
     "fullbeat": {1900: "lessons-2", 2300: "fullbeat-1", 3500: "fullbeat-2"},
     "chords": {2500: "chord-1", 4200: "chord-2"},
+    "stay": {2600: "stay-1", 4300: "stay-2"},
     # the count-in: REC on; its first beat; its third; the pattern on its third step, recording
     "rec": {1700: "rec-armed", 2100: "count-1", 3300: "count-3", 4575: "rec-step-3"},
     # switched off and on (the runs share what is saved): the lesson done is still done, the sound as it was left;

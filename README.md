@@ -55,7 +55,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 
 | Control | Does |
 | --- | --- |
-| HOME / EDIT / SEQ | Tracks view / note editor / song |
+| HOME / EDIT / SEQ | Tracks view / note editor / song. EDIT again in the editor: the cursor stays put after a key, to try notes out (STAY) |
 | PLAY | Loops the pattern; from the song view, plays the chain |
 | REC | While playing, the keys record into the pattern. PLAY with REC on: a bar is counted in first |
 | ARP | Erases at the cursor; held, clears the track |
