@@ -5,6 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Chords.** In the note editor on BASS, LEAD or KEYS, KNOB 4 picks what a key puts in: single notes, or a HAPPY,
+  SAD, POWER, DREAMY or SPOOKY chord on that note. The header names the chord and the small keyboard lights its notes.
+- **The editor's cursor stops at step 16**: SELECT, and the step forward after a note, no longer go round to step 1.
 - **MAKE A BEAT has a listen after each drum**: PLAY HEARS THE KICK, PLAY HEARS THE SNARE, PLAY HEARS THE BEAT,
   each followed by PLAY STOPS IT, so what each drum adds is heard on its own (ten steps, from six).
 - **MAKE A BEAT shows where the hits go.** It said KICK ON 1 2 3 4 but not how to get from one beat to the next: a hit

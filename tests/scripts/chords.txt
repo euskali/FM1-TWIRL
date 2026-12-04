@@ -1,0 +1,20 @@
+# Chords, and the editor's last step. GLO ends the first lesson; EDIT opens LEAD (selected at power-on) in pattern A;
+# PRESETS back to H (empty); KNOB 4 four on: DREAMY CHORDS; SELECT to step 5; a key (C4) puts in C E G B there, two
+# steps long; SELECT back to 5: the header says C4 DREAMY and the small keyboard lights the four. Then SELECT far to the
+# right: it stops at 16 (it does not go round); a key there puts the chord in, one step long, and the cursor stays.
+# The stills are compared dot for dot by tests/look_test.py chords.
+# (buttons: 6 EDIT, 7 GLO; encoders: 0 SELECT, 5 KNOB 4, 6 PRESETS; keys: bit 7 = C4)
+300 btn 7
+500 btn 6
+600 enc 6 -1
+700 enc 5 4
+800 enc 0 4
+900 keys 0x80
+1000 keys 0
+1100 enc 0 -2
+2500 shot
+2600 enc 0 20
+2700 keys 0x80
+2800 keys 0
+4200 shot
+4300 end

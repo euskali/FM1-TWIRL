@@ -635,6 +635,7 @@ static struct {
     uint8_t top[NTRK], last[NTRK];              /* the editor: the top row's note, the last note played (255: none) */
     uint8_t fit_trk, fit_pat;
     uint8_t lsn, sng;                           /* the lessons, the songs: the one under the cursor */
+    uint8_t chord[NTRK];                        /* the editor, a pitched track: what a key puts in (CHORD; 0: a note) */
 } ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59}, {255, 255, 255, 255}, 255, 255, 0, 0};
 static uint32_t redraw = 1, dirty, t_change, save_req;
 static char toast[32];                          /* the result in a word or two, over the middle, for about a second */
@@ -945,6 +946,24 @@ static void ensure_visible(uint32_t t, uint32_t n)
     else if (n + 11u < ui.top[t]) ui.top[t] = (uint8_t)(n + 11u);
 }
 
+/* chords: in the editor, on a pitched track, KNOB 4 turns a key into a chord on its note (the note at the bottom). Named
+ * for how they feel; a chord is just its notes, side by side on one step */
+static const struct { const char *name; uint8_t n, iv[4]; } CHORD[] = {
+    {"NOTES", 1, {0}},                          /* (a key, a note: as ever) */
+    {"HAPPY", 3, {0, 4, 7}},                    /* major */
+    {"SAD", 3, {0, 3, 7}},                      /* minor */
+    {"POWER", 3, {0, 7, 12}},                   /* the root, its fifth, its octave */
+    {"DREAMY", 4, {0, 4, 7, 11}},               /* major seventh */
+    {"SPOOKY", 3, {0, 3, 6}},                   /* diminished */
+};
+#define NCHORD (sizeof CHORD / sizeof CHORD[0])
+static uint32_t chord_now(uint32_t t) { return ui.view == V_EDIT && t ? ui.chord[t] % NCHORD : 0u; }
+static uint32_t chord_n(uint32_t ch, uint32_t root, uint32_t j)   /* its j-th note, or 255 past the top */
+{
+    uint32_t n = root + CHORD[ch].iv[j];
+    return n > 127u ? 255u : n;
+}
+
 /* the keys */
 static const uint8_t WIDX[27] = {0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12, 13, 14, 14, 15};
 static uint32_t key_value(uint32_t k)           /* what key k plays on the selected track: a drum, or a note */
@@ -952,26 +971,35 @@ static uint32_t key_value(uint32_t k)           /* what key k plays on the selec
     if (!ui.trk) return WIDX[k] % NDRUM;
     return (uint32_t)clampi((int32_t)(KEY0 + k) + 12 * song.oct[ui.trk], 12, 119);
 }
-static struct { uint8_t on, trk, n, rec, rs, rpat; uint32_t t0; } held[27];
+static struct { uint8_t on, trk, n, ch, rec, rs, rpat; uint32_t t0; } held[27];   /* (ch: the chord it put in) */
 static uint32_t nheld, pending_adv;
 
+static int rec_put(pat_t *p, uint32_t t, uint32_t st, uint32_t ch, uint32_t root, uint32_t late)   /* a key recorded,
+                                                 * its chord with it: one step long for now (the key's release sets it) */
+{
+    uint32_t j, n;
+    int i;
+    for (j = 0; j < CHORD[ch].n; j++)
+        if ((n = chord_n(ch, root, j)) != 255u && (i = note_find(p, t, st, n)) >= 0) note_del(p, t, (uint32_t)i);
+    for (j = 0; j < CHORD[ch].n; j++)
+        if ((n = chord_n(ch, root, j)) != 255u && note_add(p, t, st, 1, n, late) < 0) { say("PATTERN IS FULL", TK_WARN); return -1; }
+    return 0;
+}
 static void key_down(uint32_t k)
 {
-    uint32_t t = ui.trk, n = key_value(k);
+    uint32_t t = ui.trk, n = key_value(k), ch = chord_now(t), j, m;
     int i;
     if (held[k].on) return;
-    held[k].on = 1; held[k].trk = (uint8_t)t; held[k].n = (uint8_t)n; held[k].rec = 0;
+    held[k].on = 1; held[k].trk = (uint8_t)t; held[k].n = (uint8_t)n; held[k].ch = (uint8_t)ch; held[k].rec = 0;
     nheld++;
-    ev_put(EV_ON, t, n);
+    for (j = 0; j < CHORD[ch].n; j++) if ((m = chord_n(ch, n, j)) != 255u) ev_put(EV_ON, t, m);
     ui.last[t] = (uint8_t)n;
     ensure_visible(t, n);
     if (ui.view == V_SOUND) lesson_did(LE_KEY);
     if (ui.rec && clk_run && sq_step < NSTEP) { /* recording: at the step that sounds now, or the next if it is nearer */
         uint32_t tick = sq_tick, tb = tick % 96u, st = (tb + 3u) / 6u % NSTEP, pat = sq_pat;
-        pat_t *p = &song.p[pat];
         undo_push(pat);
-        if ((i = note_find(p, t, st, n)) >= 0) note_del(p, t, (uint32_t)i);
-        if (note_add(p, t, st, 1, n, tb % 6u >= 3u) < 0) say("PATTERN IS FULL", TK_WARN);
+        rec_put(&song.p[pat], t, st, ch, n, tb % 6u >= 3u);
         held[k].rec = 1; held[k].rs = (uint8_t)st; held[k].rpat = (uint8_t)pat; held[k].t0 = tick;
         edited();
         lesson_did(LE_RECNOTE);
@@ -979,44 +1007,53 @@ static void key_down(uint32_t k)
                                                  * (half a step) is the first step's */
         if (sq_left && sq_left <= 3u) {
             uint32_t pat = sq_song ? song.chain[sq_slot_req < song.chain_len ? sq_slot_req : 0u] % NPAT : ui.pat;
-            pat_t *p = &song.p[pat];
             undo_push(pat);
-            if ((i = note_find(p, t, 0, n)) >= 0) note_del(p, t, (uint32_t)i);
-            if (note_add(p, t, 0, 1, n, 1) < 0) say("PATTERN IS FULL", TK_WARN);
+            rec_put(&song.p[pat], t, 0, ch, n, 1);
             held[k].rec = 1; held[k].rs = 0; held[k].rpat = (uint8_t)pat; held[k].t0 = 0;
             edited();
             lesson_did(LE_RECNOTE);
         }
-    } else if (ui.view == V_EDIT) {             /* step by step: at the cursor */
+    } else if (ui.view == V_EDIT) {             /* step by step: at the cursor (a chord: all its notes) */
         pat_t *p = &song.p[ui.pat];
-        uint32_t l = t ? ui.len : 1u;
+        uint32_t l = t ? ui.len : 1u, need = 0;
         if (l > NSTEP - ui.cur) l = NSTEP - ui.cur;
         undo_push(ui.pat);
-        if ((i = note_find(p, t, ui.cur, n)) >= 0) { note_del(p, t, (uint32_t)i); lesson_did(LE_NOTE); }   /* (taken away counts too) */
-        else if (note_add(p, t, ui.cur, l, n, 0) >= 0) { pending_adv = 1; lesson_did(LE_NOTE); }
-        else say("PATTERN IS FULL", TK_WARN);
+        if (note_find(p, t, ui.cur, n) >= 0) {  /* there: taken away (a chord, all of it) */
+            for (j = 0; j < CHORD[ch].n; j++)
+                if ((m = chord_n(ch, n, j)) != 255u && (i = note_find(p, t, ui.cur, m)) >= 0) note_del(p, t, (uint32_t)i);
+            lesson_did(LE_NOTE);                /* (taken away counts too) */
+        } else {
+            for (j = 0; j < CHORD[ch].n; j++) need += (m = chord_n(ch, n, j)) != 255u && note_find(p, t, ui.cur, m) < 0;
+            if (p->cnt[t] + need > MAXN) say("PATTERN IS FULL", TK_WARN);
+            else {
+                for (j = 0; j < CHORD[ch].n; j++)
+                    if ((m = chord_n(ch, n, j)) != 255u && note_find(p, t, ui.cur, m) < 0) note_add(p, t, ui.cur, l, m, 0);
+                pending_adv = 1; lesson_did(LE_NOTE);
+            }
+        }
         edited();
     }
     redraw = 1;
 }
 static void key_up(uint32_t k)
 {
+    uint32_t j, m, ch = held[k].ch;
     if (!held[k].on) return;
     held[k].on = 0;
     nheld--;
-    ev_put(EV_OFF, held[k].trk, held[k].n);
-    if (held[k].rec && held[k].trk) {           /* a recorded note is as long as the key was held */
+    for (j = 0; j < CHORD[ch].n; j++) if ((m = chord_n(ch, held[k].n, j)) != 255u) ev_put(EV_OFF, held[k].trk, m);
+    if (held[k].rec && held[k].trk) {           /* a recorded note (a chord) is as long as the key was held */
         pat_t *p = &song.p[held[k].rpat];
-        int i = note_find(p, held[k].trk, held[k].rs, held[k].n);
-        if (i >= 0) {
-            uint32_t l = (sq_tick - held[k].t0 + 3u) / 6u;
-            p->n[held[k].trk][i].l = (uint8_t)clampi((int32_t)l, 1, (int32_t)(NSTEP - held[k].rs));
-            edited();
+        uint32_t l = (sq_tick - held[k].t0 + 3u) / 6u;
+        for (j = 0; j < CHORD[ch].n; j++) {
+            int i = (m = chord_n(ch, held[k].n, j)) != 255u ? note_find(p, held[k].trk, held[k].rs, m) : -1;
+            if (i >= 0) { p->n[held[k].trk][i].l = (uint8_t)clampi((int32_t)l, 1, (int32_t)(NSTEP - held[k].rs)); edited(); }
         }
     }
-    if (pending_adv && !nheld) {                /* all keys up: the cursor moves on, so a chord lands on one step */
+    if (pending_adv && !nheld) {                /* all keys up: the cursor moves on, so a chord lands on one step; at
+                                                 * the last step it stays (it does not go round to the first) */
         pending_adv = 0;
-        if (ui.view == V_EDIT) ui.cur = (uint8_t)((ui.cur + (ui.trk ? ui.len : 1u)) % NSTEP);
+        if (ui.view == V_EDIT) ui.cur = (uint8_t)clampi((int32_t)ui.cur + (int32_t)(ui.trk ? ui.len : 1u), 0, (int32_t)NSTEP - 1);
     }
     redraw = 1;
 }
@@ -1192,7 +1229,7 @@ static void enc_turn(uint32_t enc, int32_t d)
     switch (enc) {
     case ENC_SELECT:
         if (ui.view == V_TRACKS) { ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3); if (ui.trk != t) lesson_did(LE_TRACK); }
-        else if (ui.view == V_EDIT) { ui.cur = (uint8_t)(((int32_t)ui.cur + d) & 15); lesson_did(LE_MOVE); }
+        else if (ui.view == V_EDIT) { ui.cur = (uint8_t)clampi((int32_t)ui.cur + d, 0, (int32_t)NSTEP - 1); lesson_did(LE_MOVE); }   /* (no going round) */
         else if (ui.view == V_LESSONS) ui.lsn = (uint8_t)clampi((int32_t)ui.lsn + d, 0, (int32_t)NLESSON - 1);
         else if (ui.view == V_SONG) ui.slot = (uint8_t)clampi((int32_t)ui.slot + d, 0, song.chain_len < CHAIN_MAX ? song.chain_len : CHAIN_MAX - 1);
         break;
@@ -1249,6 +1286,11 @@ static void enc_turn(uint32_t enc, int32_t d)
         break;
     case ENC_KNOB4: {
         char s[24];
+        if (ui.view == V_EDIT && t) {           /* in the editor, a pitched track: what a key puts in, a note or a chord */
+            ui.chord[t] = (uint8_t)clampi((int32_t)(ui.chord[t] % NCHORD) + d, 0, (int32_t)NCHORD - 1);
+            if (ui.chord[t]) say_s(CHORD[ui.chord[t]].name, " CHORDS", TK_INFO); else say("SINGLE NOTES", TK_INFO);
+            break;
+        }
         song.lvl[t] = (uint8_t)clampi((int32_t)song.lvl[t] + d, 0, 8);
         edited();
         put_u(put(put(s, TNAME[t]), " LEVEL "), song.lvl[t]);
@@ -1395,7 +1437,7 @@ static void draw_hint(void)
         return;
     }
     if (ui.rec) d_hint("REC", K_RECORD, !clk_run ? " PRESS PLAY" : sq_beat ? " GET READY" : " PLAY THE KEYS");
-    else if (ui.view == V_EDIT) d_hint("KEYS", K_TEXT, ui.trk ? " ADD NOTES" : " ADD HITS");
+    else if (ui.view == V_EDIT) d_hint("KEYS", K_TEXT, !ui.trk ? " ADD HITS" : chord_now(ui.trk) ? " ADD CHORDS" : " ADD NOTES");
     else if (ui.view == V_SONG) d_hint("PRESETS", K_TEXT, ui.slot >= song.chain_len ? " ADDS A BAR" : " CHANGES IT");
     else if (!(q->cnt[0] | q->cnt[1] | q->cnt[2] | q->cnt[3])) d_hint("EDIT", K_TEXT, " TO ADD NOTES");
     else { put(put(s, " OPENS "), TNAME[ui.trk]); d_hint("EDIT", K_TEXT, s); }
@@ -1473,7 +1515,7 @@ static void draw_edit(void)
 {
     static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     const pat_t *q = &song.p[ui.pat];
-    uint32_t t = ui.trk, i, r, shown = 255, here = 0, col = TCOL[t];
+    uint32_t t = ui.trk, i, r, shown = 255, here = 0, col = TCOL[t], ch;
     int32_t gy = 36, gh = 168, rows = t ? 12 : 6, rh = t ? 14 : 28, top;
     char s[16], *p;
     if (ui.fit_trk != t || ui.fit_pat != ui.pat) { fit_window(t); ui.fit_trk = (uint8_t)t; ui.fit_pat = ui.pat; }
@@ -1483,8 +1525,11 @@ static void draw_edit(void)
     g_text(&TW_SMALL, 10, 16, t ? SOUND[song.snd[t] % NSND].name : "KIT", K_TEXT_2);
     pat_tile(67, 0, 40, 32, ui.pat, 0);
     if (ui.rec) d_rec(113, 8);
-    for (i = 0; i < q->cnt[t]; i++)             /* the note at the cursor (the highest), else the last one played */
-        if (q->n[t][i].s <= ui.cur && ui.cur < (uint32_t)q->n[t][i].s + q->n[t][i].l && (!here || q->n[t][i].n > shown)) {
+    ch = chord_now(t);
+    for (i = 0; i < q->cnt[t]; i++)             /* the note at the cursor (the highest; with chords, the lowest: the
+                                                 * chord's own), else the last one played */
+        if (q->n[t][i].s <= ui.cur && ui.cur < (uint32_t)q->n[t][i].s + q->n[t][i].l
+            && (!here || (ch ? q->n[t][i].n < shown : q->n[t][i].n > shown))) {
             shown = q->n[t][i].n; here = 1;
         }
     if (!here) shown = ui.last[t];
@@ -1496,9 +1541,11 @@ static void draw_edit(void)
         } else {
             p = put(s, NAME[shown % 12u]);
             *p++ = (char)('0' + shown / 12u - 1u); *p = 0;
-            g_text_r(&TW_DISPLAY, 238, 0, s, here ? K_TEXT : K_TEXT_2);
+            if (ch) g_text_r(&TW_SMALL, 238, 0, s, here ? K_TEXT : K_TEXT_2);   /* with chords: the note, small, */
+            else g_text_r(&TW_DISPLAY, 238, 0, s, here ? K_TEXT : K_TEXT_2);
         }
     }
+    if (ch) g_text_r(&TW_SMALL, 238, 16, CHORD[ch].name, col);   /* and the chord under it, in the track's colour */
     for (r = 0; r < (uint32_t)rows; r++) {
         int32_t y = gy + (int32_t)r * rh;
         if (!t) {                               /* a row a drum, the low ones at the bottom: its picture, then its name */
@@ -1516,7 +1563,8 @@ static void draw_edit(void)
             int bl = black(n);
             if (bl) { g_rect(0, y, 36, rh - 1, K_GROUND); g_rect(36, y + 6, 24, 1, K_GROUND); }
             else if (r > 0u && !black(n + 1u)) g_rect(0, y - 1, 60, 1, K_GROUND);   /* E and F, B and C: a line between */
-            if (n == shown) g_rect(0, y, bl ? 36 : 60, rh - 1, col);
+            for (i = 0; i < CHORD[ch].n; i++)   /* the note shown lit; with chords, the chord's notes on it */
+                if (shown != 255u && n == chord_n(ch, shown, i)) g_rect(0, y, bl ? 36 : 60, rh - 1, col);
             if (n % 12u == 0u) { s[0] = 'C'; s[1] = (char)('0' + n / 12u - 1u); s[2] = 0; g_text(&TW_TINY, 46, y + 3, s, K_GROUND); }
         }
     }

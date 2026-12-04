@@ -62,7 +62,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | SEL | Copies the pattern into the next empty one. On the songs' screen: the song, into the next free place |
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
-| KNOB 1 to 4 | Note length, tempo, sound, track level |
+| KNOB 1 to 4 | Note length, tempo, sound, track level (in the note editor, KNOB 4 picks chords: a key puts in a whole chord) |
 | ENV | The selected track's sound: KNOB 1 to 4 are START, RING, BRIGHT, WOBBLE; PRESETS picks another sound |
 | LFO | The songs; again: opens the one under the cursor. There: ARP held erases a song, FX brings it back |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
