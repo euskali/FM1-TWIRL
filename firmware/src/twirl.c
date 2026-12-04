@@ -853,6 +853,20 @@ static void lesson_poll(void)                   /* every pass */
     ev = LESSONS[lesson_which].step[lesson_step].ev;
     if (ev >= LS_DRUMS && lesson_state(ev)) lesson_next();
 }
+static uint32_t lesson_boxes(uint32_t *drum)    /* MAKE A BEAT, on the drums: the steps where the drum asked for still
+                                                 * goes (a bit a step), drawn as empty boxes in its row */
+{
+    static const uint16_t AT[3] = {0x1111u, 0x1010u, 0x4444u};   /* kick on 1 2 3 4, snare on 2 and 4, hats between */
+    static const uint8_t DR[3] = {0, 2, 4};
+    uint32_t ev, k, m, s;
+    if (!lesson_on || ui.view != V_EDIT || ui.trk) return 0;
+    ev = LESSONS[lesson_which].step[lesson_step].ev;
+    if (ev < LS_KICKS || ev > LS_HATS) return 0;
+    k = ev - LS_KICKS; *drum = DR[k]; m = AT[k];
+    for (s = 0; s < NSTEP; s++)
+        if ((m >> s & 1u) && note_find(&song.p[ui.pat], 0, s, DR[k]) >= 0) m &= ~(1u << s);
+    return m;
+}
 static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it asks for now -> what to light: a button, L_KEYS,
                                                                     * L_DRUMKEYS + a drum, or L_NOBTN */
 {
@@ -865,6 +879,10 @@ static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it as
         *ctl = "SEQ"; *words = " SHOWS THE SONG"; return BTN_SEQ;
     }
     if (drums && ui.trk && ui.view == V_EDIT) { *ctl = "ALGORITHM"; *words = " TO DRUM"; return L_NOBTN; }   /* another track is open */
+    if (q->btn >= L_DRUMKEYS && q->btn < L_DRUMKEYS + NDRUM && ui.view == V_EDIT) {   /* the cursor not on a box: move */
+        uint32_t d, m = lesson_boxes(&d);
+        if (m && !(m >> ui.cur & 1u)) { *ctl = "SELECT"; *words = " TO A BOX"; return L_NOBTN; }
+    }
     if (q->ev == LE_RECNOTE && !ui.rec) { *ctl = "REC"; *words = " IS FOR RECORDING"; return BTN_REC; }   /* (keys record only so) */
     if (q->ev == LE_RECNOTE && !clk_run) { *ctl = "PLAY"; *words = " COUNTS YOU IN"; return BTN_PLAY; }
     *ctl = q->ctl;
@@ -1499,6 +1517,11 @@ static void draw_edit(void)
     }
     g_rect(step_x(ui.cur), gy, 10, gh - 1, K_OUTLINE);
     for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), gy, 1, gh - 1, K_OUTLINE);
+    if (!t) {                                   /* MAKE A BEAT: where the hits go, as empty boxes */
+        uint32_t d = 0, m = lesson_boxes(&d);
+        for (i = 0; i < NSTEP; i++)
+            if (m >> i & 1u) g_frame(step_x(i), gy + (5 - (int32_t)d) * rh + 4, 10, rh - 9, col, 1, 0);
+    }
     for (i = 0; i < q->cnt[t]; i++) {
         int32_t x = step_x(q->n[t][i].s), n = q->n[t][i].n;
         if (!t) note_block(x, gy + (5 - n) * rh + 4, 10, rh - 9, col);
