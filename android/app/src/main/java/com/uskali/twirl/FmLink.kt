@@ -136,10 +136,10 @@ object Transfer {
 
     private fun regions(h: Bk.Hello): Pair<Int, Int> {
         // HELLO lists the settings, the blobs and the slots (the SMK-37 adds its owner tag before the slots)
-        if (h.board != 0 || h.regions.size < 3) throw NotTwirl("not an FM-1 running Twirl (${h.name})")
-        if (!h.name.startsWith("TWIRL")) throw NotTwirl("this FM-1 runs ${h.name}")
+        if (h.board != 0 || h.regions.size < 3) throw NotTwirl("This isn't an FM-1 running Twirl (${h.name}).")
+        if (!h.name.startsWith("TWIRL")) throw NotTwirl("This FM-1 runs ${h.name}, not Twirl.")
         val slots = h.regions.last()
-        if (slots.sectors != Store.NSLOT * Store.SLOT_SECT) throw NotTwirl("unexpected flash layout")
+        if (slots.sectors != Store.NSLOT * Store.SLOT_SECT) throw NotTwirl("This Twirl keeps its songs in a way this app doesn't know.")
         return h.regions[0].at to slots.at
     }
 
@@ -160,7 +160,7 @@ object Transfer {
     }
 
     fun backup(s: FmLink.Session, progress: (Int, Int) -> Unit): BackupFile {
-        val h = s.hello ?: throw NotTwirl("no answer")
+        val h = s.hello ?: throw NotTwirl("The FM-1 didn't answer.")
         val (setAt, slotsAt) = regions(h)
         progress(0, Store.NSLOT + 1)
         val settings = readRecord(s, setAt, Store.STORE_MAGIC, Store.SECTOR_MAX)

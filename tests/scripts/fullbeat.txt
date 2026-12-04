@@ -1,0 +1,20 @@
+# A lesson that needs room the song does not have: every pattern of the demo song used (SEL copies A into the six
+# empty ones), MAKE A BEAT is picked with ALGORITHM (down the list) and started with GLO: it opens a new song in the
+# next free place and starts there, in its empty pattern A on the drums, saying its name. LFO: the demo song was kept
+# in place 1 first, the new one is open in place 2. Compared dot for dot by tests/look_test.py fullbeat.
+# (buttons: 3 SEL, 5 LFO, 7 GLO; encoders: 1 ALGORITHM)
+300 btn 7
+350 btn 3
+400 btn 3
+450 btn 3
+500 btn 3
+550 btn 3
+600 btn 3
+1600 btn 7
+1700 enc 1 1
+1900 shot
+2000 btn 7
+2300 shot
+3300 btn 5
+3500 shot
+3800 end

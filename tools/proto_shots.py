@@ -123,6 +123,12 @@ SET = """(name) => {
     if (name === 'recl-done' || name === 'lessons-recl') shelf.learnt = 16; else les(4, n - 1);
     if (name === 'lessons-recl') ui.view = 'lessons';
   }
+  // a lesson with no room in the song (tests/scripts/fullbeat.txt): MAKE A BEAT in a new song in place 2
+  if (name === 'fullbeat-1' || name === 'fullbeat-2') {
+    shelf.songs[0] = f.demoSong(); shelf.cur = 1; f.song = f.newSong(); song = f.song;
+    Object.assign(ui, {tr:0, pat:0, cur:0}); les(1, 0);
+    if (name === 'fullbeat-1') o.toast = ['MAKE A BEAT', 'info']; else Object.assign(ui, {view:'songs', sng:1});
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -134,7 +140,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new"]
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2"]
 
 
 def main():

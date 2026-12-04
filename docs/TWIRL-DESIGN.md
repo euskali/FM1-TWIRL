@@ -64,17 +64,17 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 
 | Control | Does |
 | --- | --- |
-| HOME / EDIT / SEQ | Tracks view / note editor / song |
+| HOME / EDIT / SEQ | Tracks view / note editor / song. EDIT from the song opens the bar under the cursor |
 | PLAY | Loops the current pattern; from the song view, plays the chain from the cursor |
 | REC | While playing, the keys record at the playhead (to the nearest step, the length from how long a key is held). PLAY with REC on: a bar is counted in first |
 | ARP | Erases at the cursor; held for 0.7 s, clears the track in this pattern; in the song, cuts the slot |
 | SEL | Copies the pattern into the next empty pattern and goes there. On the songs' screen: copies the song under the cursor into the next free place (COPIED TO 4), the cursor with it |
-| FX | Undo |
+| FX | Undo (with nothing to undo: NOTHING TO UNDO; a lesson that asks for FX still goes on) |
 | SAVE | Saves |
 | OCT- / OCT+ | The octave of the selected pitched track |
-| SELECT | Moves: the lane (tracks), the step (editor), the slot (song) |
-| ALGORITHM | Changes the track |
-| PRESETS | Changes the pattern; in the song, changes or adds the slot |
+| SELECT | Moves: the lane (tracks), the step (editor), the slot (song), the lesson, the song (songs' screen) |
+| ALGORITHM | Changes the track; up and down the lessons and the songs' screen; in the song, as PRESETS |
+| PRESETS | Changes the pattern; in the song, changes or adds the slot; on the sound's screen, picks a sound; on the lessons' and songs' screens, nothing |
 | KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level |
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
@@ -186,8 +186,10 @@ switched on until it has been gone through to its end once (that is saved with t
 | 9 | SEQ SHOWS THE SONG | SEQ is pressed |
 | 10 | PLAY PLAYS THE SONG | the song starts from the song screen |
 
-**MAKE A BEAT**: a drum beat from nothing. It starts in the first empty pattern, on the drums (with no empty
-pattern left: NO EMPTY PATTERN, and it does not start).
+**MAKE A BEAT**: a drum beat from nothing. It starts in the first empty pattern, on the drums. With no empty
+pattern left, it opens a new song in the next free place and starts there (the song that was open is kept first);
+with no free place either: NO EMPTY PATTERN, and it does not start. MAKE A SONG does the same when it finds no empty
+pattern or the song has 16 bars.
 
 | | The hint | Done when |
 | --- | --- | --- |
@@ -238,7 +240,7 @@ the screen.
 | --- | --- | --- |
 | 1 | REC IS FOR RECORDING | REC is on |
 | 2 | PLAY COUNTS YOU IN | the music starts (a bar is counted in first) |
-| 3 | KEYS PLAY ALONG | a key has been recorded (while it still counts in, the keys only sound) |
+| 3 | KEYS PLAY ALONG | a key has been recorded (while it still counts in, the keys only sound; with REC off or nothing playing, the hint says REC IS FOR RECORDING or PLAY COUNTS YOU IN instead) |
 | 4 | PLAY STOPS IT | it stops |
 | 5 | REC SWITCHES IT OFF | REC is off |
 | 6 | PLAY PLAYS IT BACK | the music starts |

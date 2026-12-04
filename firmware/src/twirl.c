@@ -787,7 +787,8 @@ static const struct { const char *name; const lstep_t *step; uint8_t n; } LESSON
     {"MAKE A SOUND", L_SOUND, sizeof L_SOUND / sizeof L_SOUND[0]},
     {"RECORD A TUNE", L_REC, sizeof L_REC / sizeof L_REC[0]},
 };
-static uint8_t lesson_on, lesson_which, lesson_step;
+static uint8_t lesson_on, lesson_which, lesson_step, lesson_after;   /* (lesson_after: 1 + the lesson to start once a new
+                                                                       * song is open) */
 static int pat_empty(uint32_t i) { return !(song.p[i].cnt[0] | song.p[i].cnt[1] | song.p[i].cnt[2] | song.p[i].cnt[3]); }
 static void lesson_start(uint32_t which)
 {
@@ -796,8 +797,12 @@ static void lesson_start(uint32_t which)
     if (which == 1u || which == 2u) {           /* a beat is made in an empty pattern, a part is copied into one */
         for (i = which == 2u; i < NPAT && j == NPAT; i++)
             if (pat_empty((ui.pat + i) % NPAT)) j = (ui.pat + i) % NPAT;
-        if (j == NPAT) { say("NO EMPTY PATTERN", TK_WARN); return; }
-        if (which == 2u && song.chain_len >= CHAIN_MAX) { say("THE SONG IS FULL", TK_WARN); return; }
+        if (j == NPAT || (which == 2u && song.chain_len >= CHAIN_MAX)) {   /* no room in this song: a new one, in a free place */
+            for (i = 1; i < NSONG && shelf[(prefs.cur + i) % NSONG].used; i++) {}
+            if (i < NSONG) { lesson_after = (uint8_t)(which + 1u); job_ask(JOB_OPEN, (prefs.cur + i) % NSONG); return; }
+            say(j == NPAT ? "NO EMPTY PATTERN" : "THE SONG IS FULL", TK_WARN);
+            return;
+        }
     }
     if (clk_run) clock_stop();
     if (which == 1u) { ui.pat = (uint8_t)j; ui.trk = 0; ui.cur = 0; }   /* MAKE A BEAT: that pattern, the drums, step 1 */
@@ -860,6 +865,8 @@ static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it as
         *ctl = "SEQ"; *words = " SHOWS THE SONG"; return BTN_SEQ;
     }
     if (drums && ui.trk && ui.view == V_EDIT) { *ctl = "ALGORITHM"; *words = " TO DRUM"; return L_NOBTN; }   /* another track is open */
+    if (q->ev == LE_RECNOTE && !ui.rec) { *ctl = "REC"; *words = " IS FOR RECORDING"; return BTN_REC; }   /* (keys record only so) */
+    if (q->ev == LE_RECNOTE && !clk_run) { *ctl = "PLAY"; *words = " COUNTS YOU IN"; return BTN_PLAY; }
     *ctl = q->ctl;
     *words = q == &L_FIRST[4] && !ui.trk ? " ADD HITS" : q->words;   /* (KEYS ADD NOTES, on the drums) */
     return q->btn;
@@ -882,7 +889,7 @@ static void undo_push(uint32_t pat)
 static void undo_pop(void)
 {
     uint32_t i, k;
-    if (!undo_cnt) { say("NOTHING TO UNDO", TK_WARN); return; }
+    if (!undo_cnt) { say("NOTHING TO UNDO", TK_WARN); lesson_did(LE_UNDO); return; }   /* (FX was shown all the same) */
     undo_pos--; undo_cnt--;
     k = undo_pos % UNDO_N;
     song.p[undo_buf[k].pat] = undo_buf[k].d;
@@ -1068,7 +1075,9 @@ static void btn_press(uint32_t b)
 {
     switch (b) {
     case BTN_HOME: ui.view = V_TRACKS; lesson_did(LE_HOME); break;
-    case BTN_EDIT: ui.view = V_EDIT; lesson_did(LE_EDIT); break;
+    case BTN_EDIT:                              /* from the song: the bar under the cursor is the pattern opened */
+        if (ui.view == V_SONG && ui.slot < song.chain_len && !(clk_run && sq_song)) ui.pat = song.chain[ui.slot] % NPAT;
+        ui.view = V_EDIT; lesson_did(LE_EDIT); break;
     case BTN_SEQ: ui.view = V_SONG; if (ui.slot > song.chain_len) ui.slot = song.chain_len; lesson_did(LE_SONG); break;
     case BTN_PLAY:
         if (clk_run) { clock_stop(); lesson_did(LE_STOP); }
@@ -1176,6 +1185,7 @@ static void enc_turn(uint32_t enc, int32_t d)
         }
         /* fall through: in the song it changes the slot, as PRESETS */
     case ENC_PRESETS:
+        if (ui.view == V_LESSONS) break;        /* (nothing to change among the lessons: not the pattern, unseen) */
         if (ui.view == V_SONG) {
             undo_push(ui.pat);
             if (ui.slot >= song.chain_len) { if (song.chain_len < CHAIN_MAX) { song.chain[song.chain_len] = ui.pat; song.chain_len++; lesson_did(LE_BAR); } }
@@ -1514,7 +1524,7 @@ static void draw_song(void)
         put_u(put(put_u(s, sq_slot + 1u), "/"), n);
         g_text_r(&TW_TINY, 202 - g_text_w(&TW_SMALL, s) - 3, 23, "BAR", K_TEXT_2);
         g_text_r(&TW_SMALL, 202, 16, s, K_TEXT);
-    } else { put(put_u(s, n), " BARS"); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT_2); }
+    } else { put(put_u(s, n), n == 1u ? " BAR" : " BARS"); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT_2); }
     d_transport(0);
     for (i = 0; i < CHAIN_MAX; i++) {
         int32_t x = 2 + (int32_t)(i % 4u) * 60, y = 36 + (int32_t)(i / 4u) * 46;
@@ -1704,6 +1714,11 @@ static void job_do(void)                        /* (all is silent: the flash may
         settings_save(&prefs, sizeof prefs); set_dirty = 0;
         song_opened();
         ui.view = V_TRACKS;
+        if (lesson_after) {                     /* a lesson that needed a new song: it starts now */
+            i = lesson_after - 1u; lesson_after = 0;
+            lesson_start(i);
+            if (lesson_on) say(LESSONS[i].name, TK_INFO);
+        }
         break;
     case JOB_ERASE:                             /* it goes to the spare first, as it stands */
         if (j == prefs.cur) spare = song;
