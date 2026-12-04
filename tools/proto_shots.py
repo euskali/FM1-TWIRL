@@ -23,7 +23,7 @@ OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
   const f = window.__fm1; f.fresh();
-  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0});
+  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0]});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
   Object.assign(f.lesson, {on:false, which:0, step:0});
   const o = {}, ui = f.ui, shelf = f.shelf;
@@ -131,6 +131,14 @@ SET = """(name) => {
     Object.assign(ui, {tr:0, pat:0, cur:0}); les(1, 0);
     if (name === 'fullbeat-1') o.toast = ['MAKE A BEAT', 'info']; else Object.assign(ui, {view:'songs', sng:1});
   }
+  // chords and the editor's last step (tests/scripts/chords.txt): LEAD, pattern H, DREAMY, C4 on step 5, then on 16
+  if (name === 'chord-1' || name === 'chord-2') {
+    Object.assign(ui, {view:'edit', tr:2, pat:7, cur:4, chord:[0, 0, 4, 0]});
+    f.frame({});                      /* (drawn once empty, as the firmware has by then: the window fits the empty pattern) */
+    f.keyDown(7); f.keyUp(7);
+    ui.cur = 4;
+    if (name === 'chord-2') { ui.cur = 15; f.keyDown(7); f.keyUp(7); }
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -142,7 +150,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2"]
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2"]
 
 
 def main():

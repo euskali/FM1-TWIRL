@@ -72,17 +72,25 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | FX | Undo (with nothing to undo: NOTHING TO UNDO; a lesson that asks for FX still goes on) |
 | SAVE | Saves |
 | OCT- / OCT+ | The octave of the selected pitched track |
-| SELECT | Moves: the lane (tracks), the step (editor), the slot (song), the lesson, the song (songs' screen) |
+| SELECT | Moves: the lane (tracks), the step (editor; it stops at 1 and 16), the slot (song), the lesson, the song (songs' screen) |
 | ALGORITHM | Changes the track; up and down the lessons and the songs' screen; in the song, as PRESETS |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot; on the sound's screen, picks a sound; on the lessons' and songs' screens, nothing |
-| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level |
+| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead (below) |
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | ARP held while switching on | Back to new (below) |
 | LFO | The songs; again: opens the one under the cursor (a free place: a new song), or goes back if it is the open one. There SELECT moves along, ALGORITHM up and down, ARP held erases the song under the cursor, FX brings the last one erased back |
 
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
-  cursor moves on by the note length, so a chord lands on one step.
+  cursor moves on by the note length, so a chord lands on one step. At step 16 it stays: neither SELECT nor a note
+  takes the cursor round to step 1.
+- Chords: in the editor on BASS, LEAD or KEYS, KNOB 4 chooses what a key puts in: NOTES (one, as ever), HAPPY (major),
+  SAD (minor), POWER (root, fifth, octave), DREAMY (major seventh), SPOOKY (diminished). A key then puts in the whole
+  chord on its note, the note at the bottom (and plays it, and records it with REC); the same key again takes the
+  chord away. The header shows the note, small, with the chord's name under it in the track's colour, the small
+  keyboard lights the chord's notes, and the hint says KEYS ADD CHORDS. A chord is only its notes, side by side on one
+  step: nothing new is saved, and the 64 notes a pattern holds count each of them. The choice is per track, is not
+  saved, and applies in the editor only (on the tracks screen KNOB 4 is still the level).
 - On the drum track the white keys from F3 go through the six drums in turn.
 
 ## The sounds
