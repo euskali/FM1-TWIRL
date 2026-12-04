@@ -18,6 +18,8 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
   - The prototype let a track hold more than 64 notes in a pattern (the firmware stops at 64: PATTERN IS FULL).
   - The prototype's panel says what each knob does on the screen shown (SELECT, ALGORITHM, PRESETS), and the mouse
     wheel moves down a list when turned down.
+  - Twirl for MustacheOS: why an instrument gave no songs (not running Twirl, no answer) was overwritten at once;
+    it now stays on the screen until the instrument is unplugged or songs come.
 - **The lessons' screen:** ALGORITHM moves up and down the list too (as SELECT does), and a lesson started there
   says its name on a white tile, so it is plain that it began. The count-in's tile clears any tile in the middle.
 - **Twirl for MustacheOS** (`android/`), an Android app for the MustacheOS player: the FM-1 plugged in, its eight

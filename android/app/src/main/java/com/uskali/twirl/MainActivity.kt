@@ -66,13 +66,14 @@ class MainActivity : Activity() {
     private var fm1Name = ""
     private var backedUpId = -1
     private var pendingSave = -1
+    private var notice: String? = null          // why the instrument plugged in gave no songs (kept until one does)
 
     private val backups: File get() = File(filesDir, "backups").apply { mkdirs() }
 
     private val devices = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(info: MidiDeviceInfo) { if (info.type == MidiDeviceInfo.TYPE_USB) ui.post { lookForFm1() } }
         override fun onDeviceRemoved(info: MidiDeviceInfo) {
-            ui.post { if (fm1?.id == info.id) { fm1 = null; backedUpId = -1; render() } }
+            ui.post { if (fm1?.id == info.id || backedUpId == info.id) { fm1 = null; backedUpId = -1; notice = null; render() } }
         }
     }
 
@@ -194,6 +195,7 @@ class MainActivity : Activity() {
         val count = b?.songCount ?: 0
         when {
             busy -> {}
+            fm1 == null && notice != null -> { title.text = if (b == null) "Plug in your FM-1" else "My songs"; sub.text = notice }
             fm1 == null && b == null -> { title.text = "Plug in your FM-1"; sub.text = "Your songs come over the USB cable." }
             fm1 == null -> { title.text = "My songs"; sub.text = "$count ${if (count == 1) "song" else "songs"} · from ${whenText(b!!.whenMs)}" }
             else -> { title.text = "My songs"; sub.text = "$count ${if (count == 1) "song" else "songs"} · safe on this player" }
@@ -248,16 +250,16 @@ class MainActivity : Activity() {
             try {
                 val s = link.connect(dev)
                 if (s == null) {
-                    ui.post { fm1 = null; backedUpId = dev.id; sub.text = "${link.name(dev)} isn't running Twirl." }
+                    ui.post { fm1 = null; backedUpId = dev.id; notice = "${link.name(dev)} isn't running Twirl." }
                     return@execute
                 }
                 s.use {
                     val b = Transfer.backup(it) { i, n -> progress("Getting your songs…", i, n) }
                     keep(b)
-                    ui.post { fm1 = dev; fm1Name = it.hello?.name ?: "twirl"; backedUpId = dev.id; backup = b }
+                    ui.post { fm1 = dev; fm1Name = it.hello?.name ?: "twirl"; backedUpId = dev.id; backup = b; notice = null }
                 }
             } catch (e: Transfer.NotTwirl) {
-                ui.post { backedUpId = dev.id; sub.text = e.message ?: "Not Twirl" }
+                ui.post { backedUpId = dev.id; notice = e.message ?: "This FM-1 isn't running Twirl." }
             } catch (e: Exception) {
                 Log.w(TAG, "backup", e)
                 say("Couldn't get the songs: ${e.message}")
