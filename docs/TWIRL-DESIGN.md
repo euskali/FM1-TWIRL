@@ -78,12 +78,18 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead (below) |
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
+| EDIT again | In the editor: the cursor stays put after a key (below); again: it moves on |
 | ARP held while switching on | Back to new (below) |
 | LFO | The songs; again: opens the one under the cursor (a free place: a new song), or goes back if it is the open one. There SELECT moves along, ALGORITHM up and down, ARP held erases the song under the cursor, FX brings the last one erased back |
 
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
   cursor moves on by the note length, so a chord lands on one step. At step 16 it stays: neither SELECT nor a note
   takes the cursor round to step 1.
+- EDIT again, in the editor: the cursor stays on its step after a key (STAY shows at the bottom left; toast CURSOR
+  STAYS), to try notes out. On BASS, LEAD or KEYS the first key down then takes the place of the notes that start on
+  that step (keys held together still add, the same key again still takes its note away, FX undoes); on the drums
+  hits only add or go, since drums share steps. EDIT again: CURSOR MOVES ON, as before. Not saved; a lesson starting
+  sets it back to moving on.
 - Chords: in the editor on BASS, LEAD or KEYS, KNOB 4 chooses what a key puts in: NOTES (one, as ever), HAPPY (major),
   SAD (minor), POWER (root, fifth, octave), DREAMY (major seventh), SPOOKY (diminished). A key then puts in the whole
   chord on its note, the note at the bottom (and plays it, and records it with REC); the same key again takes the

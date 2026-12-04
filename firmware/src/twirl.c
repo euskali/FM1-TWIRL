@@ -636,6 +636,8 @@ static struct {
     uint8_t fit_trk, fit_pat;
     uint8_t lsn, sng;                           /* the lessons, the songs: the one under the cursor */
     uint8_t chord[NTRK];                        /* the editor, a pitched track: what a key puts in (CHORD; 0: a note) */
+    uint8_t stay;                               /* the editor: the cursor stays where it is after a key (EDIT again),
+                                                 * and a new key there takes the place of what was there (to try notes) */
 } ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59}, {255, 255, 255, 255}, 255, 255, 0, 0};
 static uint32_t redraw = 1, dirty, t_change, save_req;
 static char toast[32];                          /* the result in a word or two, over the middle, for about a second */
@@ -800,6 +802,7 @@ static void lesson_start(uint32_t which)
 {
     uint32_t i, j = NPAT;
     if (which >= NLESSON) return;
+    ui.stay = 0;                                /* (the lessons count on the cursor moving on) */
     if (which == 1u || which == 2u) {           /* a beat is made in an empty pattern, a part is copied into one */
         for (i = which == 2u; i < NPAT && j == NPAT; i++)
             if (pat_empty((ui.pat + i) % NPAT)) j = (ui.pat + i) % NPAT;
@@ -1023,6 +1026,9 @@ static void key_down(uint32_t k)
                 if ((m = chord_n(ch, n, j)) != 255u && (i = note_find(p, t, ui.cur, m)) >= 0) note_del(p, t, (uint32_t)i);
             lesson_did(LE_NOTE);                /* (taken away counts too) */
         } else {
+            if (ui.stay && t && nheld == 1u)    /* staying, on a pitched track, the first key down: it takes the
+                                                 * place of what starts here (keys held together still add) */
+                for (i = (int)p->cnt[t] - 1; i >= 0; i--) if (p->n[t][i].s == ui.cur) note_del(p, t, (uint32_t)i);
             for (j = 0; j < CHORD[ch].n; j++) need += (m = chord_n(ch, n, j)) != 255u && note_find(p, t, ui.cur, m) < 0;
             if (p->cnt[t] + need > MAXN) say("PATTERN IS FULL", TK_WARN);
             else {
@@ -1053,7 +1059,7 @@ static void key_up(uint32_t k)
     if (pending_adv && !nheld) {                /* all keys up: the cursor moves on, so a chord lands on one step; at
                                                  * the last step it stays (it does not go round to the first) */
         pending_adv = 0;
-        if (ui.view == V_EDIT) ui.cur = (uint8_t)clampi((int32_t)ui.cur + (int32_t)(ui.trk ? ui.len : 1u), 0, (int32_t)NSTEP - 1);
+        if (ui.view == V_EDIT && !ui.stay) ui.cur = (uint8_t)clampi((int32_t)ui.cur + (int32_t)(ui.trk ? ui.len : 1u), 0, (int32_t)NSTEP - 1);
     }
     redraw = 1;
 }
@@ -1137,6 +1143,9 @@ static void btn_press(uint32_t b)
     case BTN_HOME: ui.view = V_TRACKS; lesson_did(LE_HOME); break;
     case BTN_EDIT:                              /* from the song: the bar under the cursor is the pattern opened */
         if (ui.view == V_SONG && ui.slot < song.chain_len && !(clk_run && sq_song)) ui.pat = song.chain[ui.slot] % NPAT;
+        if (ui.view == V_EDIT) {                /* again, in the editor: the cursor stays put, or moves on again */
+            ui.stay ^= 1u; say(ui.stay ? "CURSOR STAYS" : "CURSOR MOVES ON", TK_INFO);
+        }
         ui.view = V_EDIT; lesson_did(LE_EDIT); break;
     case BTN_SEQ: ui.view = V_SONG; if (ui.slot > song.chain_len) ui.slot = song.chain_len; lesson_did(LE_SONG); break;
     case BTN_PLAY:
@@ -1587,6 +1596,7 @@ static void draw_edit(void)
     for (i = 0; i < 4u; i++) { s[0] = (char)('1' + i); s[1] = 0; g_text(&TW_TINY, step_x(4u * i) + 2, 211, s, K_TEXT_2); }
     s[0] = (char)('0' + (ui.cur + 1u) / 10u); s[1] = (char)('0' + (ui.cur + 1u) % 10u); s[2] = 0;
     g_text_r(&TW_SMALL, 58, 206, s, K_TEXT);
+    if (ui.stay) g_text(&TW_TINY, 2, 211, "STAY", K_TEXT);   /* the cursor stays put (EDIT again) */
 }
 
 static void draw_song(void)
