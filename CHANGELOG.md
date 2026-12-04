@@ -5,6 +5,19 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **A sweep for bugs** (random input and every lesson followed by its hints alone, in the prototype; firmware and
+  prototype held to the same fixes):
+  - MAKE A BEAT and MAKE A SONG could not start once every pattern of the song was used (NO EMPTY PATTERN, and no way
+    on): now they open a new song in the next free place and start there.
+  - RECORD A TUNE stuck on KEYS PLAY ALONG when the music was stopped or REC switched off: the hint now says the way
+    back (PLAY COUNTS YOU IN, REC IS FOR RECORDING).
+  - FIRST STEPS stuck on FX TAKES IT BACK when there was nothing to undo: FX now counts all the same.
+  - PRESETS on the lessons' screen changed the pattern out of sight: it does nothing there now.
+  - EDIT from the song opens the bar under the cursor (it opened whatever pattern was last on the tracks).
+  - The song's header said 1 BARS.
+  - The prototype let a track hold more than 64 notes in a pattern (the firmware stops at 64: PATTERN IS FULL).
+  - The prototype's panel says what each knob does on the screen shown (SELECT, ALGORITHM, PRESETS), and the mouse
+    wheel moves down a list when turned down.
 - **The lessons' screen:** ALGORITHM moves up and down the list too (as SELECT does), and a lesson started there
   says its name on a white tile, so it is plain that it began. The count-in's tile clears any tile in the middle.
 - **Twirl for MustacheOS** (`android/`), an Android app for the MustacheOS player: the FM-1 plugged in, its eight

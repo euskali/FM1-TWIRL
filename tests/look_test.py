@@ -41,6 +41,9 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
               7000: "songs-erased", 8300: "songs-back", 9500: "songs-open-1", 9800: "songs-copied"},
     # RECORD A TUNE: started; REC on; counted in; a note recorded and stopped; over; the lessons, DONE on it
     "recl": {2000: "recl-1", 2300: "recl-2", 2700: "recl-count", 5600: "recl-5", 7800: "recl-done", 8100: "lessons-recl"},
+    # a lesson with no room in the song: the lessons, MAKE A BEAT under the cursor (ALGORITHM); started in a new song;
+    # the songs: the demo kept in place 1, the new one open in place 2
+    "fullbeat": {1900: "lessons-2", 2300: "fullbeat-1", 3500: "fullbeat-2"},
     # the count-in: REC on; its first beat; its third; the pattern on its third step, recording
     "rec": {1700: "rec-armed", 2100: "count-1", 3300: "count-3", 4575: "rec-step-3"},
     # switched off and on (the runs share what is saved): the lesson done is still done, the sound as it was left;
