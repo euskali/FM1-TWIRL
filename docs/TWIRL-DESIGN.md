@@ -200,6 +200,11 @@ pattern or the song has 16 bars.
 | 5 | PLAY STARTS IT | the music starts |
 | 6 | PLAY STOPS IT | it stops |
 
+In steps 2 to 4 the editor draws an empty box in the drum's row on each step where a hit still goes (kicks on 1 2 3
+4, snares on 2 and 4, hats on the steps between the beats). With the cursor on a box the hint is the step's own and
+the drum's keys glow; anywhere else it says SELECT TO A BOX, since a hit moves the cursor on by one step and the
+step after a kick is not the next beat.
+
 **MAKE A SONG**: a song is parts in a row, some the same, some changed. It needs an empty pattern for the copy and
 room in the song for one more bar.
 

@@ -416,12 +416,23 @@ function lessonPoll(){              /* every frame */
   const ev = LESSONS[lesson.which][1][lesson.step][4];
   if (ev >= LE.DRUMS && lessonState(ev)) lessonNext();
 }
+function lessonBoxes(){             /* MAKE A BEAT, on the drums: [the drum, the steps where it still goes] (empty boxes) */
+  if (!lesson.on || ui.view !== 'edit' || ui.tr !== 0) return null;
+  const k = [LE.KICKS, LE.SNARES, LE.HATS].indexOf(LESSONS[lesson.which][1][lesson.step][4]);
+  if (k < 0) return null;
+  const dr = [0, 2, 4][k], d = song.p[ui.pat].t[0];   /* kick on 1 2 3 4, snare on 2 and 4, hats between */
+  return [dr, [[0, 4, 8, 12], [4, 12], [2, 6, 10, 14]][k].filter(s => !d.some(x => x.s === s && x.n === dr))];
+}
 function lessonAsk(){               /* what it asks for now: [the control, the words, what blinks] */
   const S = LESSONS[lesson.which][1][lesson.step], drums = S[4] === LE.DRUMS || S[2].indexOf('DRUM') === 0;
   if (S[3] && S[3] !== ui.view)     /* not on the screen where the step is done: first the way there */
     return S[3] === 'tracks' ? ['HOME', ' GOES BACK', 'HOME'] : S[3] === 'edit' ? ['EDIT', ' OPENS IT', 'EDIT']
          : S[3] === 'sound' ? ['ENV', ' OPENS THE SOUND', 'ENV'] : ['SEQ', ' SHOWS THE SONG', 'SEQ'];
   if (drums && ui.tr && ui.view === 'edit') return ['ALGORITHM', ' TO DRUM', 'ALGORITHM'];    /* another track is open */
+  if (S[2].indexOf('DRUM') === 0 && ui.view === 'edit') {   /* the cursor not on a box: move */
+    const b = lessonBoxes();
+    if (b && b[1].length && b[1].indexOf(ui.cur) < 0) return ['SELECT', ' TO A BOX', 'SELECT'];
+  }
   if (S[4] === LE.RECNOTE && !ui.rec) return ['REC', ' IS FOR RECORDING', 'REC'];          /* (keys record only so) */
   if (S[4] === LE.RECNOTE && !play.on) return ['PLAY', ' COUNTS YOU IN', 'PLAY'];
   return [S[0], S === L_FIRST[4] && TR[ui.tr].kind === 'drum' ? ' ADD HITS' : S[1], S[2]];
@@ -1062,6 +1073,7 @@ function drawNotes(){
   }
   rect(stepX(ui.cur), GY, 10, GH - 1, 'outline');
   for (let i = 0; i <= 4; i++) rect(lineX(4 * i), GY, 1, GH - 1, 'outline');
+  if (drum) { const b = lessonBoxes(); if (b) for (const s of b[1]) frame(stepX(s), GY + (5 - b[0]) * rh + 4, 10, rh - 9, col, 1, 0); }   /* MAKE A BEAT: where the hits go */
   for (const n of list) {
     if (drum) noteBlock(stepX(n.s), GY + (5 - n.n) * rh + 4, 10, rh - 9, col);
     else if (n.n > top) rect(stepX(n.s), GY, 10, 2, col);          /* above the window, below it: a mark at the edge */

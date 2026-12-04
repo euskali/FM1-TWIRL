@@ -5,6 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **MAKE A BEAT shows where the hits go.** It said KICK ON 1 2 3 4 but not how to get from one beat to the next: a hit
+  moves the cursor on by one, so pressing the kick again and again filled every step. Now each step of it draws an
+  empty box where a hit still goes, and when the cursor is not on one the hint says SELECT TO A BOX.
 - **A sweep for bugs** (random input and every lesson followed by its hints alone, in the prototype; firmware and
   prototype held to the same fixes):
   - MAKE A BEAT and MAKE A SONG could not start once every pattern of the song was used (NO EMPTY PATTERN, and no way
