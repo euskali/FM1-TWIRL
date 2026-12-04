@@ -117,6 +117,21 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"BASS",   S_BASS,  0,           9000},     /* a dull triangle with a little square */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
+static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
+    "dddddddddddddddd0000000000000000dddddddddddddddd0000000000000000",   /* SQUARE */
+    "dddddddd000000000000000000000000dddddddd000000000000000000000000",   /* PULSE */
+    "dddd0000000000000000000000000000dddd0000000000000000000000000000",   /* THIN */
+    "012344567899abcddcba998765443210012344567899abcddcba998765443210",   /* SOFT */
+    "01112233344555667788899aaabbcccd01112233344555667788899aaabbcccd",   /* SAW */
+    "23344555667788899aa44556677788993344556667788899a44555667778899a",   /* SAWS */
+    "9cddca9adc9679bcb8300001210269985447bdcbcdddda521246741034310014",   /* BELL */
+    "bc85bddbcb8cdb349a20152120028512bc85bddbcb8cdb349a20152120028512",   /* GLASS */
+    "9cdca89cc98acdc941013541145310149cdca89cc98acdc94101354114531014",   /* WOOD */
+    "8acdddcba988777766665543210001358acdddcba98877776666554321000135",   /* PLUCK */
+    "79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246",   /* ORGAN */
+    "34456677899abbcda99877665443221034456677899abbcda998776654432210",   /* BASS */
+};
+typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide; } slide_t;
 static const slide_t SLIDE[] = {{0, 0}, {768, 3}, {-128, 4}, {768, 6}, {-128, 5}};   /* none; from two octaves up, down
                                                  * at once; from an octave down, up at once; down slowly; up slowly */
@@ -1812,6 +1827,16 @@ static void draw_sound(void)                    /* a track's sound: its name and
         g_text_c(&TW_SMALL, xc, 184, s, K_TEXT);
     }
     g_text(&TW_SMALL, g_text(&TW_SMALL, 10, 203, "WAVE", K_TEXT_2) + 6, 203, WAVE[song.wav[t] % NWAVE].name, K_TEXT);   /* (SELECT) */
+    {                                           /* and its shape, two cycles of it, at the right of that line */
+        const char *w = WPIC[song.wav[t] % NWAVE];
+        int32_t x, y, py = 0, a, b;
+        for (x = 0; x < 64; x++) {
+            y = 217 - (w[x] <= '9' ? w[x] - '0' : w[x] - 'a' + 10);
+            a = x ? (py < y ? py : y) : y; b = x ? (py > y ? py : y) : y;   /* (joined to the column before) */
+            g_rect(166 + x, a, 1, b - a + 1, TCOL[t]);
+            py = y;
+        }
+    }
 }
 
 static void draw_boot(void)                     /* the mark, the name, the four tracks' pictures */

@@ -197,6 +197,20 @@ const WAVE = [
   ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000]
 ];
 const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5]];
+const WPIC = [                     /* (tools/wave_pics.py) */
+  'dddddddddddddddd0000000000000000dddddddddddddddd0000000000000000',   /* SQUARE */
+  'dddddddd000000000000000000000000dddddddd000000000000000000000000',   /* PULSE */
+  'dddd0000000000000000000000000000dddd0000000000000000000000000000',   /* THIN */
+  '012344567899abcddcba998765443210012344567899abcddcba998765443210',   /* SOFT */
+  '01112233344555667788899aaabbcccd01112233344555667788899aaabbcccd',   /* SAW */
+  '23344555667788899aa44556677788993344556667788899a44555667778899a',   /* SAWS */
+  '9cddca9adc9679bcb8300001210269985447bdcbcdddda521246741034310014',   /* BELL */
+  'bc85bddbcb8cdb349a20152120028512bc85bddbcb8cdb349a20152120028512',   /* GLASS */
+  '9cdca89cc98acdc941013541145310149cdca89cc98acdc94101354114531014',   /* WOOD */
+  '8acdddcba988777766665543210001358acdddcba98877776666554321000135',   /* PLUCK */
+  '79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246',   /* ORGAN */
+  '34456677899abbcda99877665443221034456677899abbcda998776654432210',   /* BASS */
+];
 const SOUND = [
   ['BEEP',  0, 0, [2, 2, 4, 0]], ['FLUTE', 3, 0, [4, 3, 4, 4]], ['BUZZ',  4, 0, [2, 2, 4, 0]], ['BELL',  6, 0, [2, 4, 4, 0]],
   ['BASS',  11, 0, [2, 2, 4, 0]], ['GAME',  1, 0, [0, 1, 7, 0]], ['HONK',  2, 0, [2, 2, 6, 0]], ['MOON',  3, 0, [6, 6, 2, 4]],
@@ -1222,6 +1236,13 @@ function drawSound(){               /* a track's sound: its name and picture, an
     textC('small', xc, 184, c + 1, 'text');
   }
   text('small', text('small', 10, 203, 'WAVE', 'text-2') + 6, 203, WAVE[song.wav[tr]][0], 'text');   /* (SELECT) */
+  const w = WPIC[song.wav[tr]];      /* and its shape, two cycles of it, at the right of that line */
+  let py = 0;
+  for (let x = 0; x < 64; x++) {
+    const y = 217 - parseInt(w[x], 16), a = x ? Math.min(py, y) : y, b = x ? Math.max(py, y) : y;   /* (joined to the column before) */
+    rect(166 + x, a, 1, b - a + 1, T.color);
+    py = y;
+  }
 }
 function drawBoot(){
   mark(88, 44, 64);

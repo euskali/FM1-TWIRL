@@ -23,6 +23,7 @@ run "SMK-37 app on the host: the default script" env BOARD=smk37 sh tests/run_ho
 run "FM-1 MIDI in: USB, the TRS jack, a clock (the notes play the selected track, the clock runs the transport)" sh tests/run_host.sh tests/scripts/midi.txt
 run "Twirl: the tracks, the editor, the drums, the song, a copy undone, a recorded kick, the save" sh tests/run_host.sh tests/scripts/twirl.txt
 run "Twirl's look, baked: the firmware's tables and the prototype's are what design/twirl-lcd.json gives" python3 tools/design_gen.py --check
+run "Twirl's wave pictures: the firmware's and the prototype's are what tools/wave_pics.py gives" python3 tools/wave_pics.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
 for s in lesson beat songl soundl recl songs rec new fullbeat chords stay; do   # the five lessons gone through, every step done as it asks;
