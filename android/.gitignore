@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+.idea/
+local.properties
+build/
+app/build/
+# the firmware built for the player (app/build.gradle.kts, fm1Native): made from ../firmware at every build
+app/src/main/jniLibs/

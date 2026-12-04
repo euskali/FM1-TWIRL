@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A USB MIDI interface (audio class 1, MIDI streaming subclass 3): the FM-1 is a USB audio + MIDI device. -->
+<resources>
+    <usb-device class="1" subclass="3" />
+</resources>

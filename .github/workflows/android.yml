@@ -1,0 +1,45 @@
+# Twirl for MustacheOS (android/): the unit tests, a song played start to end by the firmware built for this computer
+# (the test the player relies on: TWIRL_HOST), and the APK, signed with the app's own key (android/keystore).
+# The firmware inside the APK is built from this commit's firmware/src by the NDK (android/app/build.gradle.kts).
+name: android
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: The NDK the app is built with
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "platforms;android-36" > /dev/null
+
+      - name: The firmware for this computer (as tests/run_host.sh builds it)
+        run: |
+          mkdir -p build/host
+          cc -O2 -Wall -Wno-unused-function -DDINGHY_HOST -DAPP_VER='"ci"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen \
+             -o build/host/twirl firmware/src/twirl.c
+
+      - name: Tests, and the APK
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          TWIRL_HOST="$GITHUB_WORKSPACE/build/host/twirl" ./gradlew --no-daemon testDebugUnitTest assembleRelease \
+              -PversionCode=$((1000 + GITHUB_RUN_NUMBER))
+          grep -h -o 'the demo song[^<]*' app/build/test-results/testDebugUnitTest/*.xml || true
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/twirl-mustache-$((1000 + GITHUB_RUN_NUMBER)).apk"
+          cp "${RUNNER_TEMP:-/tmp}/twirl-player-test/song.wav" out/demo-song-as-played.wav 2>/dev/null || cp /tmp/twirl-player-test/song.wav out/demo-song-as-played.wav
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twirl-mustache
+          path: android/out/
