@@ -103,9 +103,12 @@ def harmonics(x, t0, f0=440.0, n=4410, k=8):    # the first k harmonics of f0 ov
 def main():
     x = load(ROOT / "build" / "host" / "twirl.wav")
     src = (ROOT / "firmware" / "src" / "twirl.c").read_text()
-    names = re.findall(r'^\s*\{"([A-Z]+)",\s*S_', src, re.M)
-    bends = dict((m.group(1), int(m.group(2))) for m in re.finditer(
-        r'^\s*\{"([A-Z]+)",\s*S_[A-Z]+,[^{]*\{[^}]*\},\s*\d+,\s*(-?\d+),\s*\d+\}', src, re.M))
+    table = src[src.index("static const sound_t SOUND[] = {"):]       # the twenty: {name, wave, slide, shape}
+    rows = re.findall(r'^\s*\{"([A-Z]+)",\s*WV_[A-Z]+,\s*(\d+),', table[:table.index("\n};")], re.M)
+    slide = re.search(r'static const slide_t SLIDE\[\] = \{(.*?)\};', src, re.S).group(1)
+    sbend = [int(b) for b, _ in re.findall(r'\{(-?\d+),\s*(\d+)\}', slide)]   # each slide's bend
+    names = [n for n, _ in rows]
+    bends = dict((n, sbend[int(k)]) for n, k in rows)
     played = sum(1 for l in (ROOT / "tests" / "scripts" / "sound.txt").read_text().splitlines()
                  if l.split()[1:] == ["keys", "0x10000"] and int(l.split()[0]) >= 10000)
     bad = []

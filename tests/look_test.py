@@ -33,8 +33,8 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "songl": {2000: "songl-1", 3100: "songl-5", 4600: "songl-7", 5200: "songl-9", 5500: "songl-10", 5800: "songl-11",
               8000: "songl-done", 8300: "lessons-songl"},
     # MAKE A SOUND: started; LEAD's sound open; the flute picked; its four knobs turned; over; the lessons, DONE on it
-    "soundl": {2000: "soundl-1", 2300: "soundl-2", 2900: "soundl-4", 4400: "soundl-11", 6200: "soundl-done",
-               6500: "lessons-soundl"},
+    "soundl": {2000: "soundl-1", 2300: "soundl-2", 2900: "soundl-4", 4800: "soundl-11", 6600: "soundl-done",
+               6900: "lessons-soundl"},
     # the songs: the first day; the cursor on a free one; a new song; two songs, 3 open; 1 opened again; 3 erased;
     # 3 back; as it then stands; 3 copied to 4
     "songs": {1800: "songs", 2000: "songs-new", 2300: "song-new", 4100: "songs-two", 4500: "song-1",

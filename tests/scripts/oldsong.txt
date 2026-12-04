@@ -1,0 +1,9 @@
+# A song kept before a track had a wave of its own (version 2) is read as it was: tests/old_song_test.py runs this on
+# two copies of one store, the song in it as version 3 and as version 2, and wants the same screens and sound.
+# GLO ends the first lesson; ENV opens LEAD's sound; a key (D4).
+300 btn 7
+500 btn 4
+700 shot
+800 keys 0x200
+1100 keys 0
+1600 end

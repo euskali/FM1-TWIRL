@@ -9,7 +9,8 @@ import java.util.zip.CRC32
  * How Twirl keeps things in the FM-1's flash (firmware/src/platform.c, store.h, twirl.c): a record is
  * [magic][length][crc32] (little-endian words) and then the bytes. The settings: one record in one 4 KiB sector,
  * magic STORE_MAGIC ("TWRL"). Each of the 8 songs: one record at the start of its 16 KiB slot, magic
- * SLOT_MAGIC ^ STORE_MAGIC. A song is song_t (twirl.c), 8276 bytes; a slot holding a 4-byte record is an erased song.
+ * SLOT_MAGIC ^ STORE_MAGIC. A song is song_t (twirl.c), 8284 bytes (8276 before
+ * a track had a wave of its own: version 2, still read); a slot holding a 4-byte record is an erased song.
  */
 object Store {
     const val STORE_MAGIC = 0x4C525754           // "TWRL"
@@ -67,8 +68,10 @@ class Song private constructor(val bytes: ByteArray) {
     val ms: Long get() = chainLen * 240_000L / tempo
 
     companion object {
-        const val VER = 0x54570002
-        const val SIZE = 8276
+        const val VER = 0x54570003
+        const val SIZE = 8284
+        const val VER2 = 0x54570002             // (before a track had a wave and a slide of its own: the same, shorter)
+        const val SIZE2 = 8276
         const val NTRK = 4
         const val NPAT = 8
         const val CHAIN = 36
@@ -77,7 +80,9 @@ class Song private constructor(val bytes: ByteArray) {
 
         /** As song_ok() in twirl.c checks the parts the player relies on; null when it is not a song of ours. */
         fun parse(data: ByteArray?): Song? {
-            if (data == null || data.size != SIZE || Store.le(data, 0) != VER) return null
+            if (data == null) return null
+            val ver = Store.le(data, 0)
+            if (!(data.size == SIZE && ver == VER) && !(data.size == SIZE2 && ver == VER2)) return null
             val s = Song(data)
             if (s.tempo !in 60..200 || s.chainLen !in 1..16) return null
             for (i in 0 until 16) if ((data[CHAIN + i].toInt() and 0xFF) >= NPAT) return null

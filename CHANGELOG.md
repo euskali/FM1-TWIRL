@@ -5,6 +5,12 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Pick the wave, keep your sounds.** On the sound's screen SELECT picks the wave under a sound, one of twelve
+  (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass); the shape stays. SAVE there keeps the
+  sound as MY 1 to MY 8, for every song (PRESETS finds them after the twenty); ARP held erases one. A sound with
+  another wave, not kept, is called NEW. MAKE A SOUND has two more steps: SELECT PICKS A WAVE, SAVE KEEPS IT.
+- The song keeps each track's wave and slide (`song_t` version 3). Songs kept before are read as they were
+  (`tests/old_song_test.py`). Twirl for MustacheOS reads both.
 - **EDIT again keeps the cursor where it is**, to try notes out: STAY shows at the bottom left, and on a pitched track a
   new key replaces the notes on that step (keys held together still make a chord). EDIT again: it moves on as before.
 - **Chords.** In the note editor on BASS, LEAD or KEYS, KNOB 4 picks what a key puts in: single notes, or a HAPPY,

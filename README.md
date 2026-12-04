@@ -35,7 +35,10 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   note: ZAP, JUMP, BOMB, SLIDE). No samples: each is worked out as it plays.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
   RING (how long it stays), BRIGHT (dull to sharp) and WOBBLE (how much the pitch moves), drawn as four columns
-  that fill as a knob is turned. Each track keeps its own.
+  that fill as a knob is turned. SELECT there picks the wave under it (twelve: square, pulse, thin, soft, saw,
+  saws, bell, glass, wood, pluck, organ, bass). Each track keeps its own.
+- **Sounds of your own:** SAVE on the sound's screen keeps it as MY 1 to MY 8, for every song; PRESETS finds them
+  after the twenty. ARP held there erases one.
 - **Eight songs:** LFO shows them, a tile each with its number and its bars as coloured blocks. LFO again opens
   the one under the cursor; a + makes a new one. ARP held there erases a song; FX there brings it back.
 - **A count-in:** PLAY with REC on counts a bar in first, with a click and the beat on the screen, and the click
@@ -63,7 +66,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | FX | Undo |
 | SELECT / ALGORITHM / PRESETS | Move the cursor / change track / change pattern |
 | KNOB 1 to 4 | Note length, tempo, sound, track level (in the note editor, KNOB 4 picks chords: a key puts in a whole chord) |
-| ENV | The selected track's sound: KNOB 1 to 4 are START, RING, BRIGHT, WOBBLE; PRESETS picks another sound |
+| ENV | The selected track's sound: KNOB 1 to 4 are START, RING, BRIGHT, WOBBLE; SELECT picks the wave; PRESETS picks another sound; SAVE keeps it as MY 1 to 8 |
 | LFO | The songs; again: opens the one under the cursor. There: ARP held erases a song, FX brings it back |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | ARP held while switching on | Back to new |
