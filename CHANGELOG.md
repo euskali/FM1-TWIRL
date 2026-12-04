@@ -5,6 +5,8 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **The wave drawn**: on the sound's screen, beside the wave's name, two cycles of its shape in the track's colour
+  (square, pulses, triangle, saws, the bells' FM shapes, the bass).
 - **Pick the wave, keep your sounds.** On the sound's screen SELECT picks the wave under a sound, one of twelve
   (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass); the shape stays. SAVE there keeps the
   sound as MY 1 to MY 8, for every song (PRESETS finds them after the twenty); ARP held erases one. A sound with

@@ -186,7 +186,10 @@ colour as far as the knob stands, the rest outline; under each its word in the t
 KNOB 1 to 4 turn the four; PRESETS picks another sound, which sets the four to where that sound starts from (so
 does KNOB 3 on the other screens); ALGORITHM changes the track, but not to the drums; the keys play. The hint line:
 KNOBS SHAPE IT. Under the columns, at y 203: WAVE in text-2 and the wave's name in white (SELECT changes it; the
-shape stays as it is).
+shape stays as it is), and at x 166 to 229, y 204 to 217, two cycles of the wave drawn in the track's colour, a
+column at a time joined to the one before. The pictures are the waves as they start, before any filter (the bells
+with a middling FM depth), worked out once by `tools/wave_pics.py` and written into both the firmware and the
+prototype as the table `WPIC` (twelve strings of 64 heights, 0 to d); `--check` in the tests keeps the two the same.
 
 **What a sound is called**: the sound it came from, while its wave and slide are still that sound's (a shape turned
 does not change a name); with another wave, NEW.
