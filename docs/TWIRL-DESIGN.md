@@ -156,8 +156,8 @@ lasts, how it ends, how its pitch moves and its first eight harmonics, so that n
 ## The lessons
 
 Walks through Twirl for someone who has never seen it, and through making music with it. GLO shows the lessons (a
-row each, 29 dots on a pitch of 31 so that six fit, the first one not yet done under the cursor; a lesson gone through has a green bar and DONE), GLO again
-starts the one under the cursor, and GLO while one runs ends it for now. FIRST STEPS starts each time the FM-1 is
+row each, 29 dots on a pitch of 31 so that six fit, the first one not yet done under the cursor; a lesson gone through has a green bar and DONE; SELECT or ALGORITHM move along it), GLO again
+starts the one under the cursor (its name on a white tile for a moment), and GLO while one runs ends it for now. FIRST STEPS starts each time the FM-1 is
 switched on until it has been gone through to its end once (that is saved with the song).
 
 - A lesson is a row of steps, each one thing to do. The hint line says it, the button it names blinks (for the

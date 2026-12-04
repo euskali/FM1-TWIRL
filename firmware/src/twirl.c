@@ -1077,6 +1077,7 @@ static void btn_press(uint32_t b)
             sq_slot_req = ui.slot < song.chain_len ? ui.slot : (uint8_t)(song.chain_len - 1u);
             sq_pat_req = ui.pat;
             sq_lead_req = ui.rec && !clk_ext() ? 96u : 0u;    /* REC is on: a bar is counted in (not under a master's clock) */
+            if (sq_lead_req) toast_until = fm1_ms;          /* (the count's tile has the middle to itself) */
             sq_tick = 0;
             clock_start();
             lesson_did(sq_song ? LE_PLAYSONG : LE_PLAY);
@@ -1084,7 +1085,7 @@ static void btn_press(uint32_t b)
         break;
     case BTN_GLO:                               /* the lessons; again: the one under the cursor; while one runs: enough */
         if (lesson_on) { lesson_on = 0; say("LESSON OFF", TK_INFO); }
-        else if (ui.view == V_LESSONS) lesson_start(ui.lsn);
+        else if (ui.view == V_LESSONS) { lesson_start(ui.lsn); if (lesson_on) say(LESSONS[ui.lsn].name, TK_INFO); }   /* (its name: it began) */
         else {
             ui.view = V_LESSONS;
             for (ui.lsn = 0; ui.lsn < NLESSON - 1u && (prefs.learnt >> ui.lsn & 1u); ui.lsn++) {}   /* the first not yet done */
@@ -1164,6 +1165,10 @@ static void enc_turn(uint32_t enc, int32_t d)
         else if (ui.view == V_SONG) ui.slot = (uint8_t)clampi((int32_t)ui.slot + d, 0, song.chain_len < CHAIN_MAX ? song.chain_len : CHAIN_MAX - 1);
         break;
     case ENC_ALGORITHM:
+        if (ui.view == V_LESSONS) {             /* the lessons are a column: up and down it, as SELECT */
+            ui.lsn = (uint8_t)clampi((int32_t)ui.lsn + d, 0, (int32_t)NLESSON - 1);
+            break;
+        }
         if (ui.view != V_SONG) {
             ui.trk = (uint8_t)clampi((int32_t)t + d, ui.view == V_SOUND, 3);   /* (the drums have no sound to shape) */
             if (ui.view == V_TRACKS && ui.trk != t) lesson_did(LE_TRACK);
