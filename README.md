@@ -86,6 +86,11 @@ so installing Twirl may overwrite another firmware's projects, and installing an
 Twirl's songs. Back up with the firmware you are leaving before you switch. Back to new (ARP held while switching
 on) erases all eight.
 
+**Twirl for MustacheOS** ([android/](android/README.md)) backs the songs up to an Android player or tablet: plug
+the FM-1 in with a USB-C cable and the app copies all eight over USB MIDI, plays them (the Twirl firmware itself makes
+the sound, built for the player), saves them for Spotify, and can put a backup back on the FM-1. Not yet tried on
+an FM-1.
+
 ## Build
 
 You need Linux on x86-64 (or macOS / Windows with Docker or WSL), Python 3 with Pillow, the JieLi toolchain and
@@ -125,6 +130,7 @@ design/                   <- the look: the design system's hand-over file, what 
 firmware/src/platform.c   <- the plumbing (boot, USB, MIDI, updates, audio, storage). Dinghy's; left as it is.
 firmware/src/kit_*.h      <- clock sync, MIDI basics, mirror, backup (from OberVave, through Dinghy)
 prototype/index.html      <- the playable browser prototype
+android/                  <- Twirl for MustacheOS: the songs on an Android player (backup, play, Spotify, restore)
 docs/TWIRL-DESIGN.md      <- screens, controls, data model, the chip's budget
 ROADMAP.md                <- what comes next
 docs/                     <- the rest is Dinghy's own documentation: API.md, RULES.md, MAKE-IT-YOURS.md, SMK37.md.

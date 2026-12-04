@@ -20,9 +20,18 @@ Songs without the FM-1: the last backup stays on the player, so the songs can be
 
 ## Inside MustacheOS
 
-MustacheOS locks the player to Spotify. For Twirl to run it must be allowed (`Kiosk.TWIRL` in SpotKiosk: on the
-lock-task list and never hidden) and the home screen gets a *My songs* tile. Without those changes the app is hidden
-by the kiosk and cannot start.
+MustacheOS locks the player to Spotify. For Twirl to run, MustacheOS (SpotKiosk) needs these changes, made on
+2026-12-03 in its project folder, with the files as they were and the whole change as a patch in
+`_before-twirl/`:
+
+- `Kiosk.TWIRL` (`com.uskali.twirl`) on the lock-task list beside Spotify, never hidden, allowed to write
+  Music/Twirl; Spotify allowed to read it (Local Files).
+- The home screen: a *My songs* tile under the Spotify tile when Twirl is installed, and *twirl ok* on the status
+  line.
+- An FM-1 (any USB MIDI instrument) plugged in opens Twirl, whatever is on the screen.
+
+Without them the kiosk hides the app and it cannot start. Build and install MustacheOS as ever
+(`.\tools\update.ps1`); the policy is applied again because the version changes.
 
 ## Build and install
 

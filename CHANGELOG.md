@@ -5,6 +5,10 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Twirl for MustacheOS** (`android/`), an Android app for the MustacheOS player: the FM-1 plugged in, its eight
+  songs are backed up over USB MIDI (the backup already in the firmware), shown as tiles, played by the firmware
+  itself built for the player, and saved to Music/Twirl for Spotify; a backup can be put back on the FM-1. Its own
+  workflow builds the APK and plays the demo song start to end with the firmware as the app does.
 - **A fifth lesson, RECORD A TUNE:** REC, PLAY counts a bar in, the keys along with it, stop, REC off, and PLAY to
   hear it back. The lessons' screen has narrower rows, so that six fit.
 - **Four sounds whose pitch slides** into the note, twenty in all: ZAP and BOMB come down from two octaves up, fast

@@ -143,14 +143,20 @@ object Transfer {
         return h.regions[0].at to slots.at
     }
 
-    /** One record at [at]: its header first, then the rest; null when there is none of ours there */
+    /** One record at [at]: its header first, then the rest; null when there is none of ours there. A record whose
+     *  bytes do not match its CRC is being saved right now (the FM-1 saves by itself): read again a moment later,
+     *  and give up rather than keep a backup with a song missing. */
     private fun readRecord(s: FmLink.Session, at: Int, magic: Int, max: Int): ByteArray? {
-        val head = s.read(at, Store.HEADER) ?: throw java.io.IOException("the FM-1 stopped answering")
-        val n = Store.recordLength(head, magic, max)
-        if (n < 0) return null
-        val rest = if (n > Store.HEADER) s.read(at + Store.HEADER, n - Store.HEADER) ?: throw java.io.IOException("the FM-1 stopped answering") else ByteArray(0)
-        val rec = head + rest
-        return if (Store.recordData(rec, magic, max) != null) rec else null
+        repeat(4) { tryNo ->
+            if (tryNo > 0) Thread.sleep(400)
+            val head = s.read(at, Store.HEADER) ?: throw java.io.IOException("the FM-1 stopped answering")
+            val n = Store.recordLength(head, magic, max)
+            if (n < 0) return null
+            val rest = if (n > Store.HEADER) s.read(at + Store.HEADER, n - Store.HEADER) ?: throw java.io.IOException("the FM-1 stopped answering") else ByteArray(0)
+            val rec = head + rest
+            if (Store.recordData(rec, magic, max) != null) return rec
+        }
+        throw java.io.IOException("a song would not read whole (was the FM-1 saving?)")
     }
 
     fun backup(s: FmLink.Session, progress: (Int, Int) -> Unit): BackupFile {
