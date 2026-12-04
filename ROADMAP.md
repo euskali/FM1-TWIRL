@@ -8,9 +8,9 @@ Last updated 2026-12-03.
 ## Where Twirl stands
 
 - The tracker runs: four tracks, eight patterns, a song of 16 bars, step entry, recording, undo, saving, a drum
-  kit and sixteen sounds, each track's shaped with four knobs (ENV).
-- Four lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG
-  and MAKE A SOUND. GLO shows them.
+  kit and twenty sounds, each track's shaped with four knobs (ENV).
+- Five lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG,
+  MAKE A SOUND and RECORD A TUNE. GLO shows them.
 - Eight songs, picked from a screen of tiles (LFO); a new one in any free place; erase, and a way back.
 - A count-in and a click for recording.
 - Back to new: ARP held while switching on.
@@ -53,9 +53,9 @@ Nobody has listened to Twirl's sounds yet. The numbers are right, and the tests 
 (`tests/sound_test.py`); the ears have not been asked.
 
 - [ ] Listen to `sounds.wav` (every sound in turn, the firmware's own; in a workflow run's `twirl-host` artifact)
-      and say which of the sixteen earn their names, which need another, and which should go. A sound is one line
+      and say which of the twenty earn their names, which need another, and which should go. A sound is one line
       of a table. (S)
-- [ ] Listen to the sixteen sounds and the kit on the FM-1's own output and tune them: levels between tracks and
+- [ ] Listen to the twenty sounds and the kit on the FM-1's own output and tune them: levels between tracks and
       between sounds, the kick's weight, the hats' length, the bell's ring. (M)
 - [x] A count-in and a click for recording, so the first note has something to land on.
 - [ ] Listen to the click: its pitch, its level against the tracks, and whether it should stop once there are
@@ -74,7 +74,7 @@ Done when: the demo song sounds like something one would want to add to.
 - [ ] On an FM-1: open, erase and bring back songs and listen for how long the sound stops (a song is four sectors
       of flash, some 0.2 s to write); switch off and on and find the open song open. (S)
 - [ ] A song's own colour or picture, if numbers and bars are not enough to tell eight apart. (S)
-- [ ] Copy a song into a free place, to try something on a copy. (S)
+- [x] Copy a song into a free place, to try something on a copy: SEL on the songs' screen.
 - [ ] The backup page (the kit's `kit_backup.h` is already in): try it, and say in the README how. (S)
 
 ## 4. More to play with
@@ -82,21 +82,23 @@ Done when: the demo song sounds like something one would want to add to.
 Roughly in order of how much they add for how much they cost.
 
 - [x] More lessons, chosen from a list: MAKE A BEAT and MAKE A SONG.
-- [ ] More lessons still: recording with REC; a bass line under a beat; a tune over both. A lesson is a table of
-      steps. (S each)
+- [x] A lesson on recording: RECORD A TUNE.
+- [ ] More lessons still: the songs' screen; a bass line under a beat; a tune over both. A lesson is a table of
+      steps, and the lessons' screen has room for one more. (S each)
 - [x] **Shaping sounds, and a lesson on it.** ENV opens a track's sound; the four knobs are how fast a note
       starts, how long it rings, how bright it is, how much it wobbles; MAKE A SOUND teaches them one at a time.
       Done ahead of step 1, so it has the same standing as the rest of the sound: measured, not heard.
-- [x] More sounds: sixteen, from the five engines turned and shaped, with the design's sound icons on the sound's
+- [x] More sounds: twenty, from the five engines turned and shaped, with the design's sound icons on the sound's
       screen.
 - [ ] A picture for each sound (now a sound shows its engine's, so several share one): for the design system. (S)
-- [ ] Sounds whose pitch slides: a zap, a drop, a siren. Needs one more thing a sound can do, a pitch that starts
-      high or low and settles. (S)
+- [x] Sounds whose pitch slides into the note: ZAP, JUMP, BOMB, SLIDE.
+- [ ] A siren, or anything whose pitch keeps moving: WOBBLE at a slower rate, as one more thing a sound's line
+      can say. (S)
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
 - [ ] Swing. (S)
 - [ ] Patterns of 32 steps, or two bars side by side. (L: it touches every screen)
-- [ ] **Fuller FM voices.** Five of the sixteen sounds are two sines, one bending the other. The FM-1 is an FM
+- [ ] **Fuller FM voices.** Five of the twenty sounds are two sines, one bending the other. The FM-1 is an FM
       synth with more of them a voice; a fuller voice with a few named sounds, not an editor, if the chip has the
       time for it. (L)
 - [ ] A job for LFO, once the above says what is missing most. (S)
@@ -148,7 +150,7 @@ Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
 
 | | Used | Of | Free |
 | --- | --- | --- | --- |
-| Program (code, letters, pictures) | 85 KB | 568 KB | 85 % |
+| Program (code, letters, pictures) | 86 KB | 568 KB | 85 % |
 | Memory while it runs | 51 KB | 96 KB | nearly half |
 | The pool (big buffers; the screen's canvas is in it) | 121 KB | 336 KB | nearly two thirds |
 | Songs | up to 8, one a slot (a song is 8 KB) | 8 slots of 16 KB | half of each slot |
@@ -157,7 +159,7 @@ Twirl is small for the FM-1 (numbers from the build of 2026-12-03):
 There are no samples: every sound is worked out as it plays, which is why it is small. The first three lessons cost
 about three kilobytes together; shaping sounds, its screen, its lesson and the eleven new sounds another 2.3;
 eight songs, their screen and the count-in 2.9, and a second song in memory (to look into the slots, and to hold
-the one erased last) 8 of the pool. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
+the one erased last) 8 of the pool; a fifth lesson, four sounds that slide and copying a song 0.8. What is scarce is not space but time: the sound has to be worked out within 2.9 ms, 172 times a second,
 and the chip has no floating point.
 
 What the sound costs, counted on a computer in the workflow (`tests/perf_count.py`; a computer's instructions,

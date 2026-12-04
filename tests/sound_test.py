@@ -9,6 +9,7 @@ The four knobs do what they are called: START makes a note rise slowly, RING mak
 weight up and down, WOBBLE moves its pitch. And every sound in firmware/src/twirl.c's SOUND sounds, stays under full
 scale, and is not another one under a second name: each pair differs in how it starts, how it lasts, how it ends,
 how its pitch moves, or in the strength of one of its first eight harmonics.
+A sound whose pitch slides into the note starts above it or below it, as its line in the table says.
 No ear in this: what a sound is like to hear, only a listen tells (tests/scripts/sounds.txt plays them all)."""
 import array
 import math
@@ -79,6 +80,12 @@ def wobble(x, t0, t1):          # how far the pitch moves: (highest - lowest) / 
     return (max(f) - min(f)) / (sum(f) / len(f)) if len(f) >= 3 else 0.0
 
 
+def pitch(x, t0, t1):           # the pitch between two times, Hz: how often it goes up through zero
+    a, b = ms(t0), ms(t1)
+    c = [i - 1 + (-x[i - 1]) / (x[i] - x[i - 1]) for i in range(a + 1, b) if x[i - 1] < 0 <= x[i]]
+    return (len(c) - 1) * FS / (c[-1] - c[0]) if len(c) >= 2 else 0.0
+
+
 def harmonics(x, t0, f0=440.0, n=4410, k=8):    # the first k harmonics of f0 over 0.1 s, dB under the strongest (to -40)
     a = ms(t0)
     xs = [x[a + i] * (0.5 - 0.5 * math.cos(2 * math.pi * i / (n - 1))) for i in range(n)]
@@ -95,7 +102,12 @@ def harmonics(x, t0, f0=440.0, n=4410, k=8):    # the first k harmonics of f0 ov
 
 def main():
     x = load(ROOT / "build" / "host" / "twirl.wav")
-    names = re.findall(r'^\s*\{"([A-Z]+)",\s*S_', (ROOT / "firmware" / "src" / "twirl.c").read_text(), re.M)
+    src = (ROOT / "firmware" / "src" / "twirl.c").read_text()
+    names = re.findall(r'^\s*\{"([A-Z]+)",\s*S_', src, re.M)
+    bends = dict((m.group(1), int(m.group(2))) for m in re.finditer(
+        r'^\s*\{"([A-Z]+)",\s*S_[A-Z]+,[^{]*\{[^}]*\},\s*\d+,\s*(-?\d+),\s*\d+\}', src, re.M))
+    played = sum(1 for l in (ROOT / "tests" / "scripts" / "sound.txt").read_text().splitlines()
+                 if l.split()[1:] == ["keys", "0x10000"] and int(l.split()[0]) >= 10000)
     bad = []
 
     def check(ok, what):
@@ -118,7 +130,7 @@ def main():
 
     print("the sounds (A4, 0.3 s, each as it comes):")
     print("  %-6s %6s %6s %7s %7s %7s %7s %6s   %s" % ("", "top", "dB", "rise ms", "at 0.25", "ended", "weight", "wobble", "harmonics 1..8, dB under the strongest"))
-    feat = []
+    feat, slides = [], []
     for i, name in enumerate(names):
         t = 10000 + 1500 * i
         on, top, rise = start(x, t, t + 300)
@@ -135,7 +147,13 @@ def main():
         print("  %-6s %6d %6.1f %7.0f %7.2f %7.2f %7.3f %5.1f%%   %s" % (name, top, loud(x, on + 40, on + 240), rise, held, tail, wt, 100 * wob, " ".join("%4.0f" % v for v in hm)))
         if top >= 32000:
             check(False, "%s stays under full scale (its top is %d)" % (name, top))
-    check(len(names) == 16 and all(feat), "all %d sounds sound, under full scale (sound.txt plays 16)" % len(names))
+        if bends.get(name):
+            p0, p1 = pitch(x, on + 2, on + 22), pitch(x, t + 250, t + 295)
+            slides.append((bends[name] > 0 and p0 > 1.2 * p1) or (bends[name] < 0 and 0 < p0 < p1 / 1.2))
+            print("         its pitch slides from %.0f Hz %s to %.0f Hz" % (p0, "down" if bends[name] > 0 else "up", p1))
+    check(len(names) == played and all(feat), "all %d sounds sound, under full scale (sound.txt plays %d)" % (len(names), played))
+
+    check(len(slides) == len(bends) and all(slides), "the %d that slide start above the note, or below it, as the table says" % len(bends))
 
     worst = None
     for i in range(len(feat)):

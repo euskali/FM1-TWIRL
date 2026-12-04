@@ -5,6 +5,11 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **A fifth lesson, RECORD A TUNE:** REC, PLAY counts a bar in, the keys along with it, stop, REC off, and PLAY to
+  hear it back. The lessons' screen has narrower rows, so that six fit.
+- **Four sounds whose pitch slides** into the note, twenty in all: ZAP and BOMB come down from two octaves up, fast
+  and slowly; JUMP and SLIDE come up from an octave down, fast and slowly.
+- **A song copied:** SEL on the songs' screen copies the song under the cursor into the next free place.
 - **Eight songs.** LFO shows them, a tile each: its number, and its bars as small blocks in their patterns'
   colours. LFO again opens the one under the cursor; on a + it makes a new, empty song. ARP held there erases a
   song, and FX there brings the last one erased back. The song that is open and the lessons done are remembered

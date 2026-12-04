@@ -68,7 +68,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | PLAY | Loops the current pattern; from the song view, plays the chain from the cursor |
 | REC | While playing, the keys record at the playhead (to the nearest step, the length from how long a key is held). PLAY with REC on: a bar is counted in first |
 | ARP | Erases at the cursor; held for 0.7 s, clears the track in this pattern; in the song, cuts the slot |
-| SEL | Copies the pattern into the next empty pattern and goes there |
+| SEL | Copies the pattern into the next empty pattern and goes there. On the songs' screen: copies the song under the cursor into the next free place (COPIED TO 4), the cursor with it |
 | FX | Undo |
 | SAVE | Saves |
 | OCT- / OCT+ | The octave of the selected pitched track |
@@ -119,9 +119,19 @@ A sound is an engine, a turn of it, a level, and where its four shapes start fro
 | HARP | BELL | the same pitch twice: bright as it is plucked, then plain | 0 6 6 0 |
 | PIPES | BELL | the same pitch twice, and held: an organ's pipes | 2 3 5 0 |
 | TUBA | BASS | blown: a slower start, brighter | 4 3 6 0 |
+| ZAP | BEEP | the quarter pulse from two octaves up, down at once: a ray gun | 0 1 7 0 |
+| JUMP | BEEP | the square from an octave down, up at once: a jump in a game | 0 1 5 0 |
+| BOMB | FLUTE | from two octaves up, falling slowly: a whistle coming down | 0 3 4 0 |
+| SLIDE | FLUTE | from an octave down, rising slowly: a slide whistle | 2 3 4 3 |
 
-The first five are the engines as they come, with BRIGHT in the middle. The names of the other eleven say what
+The first five are the engines as they come, with BRIGHT in the middle. The names of the other fifteen say what
 each was built to be like; whether they are, only a listen tells, and nobody has listened yet.
+
+The last four slide: a sound's line can say where its pitch starts (so many 256ths of the note's pitch above it, or
+below) and how fast it comes to the note (a part of what is left, every 5.8 ms). Any engine can; it costs nothing
+while a sound does not use it. ZAP is on the note within a tenth of a second, JUMP within a quarter, SLIDE takes
+half a second, and BOMB about a second, so in a quick tune it never arrives: these four are for effects more than
+for tunes.
 
 **The shape**, four numbers from 0 to 8 for each pitched track, saved with the song:
 
@@ -146,7 +156,7 @@ lasts, how it ends, how its pitch moves and its first eight harmonics, so that n
 ## The lessons
 
 Walks through Twirl for someone who has never seen it, and through making music with it. GLO shows the lessons (a
-row each, the first one not yet done under the cursor; a lesson gone through has a green bar and DONE), GLO again
+row each, 29 dots on a pitch of 31 so that six fit, the first one not yet done under the cursor; a lesson gone through has a green bar and DONE), GLO again
 starts the one under the cursor, and GLO while one runs ends it for now. FIRST STEPS starts each time the FM-1 is
 switched on until it has been gone through to its end once (that is saved with the song).
 
@@ -221,15 +231,31 @@ room in the song for one more bar.
 | 10 | KNOB 4 IS THE WOBBLE | WOBBLE has changed |
 | 11 | KEYS PLAY IT | a key is played |
 
-Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`) and the same
-in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt` and `soundl.txt` go through them on the host
-and the tests compare what the screen shows on the way.
+**RECORD A TUNE**: playing along with the music and keeping it. On whatever track is selected, in the pattern on
+the screen.
+
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | REC IS FOR RECORDING | REC is on |
+| 2 | PLAY COUNTS YOU IN | the music starts (a bar is counted in first) |
+| 3 | KEYS PLAY ALONG | a key has been recorded (while it still counts in, the keys only sound) |
+| 4 | PLAY STOPS IT | it stops |
+| 5 | REC SWITCHES IT OFF | REC is off |
+| 6 | PLAY PLAYS IT BACK | the music starts |
+| 7 | PLAY STOPS IT | it stops |
+
+Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`, `L_REC`) and
+the same in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt`, `soundl.txt` and `recl.txt` go
+through them on the host and the tests compare what the screen shows on the way.
 
 ## The songs
 
 - Opening another song keeps the open one first, if anything was done to it since it was last saved. A new song
   nothing was done to is not kept: its place is free again.
 - A new song is empty: one bar of pattern A, the tempo and the sounds of the demo song.
+- SEL on the songs' screen copies the song under the cursor, as it stands, into the next free place, and puts the
+  cursor on the copy. (Copying a song that is not the open one uses the spare place, so the song erased last can
+  no longer be brought back.)
 - Erasing is ARP held for 0.7 s on the songs' screen. The song goes to a spare place in memory first, and FX on
   the songs' screen puts it back (SONG 3 IS BACK), until another song is erased, something new is made where it
   was, or the FM-1 is switched off. The open song can be erased too: a new one takes its place.

@@ -96,6 +96,7 @@ SET = """(name) => {
         if (name === 'song-1') o.toast = ['SONG 1', 'info']; else Object.assign(ui, {view:'songs', sng:2});
         if (name === 'songs-erased') o.toast = ['SONG 3 ERASED', 'danger'];
         if (name === 'songs-back') o.toast = ['SONG 3 IS BACK', 'ok'];
+        if (name === 'songs-copied') { shelf.songs[3] = three; ui.sng = 3; o.toast = ['COPIED TO 4', 'ok']; }
       }
     }
     song = f.song;
@@ -108,6 +109,16 @@ SET = """(name) => {
     if (name === 'count-3') o.count = 3;
     if (name === 'rec-step-3') Object.assign(f.play, {vStep:2, vPat:0});
   }
+  // RECORD A TUNE (tests/scripts/recl.txt): started; REC on; the count-in's first beat; a note recorded (D4 on LEAD's
+  // second step) and stopped; over; the lessons, DONE on it
+  if (name.indexOf('recl-') === 0 || name === 'lessons-recl') {
+    const n = name === 'recl-1' ? 1 : name === 'recl-2' ? 2 : name === 'recl-count' ? 3 : 5;
+    if (n >= 2 && name !== 'recl-done' && name !== 'lessons-recl') ui.rec = true;
+    if (name === 'recl-count') { f.play.on = true; o.count = 1; }
+    if (n >= 5) song.p[0].t[2].push({s:1, l:1, n:62});
+    if (name === 'recl-done' || name === 'lessons-recl') shelf.learnt = 16; else les(4, n - 1);
+    if (name === 'lessons-recl') ui.view = 'lessons';
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -117,7 +128,8 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "beat-1", "beat-2", "beat-3", "beat-4", "beat-5", "beat-done", "lessons-beat",
          "songl-1", "songl-5", "songl-7", "songl-9", "songl-10", "songl-11", "songl-done", "lessons-songl",
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
-         "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1",
+         "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
+         "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
          "rec-armed", "count-1", "count-3", "rec-step-3", "like-new"]
 
 
