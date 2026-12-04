@@ -57,6 +57,7 @@ SET = """(name) => {
     if (n >= 4) { hits(2, [4, 12]); ui.last[0] = 2; }
     if (n >= 5) { hits(4, [2, 6, 10, 14]); ui.cur = 15; ui.last[0] = 4; }
     if (name === 'beat-1') ui.view = 'tracks';
+    if (name === 'beat-1' || name === 'beat-2') o.toast = ['MAKE A BEAT', 'info'];   /* (just started: its name) */
     if (name === 'beat-done' || name === 'lessons-beat') shelf.learnt = 2; else les(1, n - 1);
     if (name === 'lessons-beat') ui.view = 'lessons';
   }
@@ -67,6 +68,7 @@ SET = """(name) => {
     if (n >= 9) { song.p[2].t[2].push({s:0, l:2, n:62}); Object.assign(ui, {view:'song', cur:2}); ui.last[2] = 62; }
     if (n >= 10) ui.slot = 4;
     if (n >= 11) song.chain.push(2);
+    if (name === 'songl-1') o.toast = ['MAKE A SONG', 'info'];
     if (name === 'songl-done' || name === 'lessons-songl') shelf.learnt = 4; else les(2, n - 1);
     if (name === 'lessons-songl') ui.view = 'lessons';
   }
@@ -78,6 +80,7 @@ SET = """(name) => {
     if (n >= 2) ui.view = 'sound';
     if (n >= 4) { song.snd[2] = 1; song.shp[2] = [4, 3, 4, 4]; }
     if (n >= 11) song.shp[2] = [6, 2, 6, 7];
+    if (n <= 4) o.toast = ['MAKE A SOUND', 'info'];
     if (name === 'soundl-done' || name === 'lessons-soundl') shelf.learnt = 8; else les(3, n - 1);
     if (name === 'lessons-soundl') ui.view = 'lessons';
   }
@@ -115,6 +118,7 @@ SET = """(name) => {
     const n = name === 'recl-1' ? 1 : name === 'recl-2' ? 2 : name === 'recl-count' ? 3 : 5;
     if (n >= 2 && name !== 'recl-done' && name !== 'lessons-recl') ui.rec = true;
     if (name === 'recl-count') { f.play.on = true; o.count = 1; }
+    if (n <= 2) o.toast = ['RECORD A TUNE', 'info'];
     if (n >= 5) song.p[0].t[2].push({s:1, l:1, n:62});
     if (name === 'recl-done' || name === 'lessons-recl') shelf.learnt = 16; else les(4, n - 1);
     if (name === 'lessons-recl') ui.view = 'lessons';
