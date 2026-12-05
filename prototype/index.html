@@ -153,7 +153,7 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td><kbd>1</kbd> <kbd>2</kbd></td><td>Knob 1, length</td></tr>
           <tr><td><kbd>7</kbd> <kbd>8</kbd></td><td>Knob 2, tempo</td></tr>
           <tr><td><kbd>9</kbd> <kbd>0</kbd></td><td>Knob 3, sound</td></tr>
-          <tr><td><kbd>A</kbd> <kbd>I</kbd></td><td>Knob 4, level (chords, in the note editor)</td></tr>
+          <tr><td><kbd>A</kbd> <kbd>I</kbd></td><td>Knob 4, level (in the note editor: chords, or a beat on the drums)</td></tr>
           <tr><td><kbd>O</kbd></td><td>ENV, the sound's screen</td></tr>
           <tr><td><kbd>5</kbd></td><td>LFO, the songs</td></tr>
           <tr><td><kbd>-</kbd> <kbd>=</kbd></td><td>OCT down, OCT up</td></tr>
@@ -742,6 +742,21 @@ function recStep(){
    for how they feel; a chord is just its notes, side by side on one step */
 const CHORDS = [['NOTES', [0]], ['HAPPY', [0, 4, 7]], ['SAD', [0, 3, 7]], ['POWER', [0, 7, 12]],
                 ['DREAMY', [0, 4, 7, 11]], ['SPOOKY', [0, 3, 6]]];
+/* beats: in the editor, on the drums, KNOB 4 puts a ready-made beat in this pattern's drums, one after another as it
+   turns (it plays on: turn and listen). The drums as they were are YOUR BEAT, at the start, and go on the undo list once.
+   Anything else done ends the looking. A beat: a mask of steps per drum (bit i: step i+1), kick tom snare clap hat open */
+const BEATS = [['YOUR', [0, 0, 0, 0, 0, 0]], ['ROCK', [0x0501, 0, 0x1010, 0, 0x5555, 0]],
+  ['DISCO', [0x1111, 0, 0, 0x1010, 0, 0x4444]], ['FUNK', [0x0409, 0, 0x1010, 0, 0xBFFF, 0x4000]],
+  ['BOOM', [0x0481, 0, 0x1010, 0, 0x5555, 0]], ['ROBOT', [0x0441, 0x0808, 0, 0x1010, 0x5555, 0]],
+  ['MARCH', [0x0101, 0, 0x7575, 0, 0, 0]]];
+const beat = {on:false, i:0, was:null};
+function beatEnd(){ beat.on = false; beat.i = 0; beat.was = null; }
+function beatPut(b){
+  const list = pat().t[0];
+  list.length = 0;
+  if (!b) { beat.was.forEach(x => list.push(Object.assign({}, x))); return; }
+  for (let d = 0; d < 6; d++) for (let i = 0; i < STEPS; i++) if (BEATS[b][1][d] >> i & 1) list.push({s:i, l:1, n:d});
+}
 const chordNow = tr => ui.view === 'edit' && TR[tr].kind !== 'drum' ? ui.chord[tr] : 0;
 const chordNotes = (ch, root) => CHORDS[ch][1].map(i => root + i).filter(n => n <= 127).map(scaleSnap);   /* (in the scale) */
 function recPut(list, st, ch, root, skip){   /* a key recorded, its chord with it: one step long for now */
@@ -756,6 +771,7 @@ function recPut(list, st, ch, root, skip){   /* a key recorded, its chord with i
 function keyDown(k){
   if (held[k]) return;
   if (take.ask) takeClear();         /* (playing on: the take is kept) */
+  beatEnd();
   bootUntil = 0;
   const ok = ensureAudio();
   const tr = ui.tr, drum = TR[tr].kind === 'drum', n = keyValue(k), lvl = Math.max(lvlGain(song.lvl[tr]), 0.25);
@@ -889,6 +905,7 @@ function copyPattern(){
 }
 function press(b){
   bootUntil = 0;
+  beatEnd();
   ensureAudio();
   if (take.ask) {                    /* KEEP IT: SAVE yes, FX no, anything else yes */
     if (b === 'SAVE') { takeKeep(); return; }
@@ -939,6 +956,7 @@ function turn(e, d){
   bootUntil = 0;
   ensureAudio();
   if (take.ask) takeClear();         /* (a knob turned: the take is kept) */
+  if (!(e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind === 'drum')) beatEnd();   /* (anything but looking through beats) */
   if (ui.view === 'songs' && (e === 'SELECT' || e === 'ALGORITHM' || e === 'PRESETS')) {   /* the songs' screen: SELECT along, ALGORITHM up and down */
     if (e === 'SELECT') ui.sng = clamp(ui.sng + d, 0, NSONG - 1);
     else if (e === 'ALGORITHM' && ui.sng + 4 * d >= 0 && ui.sng + 4 * d < NSONG) ui.sng += 4 * d;
@@ -991,6 +1009,13 @@ function turn(e, d){
     const v = clamp(song.scale + d, 0, SCALES.length - 1);
     if (v !== song.scale) { song.scale = v; saveSoon(); }
     say(SCALES[song.scale][0] + ' notes');
+  } else if (e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind === 'drum') {   /* in the editor, the drums: a beat */
+    const v = clamp(beat.i + d, 0, BEATS.length - 1);
+    if (v !== beat.i) {
+      if (!beat.on) { edit(() => {}); beat.was = pat().t[0].map(x => ({s:x.s, l:x.l, n:x.n})); beat.on = true; }   /* (first: kept, and on the undo list) */
+      beat.i = v; beatPut(v); saveSoon();
+    }
+    say(BEATS[beat.i][0] + ' beat');
   } else if (e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind !== 'drum') {   /* in the editor: a note or a chord */
     ui.chord[ui.tr] = clamp(ui.chord[ui.tr] + d, 0, CHORDS.length - 1);
     say(ui.chord[ui.tr] ? CHORDS[ui.chord[ui.tr]][0] + ' chords' : 'Single notes');
@@ -1168,7 +1193,8 @@ function drawNotes(){
   const GY = 36, GH = 168, rows = drum ? 6 : 12, rh = GH / rows, top = ui.top[tr];
   rect(0, 0, 6, 32, col);
   text('small', 10, 0, T.name, 'text');
-  text('small', 10, 16, drum ? 'KIT' : sndName(tr), 'text-2');
+  if (drum && beat.i) text('small', 10, 16, BEATS[beat.i][0], col);   /* (a beat put in: its name) */
+  else text('small', 10, 16, drum ? 'KIT' : sndName(tr), 'text-2');
   patternBlock(67, 0, 40, 32, ui.pat);
   if (ui.rec) recGlyph(113, 8);
   const ch = chordNow(tr);           /* the note at the cursor (the highest; with chords, the lowest: the chord's own) */
@@ -1343,6 +1369,7 @@ function updateGlow(){
   [['K1', 'Length', 'Start'], ['K2', 'Tempo', 'Ring'], ['K3', 'Sound', 'Bright'], ['K4', 'Level', 'Wobble']]
     .forEach(k => { encEls[k[0]].querySelector('.role').textContent = k[snd ? 2 : 1]; });
   if (ui.view === 'edit' && TR[ui.tr].kind !== 'drum') encEls.K4.querySelector('.role').textContent = 'Chord';
+  if (ui.view === 'edit' && TR[ui.tr].kind === 'drum') encEls.K4.querySelector('.role').textContent = 'Beat';
   if (ui.view === 'song') encEls.K4.querySelector('.role').textContent = 'Scale';
   ['SELECT', 'ALGORITHM', 'PRESETS'].forEach((id, i) => { encEls[id].querySelector('.role').textContent = R[i]; });
   Object.keys(btnEls).forEach(id => btnEls[id].classList.toggle('ask', id === ask));     /* what the lesson asks for blinks */
@@ -1464,7 +1491,7 @@ resetBtn.addEventListener('click', () => {
 });
 /* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
    o.boot: the opening screen; o.toast: [words, kind] */
-window.__fm1 = {ui, play, lesson, shelf, sndName, eraseHold, take, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
+window.__fm1 = {ui, play, lesson, shelf, sndName, eraseHold, take, beat, BEATS, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
   get dirty(){ return dirty; }, get gone(){ return gone; }, save,
   fresh(){ clearTimeout(saveTimer); shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; dirty = true; song = demoSong(); ui.fitKey = ''; },   /* as on the first day: the demo song, not kept yet */ audio(){ return ensureAudio() ? {ac, bus} : null; }, press, turn, keyDown, keyUp, textW,
   frame(o){

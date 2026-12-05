@@ -5,6 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Ready-made beats.** In the note editor on the drums, KNOB 4 puts a beat in the pattern: ROCK, DISCO, FUNK, BOOM,
+  ROBOT, MARCH, one after another as it turns (it keeps playing, so turn and listen). Turned back to the start, YOUR
+  BEAT is the drums as they were; FX brings them back as well. The header shows the beat's name.
 - **A scale for the song, so every key fits.** On the song screen KNOB 4 picks ALL, HAPPY (major pentatonic), SAD
   (minor pentatonic) or SPOOKY. With one, a key outside it plays the scale's note below it (played, step entry,
   recording, chords); the scale's keys glow and the editor's lighter rows are its notes.

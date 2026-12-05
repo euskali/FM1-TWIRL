@@ -43,6 +43,7 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "recl": {2000: "recl-1", 2300: "recl-2", 2700: "recl-count", 5600: "recl-5", 7900: "recl-done", 8200: "lessons-recl"},
     "take": {5600: "take-ask", 7200: "take-toss"},
     "scale": {1900: "scale-song", 3900: "scale-edit"},
+    "grooves": {2100: "groove-rock", 3700: "groove-funk", 5300: "groove-undo"},
     # a lesson with no room in the song: the lessons, MAKE A BEAT under the cursor (ALGORITHM); started in a new song;
     # the songs: the demo kept in place 1, the new one open in place 2
     "fullbeat": {1900: "lessons-2", 2300: "fullbeat-1", 3500: "fullbeat-2"},
