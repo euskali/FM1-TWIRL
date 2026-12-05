@@ -132,7 +132,7 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td>ALGORITHM</td><td>Change track. On the lessons' and songs' screens: up and down</td></tr>
           <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the bar; on the sound's screen, pick a sound (the twenty, then the ones you kept, MY 1 to 8)</td></tr>
           <tr><td>EDIT again</td><td>In the note editor: the cursor stays on its step after a key (STAY shows at the bottom left), and a new key there replaces the note, to try notes out. Again: it moves on as before</td></tr>
-<tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (20 of them), track level. In the note editor, on BASS, LEAD or KEYS, knob 4 is chords: a key puts in a whole chord on that note (happy, sad, power, dreamy, spooky; all the way down for single notes)</td></tr>
+<tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (20 of them), track level. On the song screen (SEQ), knob 4 is the song's scale: ALL, HAPPY, SAD or SPOOKY; with one, every key plays a note in it (the keys that are in it glow), so anything played fits. In the note editor, on BASS, LEAD or KEYS, knob 4 is chords: a key puts in a whole chord on that note (happy, sad, power, dreamy, spooky; all the way down for single notes)</td></tr>
           <tr><td>ENV</td><td>The track's sound, to shape: SELECT picks its wave (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass); knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound. SAVE keeps it as MY 1 to 8, for every song; hold ARP to erase a kept one. A sound whose wave you changed and haven't kept is NEW</td></tr>
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one. On the songs' screen: copy the song into the next free place</td></tr>
@@ -218,7 +218,12 @@ const SOUND = [
   ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
   ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]]
 ];
-const NMY = 8;                      /* sounds kept (SAVE on the sound's screen): shelf.mine, null or {wave, slide, shp} */
+const NMY = 8;
+/* scales, as twirl.c's SCALE: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the
+   scale's note just below it; the keys in it glow, and the editor's rows in it are the lighter ones. All on C */
+const SCALES = [['ALL', 0xFFF], ['HAPPY', 0x295], ['SAD', 0x4A9], ['SPOOKY', 0x5B3]];
+const scaleIn = n => (SCALES[song.scale][1] >> (n % 12)) & 1;
+function scaleSnap(n){ while (!scaleIn(n)) n--; return n; }                      /* sounds kept (SAVE on the sound's screen): shelf.mine, null or {wave, slide, shp} */
 const SND_ICON = ['beep','flute','buzz','bell','bass'];     /* (a sound has its engine's picture) */
 const SHAPES = ['START','RING','BRIGHT','WOBBLE'];
 /* the shape, 0..8, as numbers (the firmware's tables): frames to rise and to fall; how bright, as each engine takes it */
@@ -260,6 +265,7 @@ function fixSong(s){                /* a song from before a sound had a shape, o
   if (!Array.isArray(s.wav) || s.wav.length !== 4) s.wav = s.snd.map((i, t) => base(t)[1]);
   if (!Array.isArray(s.sld) || s.sld.length !== 4) s.sld = s.snd.map((i, t) => base(t)[2]);
   s.wav = s.wav.map(v => clamp(v | 0, 0, WAVE.length - 1)); s.sld = s.sld.map(v => clamp(v | 0, 0, SLIDE.length - 1));
+  s.scale = (s.scale | 0) >= 0 && (s.scale | 0) < SCALES.length ? s.scale | 0 : 0;   /* (a song from before scales: all notes) */
   return s;
 }
 const sndListed = i => i < SOUND.length || (i < SOUND.length + NMY && !!shelf.mine[i - SOUND.length]);   /* in PRESETS' list */
@@ -714,7 +720,7 @@ function updateVis(){
 function whiteIndex(k){ let w = -1; for (let i = 0; i <= k; i++) if (!BLACK[pc(KEY0 + i)]) w++; return Math.max(w, 0); }
 function keyValue(k){
   const tr = ui.tr;
-  return TR[tr].kind === 'drum' ? whiteIndex(k) % DRUMS.length : KEY0 + k + 12 * ui.oct[tr];
+  return TR[tr].kind === 'drum' ? whiteIndex(k) % DRUMS.length : scaleSnap(KEY0 + k + 12 * ui.oct[tr]);   /* (in the scale) */
 }
 function ensureVisible(tr, n){
   if (TR[tr].kind === 'drum') return;
@@ -737,7 +743,7 @@ function recStep(){
 const CHORDS = [['NOTES', [0]], ['HAPPY', [0, 4, 7]], ['SAD', [0, 3, 7]], ['POWER', [0, 7, 12]],
                 ['DREAMY', [0, 4, 7, 11]], ['SPOOKY', [0, 3, 6]]];
 const chordNow = tr => ui.view === 'edit' && TR[tr].kind !== 'drum' ? ui.chord[tr] : 0;
-const chordNotes = (ch, root) => CHORDS[ch][1].map(i => root + i).filter(n => n <= 127);
+const chordNotes = (ch, root) => CHORDS[ch][1].map(i => root + i).filter(n => n <= 127).map(scaleSnap);   /* (in the scale) */
 function recPut(list, st, ch, root, skip){   /* a key recorded, its chord with it: one step long for now */
   const ns = chordNotes(ch, root), out = [];
   for (const n of ns) { const i = list.findIndex(x => x.s === st && x.n === n); if (i >= 0) list.splice(i, 1); }
@@ -981,6 +987,10 @@ function turn(e, d){
   else if (e === 'K3') {
     if (TR[ui.tr].kind === 'drum') { say('One kit for now', 'warn'); return; }
     sndPick(ui.tr, sndNext(song.snd[ui.tr], d)); saveSoon(); say('Sound ' + sndName(ui.tr));
+  } else if (e === 'K4' && ui.view === 'song') {   /* on the song's screen: the song's scale */
+    const v = clamp(song.scale + d, 0, SCALES.length - 1);
+    if (v !== song.scale) { song.scale = v; saveSoon(); }
+    say(SCALES[song.scale][0] + ' notes');
   } else if (e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind !== 'drum') {   /* in the editor: a note or a chord */
     ui.chord[ui.tr] = clamp(ui.chord[ui.tr] + d, 0, CHORDS.length - 1);
     say(ui.chord[ui.tr] ? CHORDS[ui.chord[ui.tr]][0] + ' chords' : 'Single notes');
@@ -1179,7 +1189,7 @@ function drawNotes(){
       if (r % 2 === 0) rect(64, y, 175, rh - 1, 'surface');
       bitmap(ICON[DRUM_ICONS[d]], 2, y + 1, c);
       text('tiny', 30, y + 10, DRUMS[d], c);
-    } else if (!BLACK[pc(top - r)]) rect(64, y, 175, rh - 1, 'surface');
+    } else if (song.scale ? scaleIn(top - r) : !BLACK[pc(top - r)]) rect(64, y, 175, rh - 1, 'surface');   /* (the white keys' rows, or the scale's) */
   }
   if (!drum) {                        /* a small keyboard down the left edge */
     rect(0, GY, 60, GH - 1, 'text-2');
@@ -1214,7 +1224,8 @@ function drawSong(){
     const bar = (play.vChain + 1) + '/' + n;
     textR('small', 202, 16, bar, 'text');
     textR('tiny', 202 - textW('small', bar) - 3, 23, 'BAR', 'text-2');
-  } else textR('small', 202, 16, n + (n === 1 ? ' BAR' : ' BARS'), 'text-2');
+  } else if (song.scale) textR('small', 202, 16, SCALES[song.scale][0], 'text');   /* (the scale; the bars are there to count) */
+  else textR('small', 202, 16, n + (n === 1 ? ' BAR' : ' BARS'), 'text-2');
   transport(false);
   for (let i = 0; i < CHAIN_MAX; i++) {
     const x = 2 + (i % 4) * 60, y = 36 + Math.floor(i / 4) * 46;
@@ -1312,7 +1323,8 @@ const ROLES = {                       /* SELECT, ALGORITHM, PRESETS on each scre
   lessons:['Lesson', 'Lesson', '-'], songs:['Song', 'Row', '-'], sound:['Wave', 'Track', 'Sound']};
 function updateGlow(){
   let mask = 0;
-  if (ui.view === 'edit') {
+  if (song.scale && TR[ui.tr].kind !== 'drum') { for (let k = 0; k < 27; k++) if (scaleIn(KEY0 + k)) mask |= 1 << k; }   /* a scale: its keys glow */
+  else if (ui.view === 'edit') {
     const drum = TR[ui.tr].kind === 'drum';
     for (const n of pat().t[ui.tr]) {
       if (!(n.s <= ui.cur && ui.cur < n.s + n.l)) continue;
@@ -1320,7 +1332,7 @@ function updateGlow(){
     }
   }
   const ask = lesson.on ? lessonAsk()[2] : '';
-  const sig = mask + '|' + Object.keys(held).join(',') + '|' + (play.on ? 1 : 0) + (ui.rec ? 1 : 0) + ui.tr + (lesson.on ? 1 : 0) + ask + ui.view;
+  const sig = mask + '|' + song.scale + '|' + Object.keys(held).join(',') + '|' + (play.on ? 1 : 0) + (ui.rec ? 1 : 0) + ui.tr + (lesson.on ? 1 : 0) + ask + ui.view;
   if (sig === glowSig) return; glowSig = sig;
   keyEls.forEach((el, k) => { el.classList.toggle('glow', !!(mask & (1 << k))); el.classList.toggle('down', !!held[k]); });
   btnEls.PLAY.classList.toggle('lit', play.on); btnEls.REC.classList.toggle('recon', ui.rec);
@@ -1331,6 +1343,7 @@ function updateGlow(){
   [['K1', 'Length', 'Start'], ['K2', 'Tempo', 'Ring'], ['K3', 'Sound', 'Bright'], ['K4', 'Level', 'Wobble']]
     .forEach(k => { encEls[k[0]].querySelector('.role').textContent = k[snd ? 2 : 1]; });
   if (ui.view === 'edit' && TR[ui.tr].kind !== 'drum') encEls.K4.querySelector('.role').textContent = 'Chord';
+  if (ui.view === 'song') encEls.K4.querySelector('.role').textContent = 'Scale';
   ['SELECT', 'ALGORITHM', 'PRESETS'].forEach((id, i) => { encEls[id].querySelector('.role').textContent = R[i]; });
   Object.keys(btnEls).forEach(id => btnEls[id].classList.toggle('ask', id === ask));     /* what the lesson asks for blinks */
   Object.keys(encEls).forEach(id => encEls[id].classList.toggle('ask', id === ask));

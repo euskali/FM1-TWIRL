@@ -77,7 +77,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | SELECT | Moves: the lane (tracks), the step (editor; it stops at 1 and 16), the slot (song), the lesson, the song (songs' screen) |
 | ALGORITHM | Changes the track; up and down the lessons and the songs' screen; in the song, as PRESETS |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot; on the sound's screen, picks a sound; on the lessons' and songs' screens, nothing |
-| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead (below) |
+| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead; on the song's screen, the song's scale (below) |
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | EDIT again | In the editor: the cursor stays put after a key (below); again: it moves on |
@@ -323,6 +323,25 @@ the screen.
 Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`, `L_REC`) and
 the same in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt`, `soundl.txt` and `recl.txt` go
 through them on the host and the tests compare what the screen shows on the way.
+
+## The song's scale
+
+So that whatever is played fits, a song can have a scale. On the song's screen (SEQ) KNOB 4 picks it, toast HAPPY
+NOTES and so on, and the screen says it under the tempo (in place of the count of bars, which the tiles show anyway):
+
+| Scale | Notes | |
+| --- | --- | --- |
+| ALL | all twelve | as ever (songs from before scales are this) |
+| HAPPY | C D E G A | the major pentatonic |
+| SAD | C Eb F G Bb | the minor pentatonic |
+| SPOOKY | C Db E F G Ab Bb | the Phrygian dominant |
+
+With a scale, a key on BASS, LEAD or KEYS whose note is not in it plays the scale's note just below it, whatever it
+is doing: played, put in step by step, recorded; a chord's notes are moved into the scale the same way. The keys in
+the scale glow (in place of the notes at the cursor), and in the editor the lighter rows are the scale's notes, not
+the white keys. The drums are not touched. MIDI from outside plays as it is. It is the song's (`song.scale`, the
+spare byte after the octaves: no new version). `tests/scripts/scale.txt` sets HAPPY, plays C#4 and F#4 in the
+editor, and compares both screens (C4 and E4 go in).
 
 ## A take
 

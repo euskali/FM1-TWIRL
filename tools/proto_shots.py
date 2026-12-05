@@ -157,6 +157,12 @@ SET = """(name) => {
     ui.rec = true;
     if (name === 'take-ask') { song.p[0].t[2].push({s:1, l:1, n:62}); f.take.ask = true; }
   }
+  // the song's scale (tests/scripts/scale.txt): HAPPY on the song's screen; then LEAD, pattern H: C#4 and F#4 played
+  if (name === 'scale-song' || name === 'scale-edit') {
+    song.scale = 1;
+    if (name === 'scale-song') ui.view = 'song';
+    else { Object.assign(ui, {view:'edit', tr:2, pat:7, cur:0}); f.frame({}); f.keyDown(8); f.keyUp(8); f.keyDown(13); f.keyUp(13); }
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -168,7 +174,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss"]
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit"]
 
 
 def main():
