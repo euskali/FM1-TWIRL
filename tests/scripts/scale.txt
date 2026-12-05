@@ -1,0 +1,16 @@
+# The song's scale. GLO ends the first lesson; SEQ; KNOB 4 one on: HAPPY NOTES (the song's screen says HAPPY under the
+# tempo). EDIT opens LEAD; PRESETS back to H (empty); C#4, not in it, puts in C4; F#4 puts in E4: each the scale's
+# note below. The editor's lighter rows are C D E G A. The stills are compared dot for dot by tests/look_test.py scale.
+# (buttons: 6 EDIT, 7 GLO, 11 SEQ; encoders: 5 KNOB 4, 6 PRESETS; keys: bit 8 = C#4, bit 13 = F#4)
+300 btn 7
+400 btn 11
+500 enc 5 1
+1900 shot
+2000 btn 6
+2100 enc 6 -1
+2200 keys 0x100
+2300 keys 0
+2400 keys 0x2000
+2500 keys 0
+3900 shot
+4000 end

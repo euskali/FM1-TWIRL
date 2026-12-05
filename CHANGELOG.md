@@ -5,6 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **A scale for the song, so every key fits.** On the song screen KNOB 4 picks ALL, HAPPY (major pentatonic), SAD
+  (minor pentatonic) or SPOOKY. With one, a key outside it plays the scale's note below it (played, step entry,
+  recording, chords); the scale's keys glow and the editor's lighter rows are its notes.
 - **Keep or throw away a take.** When recording stops, KEEP IT asks: SAVE keeps what was just recorded, FX throws all
   of it away (TRY AGAIN), so a muddled go needs no erasing. Anything else keeps it. A take is one undo a pattern, not
   one a note. RECORD A TUNE has the step SAVE KEEPS IT; throwing the take away goes back to the count-in.

@@ -64,7 +64,8 @@ typedef struct {
     uint32_t ver;
     uint8_t tempo, chain_len, snd[NTRK], lvl[NTRK];
     int8_t oct[NTRK];
-    uint8_t rsv[2];
+    uint8_t scale, rsv;                         /* the song's scale (SCALE: 0, all notes); a byte that was spare, so
+                                                 * songs kept before have 0 here */
     uint8_t shp[NTRK][4];                       /* a pitched track's sound, shaped: how fast a note starts, how long it
                                                  * rings, how bright it is, how much it wobbles; each 0..8 */
     uint8_t chain[CHAIN_MAX];
@@ -73,6 +74,20 @@ typedef struct {
                                                  * a song of version 2 is this but for them */
 } song_t;
 static song_t song;
+
+/* scales: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the scale's note just
+ * below it, so whatever is played fits; the keys in it glow, and the editor's rows in it are the lighter ones. All of
+ * them on C. A scale is its notes as bits, C the lowest */
+static const struct { const char *name; uint16_t pcs; } SCALE[] = {
+    {"ALL", 0xFFF},                             /* every note: as ever */
+    {"HAPPY", 0x295},                           /* C D E G A: the major pentatonic */
+    {"SAD", 0x4A9},                             /* C Eb F G Bb: the minor pentatonic */
+    {"SPOOKY", 0x5B3},                          /* C Db E F G Ab Bb: the Phrygian dominant */
+};
+#define NSCALE (sizeof SCALE / sizeof SCALE[0])
+static uint32_t scale_in(uint32_t n) { return SCALE[song.scale % NSCALE].pcs >> (n % 12u) & 1u; }
+static uint32_t scale_snap(uint32_t n) { while (!scale_in(n)) n--; return n; }   /* (C is in every one) */
+
 _Static_assert(sizeof(song_t) <= SLOT_MAX, "the song fits a slot");
 
 /* More than one song: one a slot (store.h has NSLOT of them), one of them open and worked on in `song`. What is not
@@ -278,7 +293,7 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
     for (i = 0; i < CHAIN_MAX; i++)
         if (g->chain[i] >= NPAT) return 0;
     for (t = 0; t < NTRK; t++)
-        if (g->snd[t] >= NSND + NMY || g->wav[t] >= NWAVE || g->sld[t] >= NSLIDE || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
+        if (g->scale >= NSCALE || g->snd[t] >= NSND + NMY || g->wav[t] >= NWAVE || g->sld[t] >= NSLIDE || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
     for (t = 0; t < NTRK; t++)
         for (i = 0; i < 4u; i++)
             if (g->shp[t][i] > 8u) return 0;
@@ -298,8 +313,9 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
                                                  * the last bytes) is given its sounds' own wave and slide */
 {
     uint32_t t;
-    if (!slot_load(j, g, sizeof *g)) return g->ver == SONG_VER && song_ok(g) ? 0 : -1;
+    if (!slot_load(j, g, sizeof *g)) { if (g->scale >= NSCALE) g->scale = 0; return g->ver == SONG_VER && song_ok(g) ? 0 : -1; }
     if (slot_load(j, g, __builtin_offsetof(song_t, wav)) || g->ver != SONG_VER2) return -1;
+    g->scale = 0;
     for (t = 0; t < NTRK; t++) {
         if (g->snd[t] >= NSND) return -1;
         g->wav[t] = SOUND[g->snd[t]].wave; g->sld[t] = SOUND[g->snd[t]].slide;
@@ -1088,10 +1104,11 @@ static const struct { const char *name; uint8_t n, iv[4]; } CHORD[] = {
 };
 #define NCHORD (sizeof CHORD / sizeof CHORD[0])
 static uint32_t chord_now(uint32_t t) { return ui.view == V_EDIT && t ? ui.chord[t] % NCHORD : 0u; }
-static uint32_t chord_n(uint32_t ch, uint32_t root, uint32_t j)   /* its j-th note, or 255 past the top */
+static uint32_t chord_n(uint32_t ch, uint32_t root, uint32_t j)   /* its j-th note (in the song's scale), or 255 past
+                                                 * the top */
 {
     uint32_t n = root + CHORD[ch].iv[j];
-    return n > 127u ? 255u : n;
+    return n > 127u ? 255u : scale_snap(n);
 }
 
 /* the keys */
@@ -1099,7 +1116,7 @@ static const uint8_t WIDX[27] = {0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 7, 7, 8, 8,
 static uint32_t key_value(uint32_t k)           /* what key k plays on the selected track: a drum, or a note */
 {
     if (!ui.trk) return WIDX[k] % NDRUM;
-    return (uint32_t)clampi((int32_t)(KEY0 + k) + 12 * song.oct[ui.trk], 12, 119);
+    return scale_snap((uint32_t)clampi((int32_t)(KEY0 + k) + 12 * song.oct[ui.trk], 12, 119));   /* (in the scale) */
 }
 static struct { uint8_t on, trk, n, ch, rec, rs, rpat; uint32_t t0; } held[27];   /* (ch: the chord it put in) */
 static uint32_t nheld, pending_adv;
@@ -1471,6 +1488,12 @@ static void enc_turn(uint32_t enc, int32_t d)
         break;
     case ENC_KNOB4: {
         char s[24];
+        if (ui.view == V_SONG) {                /* on the song's screen: the song's scale */
+            uint32_t v = (uint32_t)clampi((int32_t)(song.scale % NSCALE) + d, 0, (int32_t)NSCALE - 1);
+            if (v != song.scale) { song.scale = (uint8_t)v; edited(); }
+            say_s(SCALE[song.scale].name, " NOTES", TK_INFO);
+            break;
+        }
         if (ui.view == V_EDIT && t) {           /* in the editor, a pitched track: what a key puts in, a note or a chord */
             ui.chord[t] = (uint8_t)clampi((int32_t)(ui.chord[t] % NCHORD) + d, 0, (int32_t)NCHORD - 1);
             if (ui.chord[t]) say_s(CHORD[ui.chord[t]].name, " CHORDS", TK_INFO); else say("SINGLE NOTES", TK_INFO);
@@ -1749,7 +1772,8 @@ static void draw_edit(void)
             if (!(r & 1u)) g_rect(64, y, 175, rh - 1, K_SURFACE);
             g_bits(2, y + 1, TW_ICON[DICON[d]], 24, 24, c);
             g_text(&TW_TINY, 30, y + 10, DNAME[d], c);
-        } else if (!black((uint32_t)top - r)) g_rect(64, y, 175, rh - 1, K_SURFACE);
+        } else if (song.scale ? scale_in((uint32_t)top - r) : !black((uint32_t)top - r)) g_rect(64, y, 175, rh - 1, K_SURFACE);   /* (the
+                                                 * white keys' rows, or the scale's) */
     }
     if (t) {                                    /* a small keyboard down the left edge */
         g_rect(0, gy, 60, gh - 1, K_TEXT_2);
@@ -1797,7 +1821,9 @@ static void draw_song(void)
         put_u(put(put_u(s, sq_slot + 1u), "/"), n);
         g_text_r(&TW_TINY, 202 - g_text_w(&TW_SMALL, s) - 3, 23, "BAR", K_TEXT_2);
         g_text_r(&TW_SMALL, 202, 16, s, K_TEXT);
-    } else { put(put_u(s, n), n == 1u ? " BAR" : " BARS"); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT_2); }
+    } else if (song.scale) g_text_r(&TW_SMALL, 202, 16, SCALE[song.scale % NSCALE].name, K_TEXT);   /* (the scale; the
+                                                 * bars are there to count) */
+    else { put(put_u(s, n), n == 1u ? " BAR" : " BARS"); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT_2); }
     d_transport(0);
     for (i = 0; i < CHAIN_MAX; i++) {
         int32_t x = 2 + (int32_t)(i % 4u) * 60, y = 36 + (int32_t)(i / 4u) * 46;
@@ -1931,7 +1957,9 @@ static void leds(void)
     static uint32_t beat_seen, beat_t;
     const pat_t *p = &song.p[ui.pat];
     uint32_t k, i, t = ui.trk, glow = 0;
-    if (ui.view == V_EDIT)                      /* the keys of the notes at the cursor glow */
+    if (song.scale && t) {                      /* a scale: its keys glow */
+        for (k = 0; k < 27u; k++) if (scale_in(KEY0 + k)) glow |= 1u << k;
+    } else if (ui.view == V_EDIT)               /* the keys of the notes at the cursor glow */
         for (i = 0; i < p->cnt[t]; i++) {
             if (!(p->n[t][i].s <= ui.cur && ui.cur < (uint32_t)p->n[t][i].s + p->n[t][i].l)) continue;
             for (k = 0; k < 27u; k++)
