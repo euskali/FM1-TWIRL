@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
-  const f = window.__fm1; f.fresh();
+  const f = window.__fm1; f.fresh(); f.take.snap = null; f.take.ask = false;
   Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
   Object.assign(f.lesson, {on:false, which:0, step:0});
@@ -118,13 +118,14 @@ SET = """(name) => {
     if (name === 'rec-step-3') Object.assign(f.play, {vStep:2, vPat:0});
   }
   // RECORD A TUNE (tests/scripts/recl.txt): started; REC on; the count-in's first beat; a note recorded (D4 on LEAD's
-  // second step) and stopped; over; the lessons, DONE on it
+  // second step) and stopped (KEEP IT, SAVE KEEPS IT); over; the lessons, DONE on it
   if (name.indexOf('recl-') === 0 || name === 'lessons-recl') {
     const n = name === 'recl-1' ? 1 : name === 'recl-2' ? 2 : name === 'recl-count' ? 3 : 5;
     if (n >= 2 && name !== 'recl-done' && name !== 'lessons-recl') ui.rec = true;
     if (name === 'recl-count') { f.play.on = true; o.count = 1; }
     if (n <= 2) o.toast = ['RECORD A TUNE', 'info'];
     if (n >= 5) song.p[0].t[2].push({s:1, l:1, n:62});
+    if (n >= 5 && name !== 'recl-done' && name !== 'lessons-recl') f.take.ask = true;   /* (stopped: KEEP IT) */
     if (name === 'recl-done' || name === 'lessons-recl') shelf.learnt = 16; else les(4, n - 1);
     if (name === 'lessons-recl') ui.view = 'lessons';
   }
@@ -151,6 +152,11 @@ SET = """(name) => {
     f.keyDown(7); f.keyDown(9); f.keyUp(7); f.keyUp(9);
     if (name === 'stay-2') { ui.stay = false; f.keyDown(11); f.keyUp(11); }
   }
+  // a take thrown away (tests/scripts/take.txt): D4 recorded on LEAD's second step, stopped: KEEP IT; FX: gone again
+  if (name === 'take-ask' || name === 'take-toss') {
+    ui.rec = true;
+    if (name === 'take-ask') { song.p[0].t[2].push({s:1, l:1, n:62}); f.take.ask = true; }
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -162,7 +168,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2"]
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss"]
 
 
 def main():

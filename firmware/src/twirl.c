@@ -811,6 +811,7 @@ enum { LE_PLAY, LE_STOP, LE_TRACK, LE_EDIT, LE_NOTE, LE_MOVE, LE_UNDO, LE_HOME, 
        LE_SHAPE_END = LE_SHAPE + 3,             /* (LE_SHAPE + which of the four) */
        LE_RECNOTE,                              /* a key was recorded */
        LE_WAVE, LE_KEEP,                        /* on the sound's screen: a wave picked; the sound kept (SAVE) */
+       LE_TAKE,                                 /* a take kept (SAVE, asked KEEP IT) */
        LS_DRUMS,                                /* from here on: how things stand. The drums are open in the editor; */
        LS_KICKS, LS_SNARES, LS_HATS,            /* a kick on every beat; a snare on 2 and on 4; four hats; */
        LS_EDITOPEN, LS_PLUS,                    /* the editor is open; the song's cursor is on the +; */
@@ -881,6 +882,7 @@ static const lstep_t L_REC[] = {                /* recording: REC, PLAY counts i
     {"PLAY", " COUNTS YOU IN", BTN_PLAY, L_ANYVIEW, LE_PLAY},
     {"KEYS", " PLAY ALONG", L_KEYS, L_ANYVIEW, LE_RECNOTE},
     {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
+    {"SAVE", " KEEPS IT", BTN_SAVE, L_ANYVIEW, LE_TAKE},
     {"REC", " SWITCHES IT OFF", BTN_REC, L_ANYVIEW, LS_RECOFF},
     {"PLAY", " PLAYS IT BACK", BTN_PLAY, L_ANYVIEW, LE_PLAY},
     {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
@@ -997,6 +999,9 @@ static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it as
     return q->btn;
 }
 
+static uint8_t take_mask, take_n, take_ask, take_in;   /* a take (below) */
+static void take_clear(void) { take_mask = take_n = take_ask = 0; }
+
 /* undo: the pattern that is about to change, and the chain, eight times back */
 #define UNDO_N 8u
 static struct { uint8_t pat, chain_len, chain[CHAIN_MAX]; pat_t d; } undo_buf[UNDO_N];
@@ -1004,6 +1009,7 @@ static uint32_t undo_cnt, undo_pos;
 static void undo_push(uint32_t pat)
 {
     uint32_t i, k = undo_pos % UNDO_N;
+    if (take_mask && !take_in) take_clear();    /* (anything else changed meanwhile: the take is kept as it is) */
     undo_buf[k].pat = (uint8_t)pat;
     undo_buf[k].chain_len = song.chain_len;
     for (i = 0; i < CHAIN_MAX; i++) undo_buf[k].chain[i] = song.chain[i];
@@ -1011,10 +1017,9 @@ static void undo_push(uint32_t pat)
     undo_pos++;
     if (undo_cnt < UNDO_N) undo_cnt++;
 }
-static void undo_pop(void)
+static void undo_back(void)                     /* the last change, taken back (quietly) */
 {
     uint32_t i, k;
-    if (!undo_cnt) { say("NOTHING TO UNDO", TK_WARN); lesson_did(LE_UNDO); return; }   /* (FX was shown all the same) */
     undo_pos--; undo_cnt--;
     k = undo_pos % UNDO_N;
     song.p[undo_buf[k].pat] = undo_buf[k].d;
@@ -1023,8 +1028,32 @@ static void undo_pop(void)
     if (ui.slot > song.chain_len) ui.slot = song.chain_len;
     ui.fit_pat = 255;
     edited();
+}
+static void undo_pop(void)
+{
+    if (!undo_cnt) { say("NOTHING TO UNDO", TK_WARN); lesson_did(LE_UNDO); return; }   /* (FX was shown all the same) */
+    undo_back();
     say("UNDONE", TK_OK);
     lesson_did(LE_UNDO);
+}
+
+/* a take: what one go of recording put in (from REC with PLAY until either stops). Each pattern it touches goes on the
+ * undo list once, as it was, not once a note; when it ends, KEEP IT asks: SAVE keeps it, FX throws all of it away
+ * (TRY AGAIN), anything else keeps it too. Kept, FX can still take it back, a pattern at a time */
+static void take_touch(uint32_t pat)            /* a key is recorded into pat */
+{
+    if (take_mask >> pat & 1u) return;
+    take_in = 1; undo_push(pat); take_in = 0;
+    take_mask |= (uint8_t)(1u << pat); take_n++;
+}
+static void take_keep(void) { take_clear(); say("KEPT", TK_OK); lesson_did(LE_TAKE); }
+static void take_toss(void)
+{
+    while (take_n && undo_cnt) { undo_back(); take_n--; }
+    take_clear();
+    say("TRY AGAIN", TK_INFO);
+    if (lesson_on && LESSONS[lesson_which].step == L_REC && lesson_step > 1u) lesson_step = 1;   /* (RECORD A TUNE:
+                                                 * back to its count-in, to have another go) */
 }
 
 /* the editor's window: twelve rows, where the pattern's notes are */
@@ -1091,6 +1120,7 @@ static void key_down(uint32_t k)
     uint32_t t = ui.trk, n = key_value(k), ch = chord_now(t), j, m;
     int i;
     if (held[k].on) return;
+    if (take_ask) take_clear();                 /* (playing on: the take is kept) */
     held[k].on = 1; held[k].trk = (uint8_t)t; held[k].n = (uint8_t)n; held[k].ch = (uint8_t)ch; held[k].rec = 0;
     nheld++;
     for (j = 0; j < CHORD[ch].n; j++) if ((m = chord_n(ch, n, j)) != 255u) ev_put(EV_ON, t, m);
@@ -1099,7 +1129,7 @@ static void key_down(uint32_t k)
     if (ui.view == V_SOUND) lesson_did(LE_KEY);
     if (ui.rec && clk_run && sq_step < NSTEP) { /* recording: at the step that sounds now, or the next if it is nearer */
         uint32_t tick = sq_tick, tb = tick % 96u, st = (tb + 3u) / 6u % NSTEP, pat = sq_pat;
-        undo_push(pat);
+        take_touch(pat);
         rec_put(&song.p[pat], t, st, ch, n, tb % 6u >= 3u);
         held[k].rec = 1; held[k].rs = (uint8_t)st; held[k].rpat = (uint8_t)pat; held[k].t0 = tick;
         edited();
@@ -1108,7 +1138,7 @@ static void key_down(uint32_t k)
                                                  * (half a step) is the first step's */
         if (sq_left && sq_left <= 3u) {
             uint32_t pat = sq_song ? song.chain[sq_slot_req < song.chain_len ? sq_slot_req : 0u] % NPAT : ui.pat;
-            undo_push(pat);
+            take_touch(pat);
             rec_put(&song.p[pat], t, 0, ch, n, 1);
             held[k].rec = 1; held[k].rs = 0; held[k].rpat = (uint8_t)pat; held[k].t0 = 0;
             edited();
@@ -1272,6 +1302,12 @@ static void octave(int32_t d)
 }
 static void btn_press(uint32_t b)
 {
+    if (take_ask) {                             /* KEEP IT: SAVE yes, FX no, anything else yes */
+        if (b == BTN_SAVE) { take_keep(); return; }
+        if (b == BTN_FX) { take_toss(); return; }
+        take_clear();
+    }
+    if (b == BTN_FX && take_mask) take_clear(); /* (FX while it records: the take so far is kept, and FX undoes as ever) */
     switch (b) {
     case BTN_HOME: ui.view = V_TRACKS; lesson_did(LE_HOME); break;
     case BTN_EDIT:                              /* from the song: the bar under the cursor is the pattern opened */
@@ -1305,7 +1341,9 @@ static void btn_press(uint32_t b)
     case BTN_REC: ui.rec ^= 1u; break;         /* (the red disc and the hint line say it) */
     case BTN_SAVE:
         if (ui.view == V_SOUND && ui.trk) { sound_keep(ui.trk); break; }   /* on the sound's screen: the sound, kept */
-        save_req = 1; if (clk_run || !quiet()) say("SAVES WHEN QUIET", TK_INFO); break;
+        save_req = 1; if (clk_run || !quiet()) say("SAVES WHEN QUIET", TK_INFO);
+        lesson_did(LE_TAKE);                    /* (RECORD A TUNE's SAVE KEEPS IT, the take kept already some other way) */
+        break;
     case BTN_SEL:                               /* a copy: of the pattern; on the songs' screen, of the song under the
                                                  * cursor, into the next free place */
         if (ui.view != V_SONGS) copy_pattern();
@@ -1344,6 +1382,7 @@ static void btn_press(uint32_t b)
 static const uint8_t LENS[5] = {1, 2, 4, 8, 16};
 static void enc_turn(uint32_t enc, int32_t d)
 {
+    if (take_ask) take_clear();                 /* (a knob turned: the take is kept) */
     uint32_t t = ui.trk, i;
     int32_t v;
     if (ui.view == V_SONGS && (enc == ENC_SELECT || enc == ENC_ALGORITHM || enc == ENC_PRESETS)) {
@@ -1582,7 +1621,8 @@ static void draw_hint(void)
         d_hint("LFO", K_TEXT, ui.sng == prefs.cur ? " GOES BACK" : shelf[ui.sng].used ? " OPENS IT" : " MAKES A NEW ONE");
         return;
     }
-    if (ui.rec) d_hint("REC", K_RECORD, !clk_run ? " PRESS PLAY" : sq_beat ? " GET READY" : " PLAY THE KEYS");
+    if (take_ask) d_hint("SAVE", K_TEXT, " KEEPS IT");   /* (FX throws it away: on the tile) */
+    else if (ui.rec) d_hint("REC", K_RECORD, !clk_run ? " PRESS PLAY" : sq_beat ? " GET READY" : " PLAY THE KEYS");
     else if (ui.view == V_EDIT) d_hint("KEYS", K_TEXT, !ui.trk ? " ADD HITS" : chord_now(ui.trk) ? " ADD CHORDS" : " ADD NOTES");
     else if (ui.view == V_SONG) d_hint("PRESETS", K_TEXT, ui.slot >= song.chain_len ? " ADDS A BAR" : " CHANGES IT");
     else if (!(q->cnt[0] | q->cnt[1] | q->cnt[2] | q->cnt[3])) d_hint("EDIT", K_TEXT, " TO ADD NOTES");
@@ -1598,6 +1638,16 @@ static void d_tile(const char *s, uint32_t kind) /* a solid tile over the middle
     g_text(f, x + 12, y + ((h - f->line) >> 1), s, K_GROUND);
 }
 static void d_toast(void) { d_tile(toast, toast_kind); }
+static void d_take(void)                        /* KEEP IT, asked when a take ends: a white tile, SAVE YES  FX NO under */
+{
+    int32_t w = g_text_w(&TW_DISPLAY, "KEEP IT"), w2 = g_text_w(&TW_SMALL, "SAVE YES  FX NO"), x, y = 89;
+    if (w2 > w) w = w2;
+    w += 24; x = (240 - w) >> 1;
+    g_block(x - 2, y - 2, w + 4, 66, K_GROUND, 2);
+    g_block(x, y, w, 62, K_TEXT, 2);
+    g_text_c(&TW_DISPLAY, 120, y + 6, "KEEP IT", K_GROUND);
+    g_text_c(&TW_SMALL, 120, y + 40, "SAVE YES  FX NO", K_GROUND);
+}
 static void d_count(void)                       /* the count-in: its beat, on a red tile */
 {
     char s[2] = {(char)('0' + sq_beat), 0};
@@ -1868,6 +1918,7 @@ static void render(void)
         else draw_songs();
         draw_hint();
         if (ui.rec && clk_run) g_frame(0, 0, 240, 240, K_RECORD, 2, 0);   /* recording: a red border round it all */
+        if (take_ask) d_take();
         if ((int32_t)(toast_until - fm1_ms) > 0) d_toast();
         if (sq_beat) d_count();
     }
@@ -1916,6 +1967,7 @@ static void song_opened(void)                   /* another song is in `song`: no
     uint32_t t;
     clk_tempo = song.tempo;
     undo_cnt = undo_pos = 0;
+    take_clear();
     ui.pat = 0; ui.cur = 0; ui.slot = 0;
     for (t = 0; t < NTRK; t++) ui.last[t] = 255;
     ui.fit_trk = ui.fit_pat = 255;
@@ -2072,6 +2124,7 @@ static void app_main(void)
             if ((e = fm1_enc_take(ENCS[k])) != 0 && !job) { boot_on = 0; enc_turn(ENCS[k], e); }
 
         midi_poll(0);
+        if (take_mask && !take_ask && !(ui.rec && clk_run)) { take_ask = 1; redraw = 1; }   /* a take ended: KEEP IT */
         lesson_poll();
         leds();
 

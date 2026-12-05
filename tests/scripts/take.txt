@@ -1,0 +1,14 @@
+# A take thrown away. GLO ends the first lesson; REC on; PLAY counts a bar in; D4 is recorded on LEAD's second step
+# (as in recl.txt, at the same moments); PLAY stops it: KEEP IT, SAVE YES FX NO, hint SAVE KEEPS IT. FX: TRY AGAIN, and
+# the pattern is as it was before the take. The stills are compared dot for dot by tests/look_test.py take.
+# (buttons: 2 FX, 7 GLO, 12 PLAY, 13 REC; keys: bit 9 = D4)
+300 btn 7
+400 btn 13
+2400 btn 12
+4940 keys 0x200
+5090 keys 0
+5400 btn 12
+5600 shot
+5700 btn 2
+7200 shot
+7300 end

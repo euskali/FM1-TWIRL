@@ -50,7 +50,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats, with a listen after each. MAKE A SONG shows what a song is made of:
   hear it, copy a part, change the copy, add it to the end. MAKE A SOUND goes through the four knobs of a sound,
   one at a time, with a key after each to hear it. RECORD A TUNE is REC, the count-in, the keys along with the
-  music, and hearing it back. The line at the bottom says each step, its button
+  music, keeping the take, and hearing it back. The line at the bottom says each step, its button
   blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
   runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
 - **Back to new:** hold ARP while switching on, through the opening screen. The demo song is back and the first
@@ -60,7 +60,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | --- | --- |
 | HOME / EDIT / SEQ | Tracks view / note editor / song. EDIT again in the editor: the cursor stays put after a key, to try notes out (STAY) |
 | PLAY | Loops the pattern; from the song view, plays the chain |
-| REC | While playing, the keys record into the pattern. PLAY with REC on: a bar is counted in first |
+| REC | While playing, the keys record into the pattern. PLAY with REC on: a bar is counted in first. When it stops, KEEP IT asks: SAVE keeps the take, FX throws all of it away |
 | ARP | Erases at the cursor; held, clears the track |
 | SEL | Copies the pattern into the next empty one. On the songs' screen: the song, into the next free place |
 | FX | Undo |
