@@ -1111,6 +1111,34 @@ static uint32_t chord_n(uint32_t ch, uint32_t root, uint32_t j)   /* its j-th no
     return n > 127u ? 255u : scale_snap(n);
 }
 
+/* beats: in the editor, on the drums, KNOB 4 puts a ready-made beat in this pattern's drums, one after another as it
+ * turns (it plays on while they change: turn and listen). The drums as they were are kept as YOUR BEAT, back at the
+ * start of the list, and go on the undo list once, so FX brings them back too. Anything else done ends the looking, and
+ * what is there stays. A beat is a mask of steps per drum (bit i: step i+1): kick, tom, snare, clap, hat, open hat */
+static const struct { const char *name; uint16_t m[NDRUM]; } BEATS[] = {
+    {"YOUR", {0}},                              /* (the drums as they were) */
+    {"ROCK", {0x0501, 0, 0x1010, 0, 0x5555, 0}},
+    {"DISCO", {0x1111, 0, 0, 0x1010, 0, 0x4444}},
+    {"FUNK", {0x0409, 0, 0x1010, 0, 0xBFFF, 0x4000}},
+    {"BOOM", {0x0481, 0, 0x1010, 0, 0x5555, 0}},  /* (boom bap) */
+    {"ROBOT", {0x0441, 0x0808, 0, 0x1010, 0x5555, 0}},
+    {"MARCH", {0x0101, 0, 0x7575, 0, 0, 0}},
+};
+#define NBEAT (sizeof BEATS / sizeof BEATS[0])
+static uint8_t beat_on, beat_i, beat_n;         /* looking through them; which; how many hits were there before */
+static note_t beat_was[MAXN];
+static void beat_end(void) { beat_on = 0; beat_i = 0; }
+static void beat_put(uint32_t b)                /* beat b (0: the drums as they were) into this pattern's drums */
+{
+    pat_t *p = &song.p[ui.pat];
+    uint32_t d, i;
+    p->cnt[0] = 0;                              /* (the count first: the interrupt never reads a note half written) */
+    if (!b) { for (i = 0; i < beat_n; i++) p->n[0][i] = beat_was[i]; p->cnt[0] = beat_n; return; }
+    for (d = 0; d < NDRUM; d++)
+        for (i = 0; i < NSTEP; i++)
+            if (BEATS[b].m[d] >> i & 1u) note_add(p, 0, i, 1, d, 0);
+}
+
 /* the keys */
 static const uint8_t WIDX[27] = {0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12, 13, 14, 14, 15};
 static uint32_t key_value(uint32_t k)           /* what key k plays on the selected track: a drum, or a note */
@@ -1138,6 +1166,7 @@ static void key_down(uint32_t k)
     int i;
     if (held[k].on) return;
     if (take_ask) take_clear();                 /* (playing on: the take is kept) */
+    beat_end();
     held[k].on = 1; held[k].trk = (uint8_t)t; held[k].n = (uint8_t)n; held[k].ch = (uint8_t)ch; held[k].rec = 0;
     nheld++;
     for (j = 0; j < CHORD[ch].n; j++) if ((m = chord_n(ch, n, j)) != 255u) ev_put(EV_ON, t, m);
@@ -1319,6 +1348,7 @@ static void octave(int32_t d)
 }
 static void btn_press(uint32_t b)
 {
+    beat_end();
     if (take_ask) {                             /* KEEP IT: SAVE yes, FX no, anything else yes */
         if (b == BTN_SAVE) { take_keep(); return; }
         if (b == BTN_FX) { take_toss(); return; }
@@ -1402,6 +1432,7 @@ static void enc_turn(uint32_t enc, int32_t d)
     if (take_ask) take_clear();                 /* (a knob turned: the take is kept) */
     uint32_t t = ui.trk, i;
     int32_t v;
+    if (!(enc == ENC_KNOB4 && ui.view == V_EDIT && !t)) beat_end();   /* (anything but looking through beats) */
     if (ui.view == V_SONGS && (enc == ENC_SELECT || enc == ENC_ALGORITHM || enc == ENC_PRESETS)) {
         /* the songs' screen: SELECT along, ALGORITHM up and down; PRESETS has nothing to do here */
         if (enc == ENC_SELECT) ui.sng = (uint8_t)clampi((int32_t)ui.sng + d, 0, (int32_t)NSONG - 1);
@@ -1492,6 +1523,23 @@ static void enc_turn(uint32_t enc, int32_t d)
             uint32_t v = (uint32_t)clampi((int32_t)(song.scale % NSCALE) + d, 0, (int32_t)NSCALE - 1);
             if (v != song.scale) { song.scale = (uint8_t)v; edited(); }
             say_s(SCALE[song.scale].name, " NOTES", TK_INFO);
+            break;
+        }
+        if (ui.view == V_EDIT && !t) {          /* in the editor, the drums: a ready-made beat */
+            v = clampi((int32_t)beat_i + d, 0, (int32_t)NBEAT - 1);
+            if ((uint32_t)v != beat_i) {
+                if (!beat_on) {                 /* the first turn: what was there, kept (and on the undo list) */
+                    const pat_t *p = &song.p[ui.pat];
+                    undo_push(ui.pat);
+                    beat_n = p->cnt[0];
+                    for (i = 0; i < beat_n; i++) beat_was[i] = p->n[0][i];
+                    beat_on = 1;
+                }
+                beat_i = (uint8_t)v;
+                beat_put(beat_i);
+                edited();
+            }
+            say_s(BEATS[beat_i].name, " BEAT", TK_INFO);
             break;
         }
         if (ui.view == V_EDIT && t) {           /* in the editor, a pitched track: what a key puts in, a note or a chord */
@@ -1741,7 +1789,8 @@ static void draw_edit(void)
     top = ui.top[t];
     g_rect(0, 0, 6, 32, col);
     g_text(&TW_SMALL, 10, 0, TNAME[t], K_TEXT);
-    g_text(&TW_SMALL, 10, 16, t ? snd_name(t) : "KIT", K_TEXT_2);
+    if (!t && beat_i) g_text(&TW_SMALL, 10, 16, BEATS[beat_i].name, col);   /* (a beat put in: its name) */
+    else g_text(&TW_SMALL, 10, 16, t ? snd_name(t) : "KIT", K_TEXT_2);
     pat_tile(67, 0, 40, 32, ui.pat, 0);
     if (ui.rec) d_rec(113, 8);
     ch = chord_now(t);

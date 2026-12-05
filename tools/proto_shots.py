@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
-  const f = window.__fm1; f.fresh(); f.take.snap = null; f.take.ask = false;
+  const f = window.__fm1; f.fresh(); f.take.snap = null; f.take.ask = false; Object.assign(f.beat, {on:false, i:0, was:null});
   Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
   Object.assign(f.lesson, {on:false, which:0, step:0});
@@ -163,6 +163,13 @@ SET = """(name) => {
     if (name === 'scale-song') ui.view = 'song';
     else { Object.assign(ui, {view:'edit', tr:2, pat:7, cur:0}); f.frame({}); f.keyDown(8); f.keyUp(8); f.keyDown(13); f.keyUp(13); }
   }
+  // beats (tests/scripts/grooves.txt): the drums of pattern A; KNOB 4 one on: ROCK; two more: FUNK; FX: as they were
+  if (name === 'groove-rock' || name === 'groove-funk' || name === 'groove-undo') {
+    Object.assign(ui, {view:'edit', tr:0, pat:0, cur:0});
+    f.turn('K4', 1);
+    if (name !== 'groove-rock') f.turn('K4', 2);
+    if (name === 'groove-undo') f.press('FX');
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -174,7 +181,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit"]
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "groove-rock", "groove-funk", "groove-undo"]
 
 
 def main():

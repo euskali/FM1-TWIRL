@@ -77,7 +77,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | SELECT | Moves: the lane (tracks), the step (editor; it stops at 1 and 16), the slot (song), the lesson, the song (songs' screen) |
 | ALGORITHM | Changes the track; up and down the lessons and the songs' screen; in the song, as PRESETS |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot; on the sound's screen, picks a sound; on the lessons' and songs' screens, nothing |
-| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead; on the song's screen, the song's scale (below) |
+| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead, on the drums a ready-made beat (below); on the song's screen, the song's scale (below) |
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | EDIT again | In the editor: the cursor stays put after a key (below); again: it moves on |
@@ -400,3 +400,24 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
   its own.
 
 What comes next is in [../ROADMAP.md](../ROADMAP.md).
+
+## Beats
+
+So that a song can start from a good groove, the drums have ready-made beats. In the note editor on DRUM, KNOB 4 puts
+the next one into this pattern's drums in place of what is there (toast ROCK BEAT; the header's second line shows its
+name in the track's colour). Playing, it plays on, so turning is listening. The drums as they were are the start of the
+list (YOUR BEAT) and go on the undo list once, at the first turn, so FX also brings them back. Anything else done (a
+key, a button, another control) ends the looking: what is there stays, and the next turn starts from YOUR again.
+
+| Beat | Kick | Tom | Snare | Clap | Hat | Open hat |
+|---|---|---|---|---|---|---|
+| ROCK | 1, 9, 11 | | 5, 13 | | every other step | |
+| DISCO | 1, 5, 9, 13 | | | 5, 13 | | 3, 7, 11, 15 |
+| FUNK | 1, 4, 11 | | 5, 13 | | every step but 15 | 15 |
+| BOOM (boom bap) | 1, 8, 11 | | 5, 13 | | every other step | |
+| ROBOT | 1, 7, 11 | 4, 12 | | 5, 13 | every other step | |
+| MARCH | 1, 9 | | 1, 3, 5, 6, 7, 9, 11, 13, 14, 15 | | | |
+
+Steps count from 1. A beat is a line of `BEATS` in `twirl.c` (a 16-bit mask of steps per drum) and the same in the
+prototype. KNOB 4 was the drums' level in the editor; their level is still KNOB 4 on the tracks screen.
+`tests/scripts/grooves.txt` turns to ROCK, then FUNK, then FX, and `tests/look_test.py grooves` compares the three.
