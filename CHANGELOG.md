@@ -5,6 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Keep or throw away a take.** When recording stops, KEEP IT asks: SAVE keeps what was just recorded, FX throws all
+  of it away (TRY AGAIN), so a muddled go needs no erasing. Anything else keeps it. A take is one undo a pattern, not
+  one a note. RECORD A TUNE has the step SAVE KEEPS IT; throwing the take away goes back to the count-in.
 - **The wave drawn**: on the sound's screen, beside the wave's name, two cycles of its shape in the track's colour
   (square, pulses, triangle, saws, the bells' FM shapes, the bass).
 - **Pick the wave, keep your sounds.** On the sound's screen SELECT picks the wave under a sound, one of twelve

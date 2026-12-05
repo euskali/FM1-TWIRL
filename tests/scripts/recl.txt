@@ -1,8 +1,9 @@
 # The lesson RECORD A TUNE, start to end: GLO ends the first lesson, GLO shows the lessons, SELECT to the fifth, GLO
 # starts it. REC; PLAY counts a bar in (PLAY at 2400: the beats begin near 2406, 3006, 3606, 4206, the pattern near
-# 4806); a key (D4) in the middle of the pattern's second step is recorded there; PLAY stops; REC off; PLAY plays it
-# back; PLAY stops: WELL DONE. The stills on the way are compared dot for dot by tests/look_test.py recl.
-# (buttons: 7 GLO, 12 PLAY, 13 REC; encoders: 0 SELECT; keys: bit 9 = D4)
+# 4806); a key (D4) in the middle of the pattern's second step is recorded there; PLAY stops: KEEP IT; SAVE keeps it;
+# REC off; PLAY plays it back; PLAY stops: WELL DONE. The stills on the way are compared dot for dot by
+# tests/look_test.py recl.
+# (buttons: 7 GLO, 9 SAVE, 12 PLAY, 13 REC; encoders: 0 SELECT; keys: bit 9 = D4)
 300 btn 7
 1600 btn 7
 1700 enc 0 4
@@ -16,10 +17,11 @@
 5090 keys 0
 5400 btn 12
 5600 shot
-5700 btn 13
-5800 btn 12
-6400 btn 12
-7800 shot
-7900 btn 7
-8100 shot
-8600 end
+5700 btn 9
+5800 btn 13
+5900 btn 12
+6500 btn 12
+7900 shot
+8000 btn 7
+8200 shot
+8700 end

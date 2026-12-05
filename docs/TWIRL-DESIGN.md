@@ -68,7 +68,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | --- | --- |
 | HOME / EDIT / SEQ | Tracks view / note editor / song. EDIT from the song opens the bar under the cursor |
 | PLAY | Loops the current pattern; from the song view, plays the chain from the cursor |
-| REC | While playing, the keys record at the playhead (to the nearest step, the length from how long a key is held). PLAY with REC on: a bar is counted in first |
+| REC | While playing, the keys record at the playhead (to the nearest step, the length from how long a key is held). PLAY with REC on: a bar is counted in first. When recording ends, KEEP IT asks about the take (below) |
 | ARP | Erases at the cursor; held for 0.7 s, clears the track in this pattern; in the song, cuts the slot |
 | SEL | Copies the pattern into the next empty pattern and goes there. On the songs' screen: copies the song under the cursor into the next free place (COPIED TO 4), the cursor with it |
 | FX | Undo (with nothing to undo: NOTHING TO UNDO; a lesson that asks for FX still goes on) |
@@ -314,14 +314,30 @@ the screen.
 | 1 | REC IS FOR RECORDING | REC is on |
 | 2 | PLAY COUNTS YOU IN | the music starts (a bar is counted in first) |
 | 3 | KEYS PLAY ALONG | a key has been recorded (while it still counts in, the keys only sound; with REC off or nothing playing, the hint says REC IS FOR RECORDING or PLAY COUNTS YOU IN instead) |
-| 4 | PLAY STOPS IT | it stops |
-| 5 | REC SWITCHES IT OFF | REC is off |
-| 6 | PLAY PLAYS IT BACK | the music starts |
-| 7 | PLAY STOPS IT | it stops |
+| 4 | PLAY STOPS IT | it stops (KEEP IT asks) |
+| 5 | SAVE KEEPS IT | SAVE is pressed (the take kept; if it was kept already some other way, SAVE saves). FX instead throws the take away (TRY AGAIN) and the lesson goes back to step 2 |
+| 6 | REC SWITCHES IT OFF | REC is off |
+| 7 | PLAY PLAYS IT BACK | the music starts |
+| 8 | PLAY STOPS IT | it stops |
 
 Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`, `L_REC`) and
 the same in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt`, `soundl.txt` and `recl.txt` go
 through them on the host and the tests compare what the screen shows on the way.
+
+## A take
+
+What one go of recording puts in, from PLAY with REC on (or REC switched on while it plays) until either stops, is a
+take. Each pattern a take records into goes on the undo list once, as it was before the take, not once a note. When
+the take ends a white tile asks KEEP IT, SAVE YES FX NO (hint SAVE KEEPS IT):
+
+- SAVE: KEPT. FX afterwards still takes the take back, a pattern at a time.
+- FX: TRY AGAIN. Every pattern the take touched is as it was before.
+- Anything else (a key, a knob, another button, PLAY again): kept, and that does what it does.
+
+Something else changed while it records (an erase, a copy) ends the take there, kept; FX while it records undoes as
+ever. A take recorded nothing asks nothing. In the prototype the take is one step on its undo list (the prototype
+keeps whole songs there). `tests/scripts/take.txt` records a note, stops, throws it away with FX and compares both
+screens; `recl.txt` keeps one with SAVE.
 
 ## The songs
 

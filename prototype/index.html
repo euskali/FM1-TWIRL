@@ -355,6 +355,7 @@ const LE = {PLAY:0, STOP:1, TRACK:2, EDIT:3, NOTE:4, MOVE:5, UNDO:6, HOME:7, SON
             KEY:12, SOUND:13, SHAPE:14,       /* on the sound's screen: a key played, a sound picked, a knob turned (SHAPE + which) */
             RECNOTE:18,                       /* a key was recorded */
             WAVE:28, KEEP:29,                 /* on the sound's screen: a wave picked; the sound kept (SAVE) */
+            TAKE:30,                          /* a take kept (SAVE, asked KEEP IT) */
             DRUMS:19, KICKS:20, SNARES:21, HATS:22, EDITOPEN:23, PLUS:24, SOUNDOPEN:25, RECON:26, RECOFF:27};  /* from DRUMS on: how things stand */
 const L_FIRST = [                   /* what the controls are: ten of them, once each */
   ['PLAY', ' STARTS IT', 'PLAY', null, LE.PLAY],
@@ -415,6 +416,7 @@ const L_REC = [                     /* recording: REC, PLAY counts in, the keys 
   ['PLAY', ' COUNTS YOU IN', 'PLAY', null, LE.PLAY],
   ['KEYS', ' PLAY ALONG', 'KEYS', null, LE.RECNOTE],
   ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
+  ['SAVE', ' KEEPS IT', 'SAVE', null, LE.TAKE],
   ['REC', ' SWITCHES IT OFF', 'REC', null, LE.RECOFF],
   ['PLAY', ' PLAYS IT BACK', 'PLAY', null, LE.PLAY],
   ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP]
@@ -493,7 +495,23 @@ function lessonAsk(){               /* what it asks for now: [the control, the w
 }
 const pat = () => song.p[ui.pat];
 const stepDur = () => 60 / song.tempo / 4;
-function edit(fn){ undo.push(snap()); if (undo.length > 40) undo.shift(); fn(); saveSoon(); }
+function edit(fn){ if (take.snap) takeClear(); undo.push(snap()); if (undo.length > 40) undo.shift(); fn(); saveSoon(); }
+/* a take: what one go of recording put in (REC with PLAY, until either stops). It goes on the undo list once, as the
+   song was before it; when it ends, KEEP IT asks: SAVE keeps it, FX throws all of it away (TRY AGAIN), anything else
+   keeps it too. Kept, FX can still take it back */
+const take = {snap:null, ask:false};
+function takeClear(){ take.snap = null; take.ask = false; }
+function takeEdit(fn){              /* a key recorded */
+  if (!take.snap) { take.snap = snap(); undo.push(take.snap); if (undo.length > 40) undo.shift(); }
+  fn(); saveSoon();
+}
+function takeKeep(){ takeClear(); say('Kept', 'ok'); lessonDid(LE.TAKE); }
+function takeToss(){
+  if (undo.length && undo[undo.length - 1] === take.snap) undo.pop();
+  song = fixSong(JSON.parse(take.snap)); ui.fitKey = ''; saveSoon();
+  takeClear(); say('Try again');
+  if (lesson.on && LESSONS[lesson.which][1] === L_REC && lesson.step > 1) lesson.step = 1;   /* (RECORD A TUNE: back to its count-in) */
+}
 function doUndo(){
   const s = undo.pop();
   if (!s) { say('Nothing to undo', 'warn'); lessonDid(LE.UNDO); return; }   /* (FX was shown all the same) */
@@ -731,6 +749,7 @@ function recPut(list, st, ch, root, skip){   /* a key recorded, its chord with i
 }
 function keyDown(k){
   if (held[k]) return;
+  if (take.ask) takeClear();         /* (playing on: the take is kept) */
   bootUntil = 0;
   const ok = ensureAudio();
   const tr = ui.tr, drum = TR[tr].kind === 'drum', n = keyValue(k), lvl = Math.max(lvlGain(song.lvl[tr]), 0.25);
@@ -743,13 +762,13 @@ function keyDown(k){
                                                              early (half a step) is the first step's */
     if (play.next - ac.currentTime <= stepDur() * 0.5 && play.step === 0) {
       const list = song.p[play.pat].t[tr];
-      edit(() => { h.notes = recPut(list, 0, ch, n, play.next + stepDur() * 0.3); });
+      takeEdit(() => { h.notes = recPut(list, 0, ch, n, play.next + stepDur() * 0.3); });
       h.t0 = play.next;
       lessonDid(LE.RECNOTE);
     }
   } else if (ui.rec && play.on && ok) {
     const st = recStep(), list = song.p[play.vPat].t[tr];
-    edit(() => { h.notes = recPut(list, st, ch, n, ac.currentTime + stepDur() * 1.3); });
+    takeEdit(() => { h.notes = recPut(list, st, ch, n, ac.currentTime + stepDur() * 1.3); });
     h.t0 = ac.currentTime;
     lessonDid(LE.RECNOTE);
   } else if (ui.view === 'edit') {     /* step by step: at the cursor (a chord: all its notes) */
@@ -811,7 +830,7 @@ function eraseHold(){
   say('Cleared ' + TR[ui.tr].name, 'danger');
 }
 function songOpened(){              /* another song is in `song`: nothing of the last one is left over */
-  undo.length = 0; clearTimeout(saveTimer); dirty = false;
+  undo.length = 0; takeClear(); clearTimeout(saveTimer); dirty = false;
   Object.assign(ui, {pat:0, cur:0, slot:0, last:[null, null, null, null], fitKey:''});
   lesson.on = false;
 }
@@ -865,6 +884,12 @@ function copyPattern(){
 function press(b){
   bootUntil = 0;
   ensureAudio();
+  if (take.ask) {                    /* KEEP IT: SAVE yes, FX no, anything else yes */
+    if (b === 'SAVE') { takeKeep(); return; }
+    if (b === 'FX') { takeToss(); return; }
+    takeClear();
+  }
+  if (b === 'FX' && take.snap) takeClear();   /* (FX while it records: the take so far is kept, FX undoes as ever) */
   if (b === 'HOME') { ui.view = 'tracks'; lessonDid(LE.HOME); }
   else if (b === 'EDIT') {           /* from the song: the bar under the cursor is the pattern opened */
     if (ui.view === 'song' && ui.slot < song.chain.length && !(play.on && play.songMode)) ui.pat = song.chain[ui.slot];
@@ -893,7 +918,7 @@ function press(b){
   }
   else if (b === 'REC') ui.rec = !ui.rec;       /* the red disc and the hint line say it */
   else if (b === 'SAVE' && ui.view === 'sound' && ui.tr) soundKeep(ui.tr);   /* on the sound's screen: the sound, kept */
-  else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); }
+  else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); lessonDid(LE.TAKE); }   /* (and RECORD A TUNE's SAVE KEEPS IT, the take kept already) */
   else if (b === 'SEL') { if (ui.view === 'songs') copySong(ui.sng); else copyPattern(); }
   else if (b === 'FX') { if (ui.view === 'songs') songBack(); else doUndo(); }
   else if (b === 'OCT-' || b === 'OCT+') {
@@ -907,6 +932,7 @@ function press(b){
 function turn(e, d){
   bootUntil = 0;
   ensureAudio();
+  if (take.ask) takeClear();         /* (a knob turned: the take is kept) */
   if (ui.view === 'songs' && (e === 'SELECT' || e === 'ALGORITHM' || e === 'PRESETS')) {   /* the songs' screen: SELECT along, ALGORITHM up and down */
     if (e === 'SELECT') ui.sng = clamp(ui.sng + d, 0, NSONG - 1);
     else if (e === 'ALGORITHM' && ui.sng + 4 * d >= 0 && ui.sng + 4 * d < NSONG) ui.sng += 4 * d;
@@ -1062,6 +1088,7 @@ function hintParts(){
   if (ui.view === 'lessons') return [['GLO', 'text'], [' STARTS IT']];
   if (ui.view === 'sound') return [['KNOBS', 'text'], [' SHAPE IT']];
   if (ui.view === 'songs') return [['LFO', 'text'], [ui.sng === shelf.cur ? ' GOES BACK' : shelf.songs[ui.sng] ? ' OPENS IT' : ' MAKES A NEW ONE']];
+  if (take.ask) return [['SAVE', 'text'], [' KEEPS IT']];   /* (FX throws it away: on the tile) */
   if (ui.rec) return [['REC', 'record'], [!play.on ? ' PRESS PLAY' : play.beat ? ' GET READY' : ' PLAY THE KEYS']];
   if (ui.view === 'edit') return [['KEYS', 'text'], [TR[ui.tr].kind === 'drum' ? ' ADD HITS' : chordNow(ui.tr) ? ' ADD CHORDS' : ' ADD NOTES']];
   if (ui.view === 'song') return [['PRESETS', 'text'], [ui.slot >= n ? ' ADDS A BAR' : ' CHANGES IT']];
@@ -1074,6 +1101,13 @@ function toastTile(msg, kind){        /* a solid tile over the middle, with a mo
   block(x - 2, y - 2, w + 4, h + 4, 'ground', 2);
   block(x, y, w, h, TOAST[kind] || 'text', 2);
   text(face, x + 12, y + ((h - FACE[face].line) >> 1), msg, 'ground');
+}
+function takeCard(){                /* KEEP IT, asked when a take ends: a white tile, SAVE YES  FX NO under */
+  const w = Math.max(textW('display', 'KEEP IT'), textW('small', 'SAVE YES  FX NO')) + 24, x = (240 - w) >> 1, y = 89;
+  block(x - 2, y - 2, w + 4, 66, 'ground', 2);
+  block(x, y, w, 62, 'text', 2);
+  textC('display', 120, y + 6, 'KEEP IT', 'ground');
+  textC('small', 120, y + 40, 'SAVE YES  FX NO', 'ground');
 }
 function mark(x, y, size){ bitmap(MARK[size][0], x, y, 'play'); bitmap(MARK[size][1], x, y, 'text'); }
 
@@ -1260,6 +1294,7 @@ function drawScreen(now){
     for (let i = 0; i < n; i++) rect(x + (w + 2) * i, 222, w, 2, i < lesson.step ? 'play' : i === lesson.step ? 'text' : 'outline');
   }
   if (ui.rec && play.on) frame(0, 0, 240, 240, 'record', 2, 0);
+  if (take.ask) takeCard();
   if (now < toast.until) toastTile(toast.msg, toast.kind);
   if (play.beat) toastTile(String(play.beat), 'danger');    /* the count-in: its beat, on a red tile */
 }
@@ -1306,6 +1341,7 @@ function updateGlow(){
 }
 function draw(){
   updateVis();
+  if (take.snap && !take.ask && !(ui.rec && play.on)) take.ask = true;   /* a take ended: KEEP IT */
   lessonPoll();
   drawScreen(performance.now());
   present();
@@ -1406,7 +1442,7 @@ const resetBtn = document.getElementById('reset');
 let resetArmed = 0;
 resetBtn.addEventListener('click', () => {
   if (Date.now() < resetArmed) {
-    stopPlay(); undo.length = 0;        /* as on the first day: the demo song alone, nothing learnt, the first lesson */
+    stopPlay(); undo.length = 0; takeClear();   /* as on the first day: the demo song alone, nothing learnt, the first lesson */
     shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; song = demoSong();
     Object.assign(ui, {tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null, null, null, null], fitKey:'', lsn:0, sng:0}); save();
     resetBtn.textContent = 'Back to new'; resetArmed = 0;
@@ -1415,7 +1451,7 @@ resetBtn.addEventListener('click', () => {
 });
 /* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
    o.boot: the opening screen; o.toast: [words, kind] */
-window.__fm1 = {ui, play, lesson, shelf, sndName, eraseHold, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
+window.__fm1 = {ui, play, lesson, shelf, sndName, eraseHold, take, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
   get dirty(){ return dirty; }, get gone(){ return gone; }, save,
   fresh(){ clearTimeout(saveTimer); shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; dirty = true; song = demoSong(); ui.fitKey = ''; },   /* as on the first day: the demo song, not kept yet */ audio(){ return ensureAudio() ? {ac, bus} : null; }, press, turn, keyDown, keyUp, textW,
   frame(o){
