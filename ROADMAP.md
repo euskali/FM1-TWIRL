@@ -144,8 +144,9 @@ Then:
 - [x] What the name and the mark may be used for by others: in LICENSING.md (a changed version takes its own name
       and mark).
 - [ ] Make the repository public. (S)
-- [ ] Tag `v0.1`. For the hub's "Built from source on GitHub" key, the release must be built by the hub's shared
-      workflow (`zvenson/fm1-build@v1`), not by Twirl's own: move the tag part of `release.yml` over to it. (S)
+- [x] Releases through the hub's shared workflow (`zvenson/fm1-build@v1`, `hub-release.yml`), for the hub's
+      "Built from source on GitHub" key.
+- [ ] Tag `v0.1`. (S)
 - [ ] Send the form at thefirmwarehub.com/submit, open the link in its e-mail, put the code it sends into
       `fmhub.json` as `verify`. (S)
 - [ ] Nice to have on the card: the quick-reference card as `cheat`, the prototype hosted somewhere public as

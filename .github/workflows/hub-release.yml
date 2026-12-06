@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Twirl's release, on a tag vX.Y, through the Firmware Hub's shared workflow (zvenson/fm1-build, reviewed tag v1): it
+# builds this commit, attests the package and publishes it as the tag's release. The hub shows "Built from source"
+# only for packages attested by that workflow. Every board is built and the host tests run first, as release.yml does
+# on every push (the tests expect the FM-1's dev build last); then the release build of the FM-1, identity FM-1_928Y.
+# Check a package: gh attestation verify twirl-X.Y.fwsc --repo euskali/FM1-TWIRL \
+#   --signer-workflow zvenson/fm1-build/.github/workflows/build.yml
+name: hub-release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      build: >-
+        BOARD=smk37 sh build.sh &&
+        BOARD=smk37 MODEL=elite sh build.sh &&
+        BOARD=smk37 MODEL=mke sh build.sh &&
+        sh build.sh &&
+        sh tests/run_tests.sh &&
+        sh build.sh --release "${GITHUB_REF_NAME#v}"
+      packages: build/twirl-[0-9]*.fwsc
