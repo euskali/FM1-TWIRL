@@ -1,12 +1,8 @@
 {
-  "displayname": "Twirl",
   "author": "euskali",
   "what": "A friendly four-track tracker a child can read. Lanes run left to right, notes are blocks put in with the keys, drums are pictures, patterns chain into a song. Five built-in lessons, eight songs, chords, safe scales and a play-along game. One line always says what to press.",
   "kinds": [
     "tracker"
-  ],
-  "devices": [
-    "m-vave-fm-1"
   ],
   "image": "docs/card.png",
   "color": "#3BD36E",
