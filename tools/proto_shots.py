@@ -87,7 +87,7 @@ SET = """(name) => {
     if (n >= 11) { song.wav[2] = 4; song.shp[2] = [6, 2, 6, 7]; }
     if (n <= 4) o.toast = ['MAKE A SOUND', 'info'];
     if (name === 'soundl-done' || name === 'lessons-soundl') {
-      shelf.learnt = 8; shelf.mine[0] = {wave:4, slide:0, shp:[6, 2, 6, 7]}; song.snd[2] = 20;
+      shelf.learnt = 8; shelf.mine[0] = {wave:4, slide:0, shp:[6, 2, 6, 7]}; song.snd[2] = f.SOUND.length;
     } else les(3, {1:0, 2:1, 4:3, 11:12}[n]);
     if (name === 'lessons-soundl') ui.view = 'lessons';
   }

@@ -21,7 +21,7 @@ in one of them.
   pattern slots.
 - Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
   apart from the songs (in the settings).
-- Twenty pitched sounds on twelve waves, and for each track four numbers from 0 to 8 that shape its sound (below).
+- Twenty-two pitched sounds on thirteen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
   Up to eight sounds of one's own (MY 1 to 8), kept apart from the songs.
 
 ## Screens (240 x 240)
@@ -104,7 +104,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 
 ## The sounds
 
-There are five ways of making a sound (the engines), all light enough for ten voices at once on a chip without
+There are six ways of making a sound (the engines), all light enough for ten voices at once on a chip without
 floating point:
 
 | Engine | What it is | What BRIGHT does to it |
@@ -114,6 +114,7 @@ floating point:
 | BUZZ | a saw wave (or two, a little apart) through a filter that closes as the note goes on | moves where the filter starts and ends |
 | BELL | two sine waves, the second bending the first (FM); it dies away by itself, or is held | how far the second bends the first |
 | BASS | a triangle with a little square, through a filter | opens the filter |
+| VOX | a saw through two resonances (two state-variable filters), as a mouth shapes a vowel | picks the vowel: OO, OH, AW, UH, AH (the middle), A, EH, AY, EE |
 
 A **wave** is an engine with a turn to it and a level: twelve of them, the table `WAVE` in `twirl.c` (and the same
 in the prototype). SELECT picks one on the sound's screen, in this order:
@@ -483,3 +484,18 @@ advanced option to toggle on"; he picked six tracks and more synth tracks).
 - Tests: `tests/scripts/long.txt`, `tests/look_test.py long`. The names, colours and sounds of the two tracks, the
   OCT chord and KNOB 1 on the song's screen are Claude's, open to change. MAXN stays 64 notes a track a pattern, so
   a four-bar pattern holds 16 a bar on average (a busy hat beat in all four bars can run out).
+
+## CHOP and BRASS
+
+Asked for by Eric (2026-12-06): a preset like the vocal-chop hook of a mid-80s dance record he named, and one like the
+synth horns of an early-90s pop record he named. Twirl has no samples (everything is worked out as it plays), so these
+are made, not copied: what they share with those records is the kind of sound.
+
+- **CHOP:** a new engine and wave, VOX: a saw through two resonances at a vowel's first two formants (BRIGHT picks the
+  vowel; AH in the middle). CHOP is VOX with START 0, RING 1, BRIGHT 4 (AH), WOBBLE 0: a sung AH cut short. Turn
+  BRIGHT for other vowels; the editor's chords make stacked chops.
+- **BRASS:** SAWS (two saws 13 cents apart, the filter wide open at the start and closing fast) with START 1, RING 2,
+  BRIGHT 8: a short, bright stab. Chords (KNOB 4 in the editor: HAPPY, POWER) make it a section.
+- MY 1 to 8 are now sounds 22 to 29 (were 20 to 27): a song from before is read with its MY sounds moved along.
+- `tests/sound_test.py` measures both (sound.txt and sounds.txt play 22). Nobody has heard them yet: the names,
+  vowels and shapes are Claude's first guesses, to be tuned by ear.

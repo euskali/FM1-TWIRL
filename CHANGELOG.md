@@ -10,6 +10,10 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 - **Long patterns (advanced).** OCT- and OCT+ together turn them on (LONG PATTERNS ON); then KNOB 1 on the song's
   screen makes the pattern under the cursor 1, 2 or 4 bars (X2, X4 on its tiles). The editor and the tracks show a bar
   at a time, SELECT goes on into the next, and a mark under the pattern's tile says which bar. Off, nothing changes.
+- **Two new sounds: CHOP and BRASS.** CHOP is a sung AH cut short, from a new kind of sound, VOX: a saw shaped by
+  two resonances like a mouth shaping a vowel (on the sound's screen, BRIGHT picks the vowel, OO to EE). BRASS is two
+  saws with the filter opening wide and closing fast: a short horn stab. PRESETS finds them after SLIDE; your own
+  sounds (MY 1 to 8) come after them.
 - Songs are kept as version 4. Songs from 0.1 and before open as they were, with PAD and BELL empty.
 
 ## 0.1

@@ -32,7 +32,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums, each
   named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
-- **Twenty sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and fifteen more made from the same
+- **Twenty-two sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same
   five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA, and four whose pitch slides into the
   note: ZAP, JUMP, BOMB, SLIDE). No samples: each is worked out as it plays.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
@@ -40,7 +40,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   that fill as a knob is turned. SELECT there picks the wave under it (twelve: square, pulse, thin, soft, saw,
   saws, bell, glass, wood, pluck, organ, bass). Each track keeps its own.
 - **Sounds of your own:** SAVE on the sound's screen keeps it as MY 1 to MY 8, for every song; PRESETS finds them
-  after the twenty. ARP held there erases one.
+  after the twenty-two. ARP held there erases one.
 - **Eight songs:** LFO shows them, a tile each with its number and its bars as coloured blocks. LFO again opens
   the one under the cursor; a + makes a new one. ARP held there erases a song; FX there brings it back.
 - **A count-in:** PLAY with REC on counts a bar in first, with a click and the beat on the screen, and the click
@@ -86,7 +86,7 @@ Open [prototype/index.html](prototype/index.html) in a browser. It draws the FM-
 pictures and letters as the firmware and uses only controls the FM-1 has. The firmware was written from it, and it
 is still the quickest place to try a change. Its sounds are the browser's, built from the same parts and numbers
 as the firmware's, but not the firmware's: `sounds.wav` in a workflow run's `twirl-host` artifact is the firmware
-itself playing all twenty.
+itself playing all twenty-two.
 
 ## Your saved work
 

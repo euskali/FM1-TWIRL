@@ -55,7 +55,7 @@ static void clock_rt(uint32_t st);
 #define MAXN 64u                                /* notes a track in a pattern */
 #define CHAIN_MAX 16u
 #define NDRUM 6u
-#define NSND 20u
+#define NSND 22u
 #define KEY0 53u                                /* key 0 = F3 */
 #define SONG_VER 0x54570004u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
                                                  * a pattern of 1, 2 or 4 bars) */
@@ -133,11 +133,11 @@ static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD", "
  *                          die away by itself, it is held as the others are
  *   a slide: a pitch that slides into the note. bend is where it starts, in 1/256 of the note's pitch above it (768:
  *            two octaves up; -128: an octave down); it gets there by 1/2^glide of what is left a block */
-enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS };
+enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX };
 enum { SH_START, SH_RING, SH_BRIGHT, SH_WOBBLE };
 #define FM_HELD 128u
 typedef struct { const char *name; uint8_t eng, var; int16_t peak; } wave_t;
-enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS };
+enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX };
 static const wave_t WAVE[] = {                  /* (SELECT picks one on the sound's screen, in this order) */
     {"SQUARE", S_BEEP,  0,           3200},     /* a square, its edge rounded */
     {"PULSE",  S_BEEP,  64,          3000},     /* a quarter pulse: an old game console */
@@ -151,6 +151,8 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"PLUCK",  S_BELL,  2,           6000},     /* the same pitch twice: bright as it is plucked, then plain */
     {"ORGAN",  S_BELL,  2 | FM_HELD, 5000},     /* the same, held: an organ's pipes */
     {"BASS",   S_BASS,  0,           9000},     /* a dull triangle with a little square */
+    {"VOX",    S_VOX,   0,           2600},     /* a saw through two resonances, as a voice's mouth shapes it: a vowel
+                                                 * (BRIGHT picks it, OO to EE) */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -166,6 +168,7 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "8acdddcba988777766665543210001358acdddcba98877776666554321000135",   /* PLUCK */
     "79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246",   /* ORGAN */
     "34456677899abbcda99877665443221034456677899abbcda998776654432210",   /* BASS */
+    "8abba99889aaa98765433344433344568abba99889aaa9876543334443334456",   /* VOX */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide; } slide_t;
@@ -195,6 +198,9 @@ static const sound_t SOUND[] = {
     {"JUMP",  WV_SQUARE, 2, {0, 1, 5, 0}},      /* from an octave down, up at once: a jump in a game */
     {"BOMB",  WV_SOFT,   3, {0, 3, 4, 0}},      /* from two octaves up, falling slowly: a whistle coming down */
     {"SLIDE", WV_SOFT,   4, {2, 3, 4, 3}},      /* from an octave down, rising slowly: a slide whistle */
+    {"CHOP",  WV_VOX,    0, {0, 1, 4, 0}},      /* a sung AH cut short: the vocal stab of mid-80s dance records */
+    {"BRASS", WV_SAWS,   0, {1, 2, 8, 0}},      /* two saws, the filter wide open at the start and closing fast: the
+                                                 * synth horn stab of early-90s pop */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
 
@@ -350,14 +356,14 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
         if (slot_load(j, o, __builtin_offsetof(song3_t, wav)) || o->ver != SONG_VER2) return -1;
         o->scale = 0;
         for (t = 0; t < NTRK3; t++) {
-            if (o->snd[t] >= NSND) return -1;
+            if (o->snd[t] >= 20u) return -1;    /* (then twenty sounds, no MY ones) */
             o->wav[t] = SOUND[o->snd[t]].wave; o->sld[t] = SOUND[o->snd[t]].slide;
         }
     }
     song_init(g);                               /* (the new tracks as a new song has them) */
     g->tempo = o->tempo; g->chain_len = o->chain_len; g->scale = o->scale >= NSCALE ? 0 : o->scale;
     for (t = 0; t < NTRK3; t++) {
-        g->snd[t] = o->snd[t]; g->lvl[t] = o->lvl[t]; g->oct[t] = o->oct[t]; g->wav[t] = o->wav[t]; g->sld[t] = o->sld[t];
+        g->snd[t] = o->snd[t] >= 20u ? (uint8_t)(o->snd[t] + NSND - 20u) : o->snd[t];   /* (MY 1..8 were 20..27) */ g->lvl[t] = o->lvl[t]; g->oct[t] = o->oct[t]; g->wav[t] = o->wav[t]; g->sld[t] = o->sld[t];
         for (k = 0; k < 4u; k++) g->shp[t][k] = o->shp[t][k];
     }
     for (i = 0; i < CHAIN_MAX; i++) g->chain[i] = o->chain[i];
@@ -398,6 +404,7 @@ typedef struct {
     int32_t amp, gate, lp, lp2, env, atk, rel;  /* amp glides to gate by atk, rel (Q16 a frame); env: the bell's FM
                                                  * depth, the buzz's filter */
     int32_t tone, tone2;                        /* how bright, as each sound takes it (voice_start) */
+    int32_t bp, bp2;                            /* the voice's two resonances (S_VOX): their band-pass states */
     uint16_t ticks;                             /* 1/24 quarters until it is let go (0: a key holds it) */
     int32_t bq;                                 /* the slide: how far the pitch still is from the note, in 1/256 of it */
     uint8_t on, snd, var, note, trk, live, rls, wob, ring, bk;  /* snd: the engine; var: the sound's turn of it; bk: the slide's speed */
@@ -472,6 +479,15 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     case S_BEEP: p->tone = BR_BEEP[br]; break;
     case S_FLUTE: p->tone = BR_FLUTE[br]; p->tone2 = br > 4u ? (int32_t)(br - 4u) * 20 : 0; break;   /* (the square in it, of 256) */
     case S_BUZZ: p->tone = BR_BUZZ_LO[br]; p->env = BR_BUZZ_HI[br]; break;
+    case S_VOX: {                               /* a vowel's two resonances (Hz: OO 300/870, OH 430/820, AW 570/840,
+                                                 * UH 640/1190, AH 730/1090, A 660/1720, EH 530/1840, AY 400/2100, EE
+                                                 * 270/2290), as 2 sin(pi f / 44100) in Q15 */
+        static const int16_t F1[9] = {1400, 2007, 2660, 2987, 3407, 3080, 2474, 1867, 1260};
+        static const int16_t F2[9] = {4059, 3826, 3919, 5549, 5084, 8010, 8566, 9768, 10644};
+        p->tone = F1[br]; p->tone2 = F2[br];
+        if (!p->on) p->bp = p->bp2 = 0;
+        break;
+    }
     case S_BELL:                                /* (the second sine starts in step with the first: a sound whose
                                                  * second is a whole number of times the first is the same every time) */
         p->tone = BR_BELL[br]; p->env = 32767; p->ph2 = (p->ph >> 1) * (sd->var & 127u); break;
@@ -573,6 +589,20 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
             x = ((sine(ph2) * k) >> 15) * tone;
             s = (sine(ph + (uint32_t)x) * amp) >> 15;
             MIX(s);
+        }
+        break;
+    case S_VOX:                                 /* a saw through two resonances (a state-variable filter each, damped by
+                                                 * a third): a vowel */
+        {
+            int32_t bp = v->bp, bp2 = v->bp2, f2 = v->tone2, hp;
+            for (; i < n; i++) {
+                ENV(); ph += inc;
+                s = (((int32_t)ph >> 16) * amp) >> 15;
+                lp += (tone * bp) >> 15; hp = s - lp - ((bp * 10923) >> 15); bp += (tone * hp) >> 15;
+                lp2 += (f2 * bp2) >> 15; hp = s - lp2 - ((bp2 * 10923) >> 15); bp2 += (f2 * hp) >> 15;
+                MIX((bp * 3 + bp2 * 2) >> 3);
+            }
+            v->bp = bp; v->bp2 = bp2;
         }
         break;
     default:                                    /* S_BASS: a triangle with a little square, dull */
@@ -2379,7 +2409,8 @@ static void draw_game(void)
 static void draw_sound(void)                    /* a track's sound: its name and picture, and its four shapes as four
                                                  * columns of eight pieces, one a knob, filled from the bottom */
 {
-    static const uint8_t SICON[5] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS};     /* (a sound has its engine's picture) */
+    static const uint8_t SICON[6] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS, IC_FLUTE};   /* (a sound has its engine's
+                                                 * picture; the voice, the flute's: breath) */
     static const char *const SHNAME[4] = {"START", "RING", "BRIGHT", "WOBBLE"};
     uint32_t t = ui.trk ? ui.trk : 1u, c, i;
     const char *nm = snd_name(t);

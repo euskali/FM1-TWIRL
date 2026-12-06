@@ -192,12 +192,12 @@ const DEEP = {cobalt:1, berry:1, teal:1, grape:1};
    level]. A slide: [bend, glide], a pitch that slides into the note, from bend/256 of it above, by 1/2^glide of what is
    left a block of 256 frames. A sound: [name, wave, slide, [start, ring, bright, wobble]]. A track's sound is kept in
    the song as its wave, slide and shape (song.wav, .sld, .shp); song.snd is where it came from: one of the twenty, or
-   one kept (20..27: MY 1..8) */
-const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, FM_HELD = 128;
+   one kept (22..29: MY 1..8) */
+const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, S_VOX = 5, FM_HELD = 128;
 const WAVE = [
   ['SQUARE', S_BEEP, 0, 3200], ['PULSE', S_BEEP, 64, 3000], ['THIN', S_BEEP, 32, 3600], ['SOFT', S_FLUTE, 0, 8000],
   ['SAW', S_BUZZ, 0, 3600], ['SAWS', S_BUZZ, 1, 5000], ['BELL', S_BELL, 7, 6000], ['GLASS', S_BELL, 14, 5000],
-  ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000]
+  ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000], ['VOX', S_VOX, 0, 2600]
 ];
 const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5]];
 const WPIC = [                     /* (tools/wave_pics.py) */
@@ -213,13 +213,15 @@ const WPIC = [                     /* (tools/wave_pics.py) */
   '8acdddcba988777766665543210001358acdddcba98877776666554321000135',   /* PLUCK */
   '79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246',   /* ORGAN */
   '34456677899abbcda99877665443221034456677899abbcda998776654432210',   /* BASS */
+  '8abba99889aaa98765433344433344568abba99889aaa9876543334443334456',   /* VOX */
 ];
 const SOUND = [
   ['BEEP',  0, 0, [2, 2, 4, 0]], ['FLUTE', 3, 0, [4, 3, 4, 4]], ['BUZZ',  4, 0, [2, 2, 4, 0]], ['BELL',  6, 0, [2, 4, 4, 0]],
   ['BASS',  11, 0, [2, 2, 4, 0]], ['GAME',  1, 0, [0, 1, 7, 0]], ['HONK',  2, 0, [2, 2, 6, 0]], ['MOON',  3, 0, [6, 6, 2, 4]],
   ['UFO',   3, 0, [5, 5, 4, 7]], ['HORN',  4, 0, [4, 3, 6, 3]], ['BEES',  5, 0, [3, 4, 5, 0]], ['STAR',  7, 0, [0, 6, 3, 0]],
   ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
-  ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]]
+  ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]],
+  ['CHOP',  12, 0, [0, 1, 4, 0]], ['BRASS', 5, 0, [1, 2, 8, 0]]   /* a sung AH cut short; two saws, the filter closing fast */
 ];
 const NMY = 8;
 /* scales, as twirl.c's SCALE: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the
@@ -227,7 +229,7 @@ const NMY = 8;
 const SCALES = [['ALL', 0xFFF], ['HAPPY', 0x295], ['SAD', 0x4A9], ['SPOOKY', 0x5B3]];
 const scaleIn = n => (SCALES[song.scale][1] >> (n % 12)) & 1;
 function scaleSnap(n){ while (!scaleIn(n)) n--; return n; }                      /* sounds kept (SAVE on the sound's screen): shelf.mine, null or {wave, slide, shp} */
-const SND_ICON = ['beep','flute','buzz','bell','bass'];     /* (a sound has its engine's picture) */
+const SND_ICON = ['beep','flute','buzz','bell','bass','flute'];     /* (a sound has its engine's picture) */
 const SHAPES = ['START','RING','BRIGHT','WOBBLE'];
 /* the shape, 0..8, as numbers (the firmware's tables): frames to rise and to fall; how bright, as each engine takes it */
 const ATK_N = [44, 88, 220, 530, 1500, 3500, 7000, 14000, 28000], REL_N = [440, 1100, 2600, 5000, 11000, 22000, 44100, 88200, 176400];
@@ -264,6 +266,7 @@ function fixSong(s){                /* a song from before a sound had a shape, a
                                        patterns: each as it came, PAD (MOON) and BELL (BELL) empty, every pattern a bar */
   const SND0 = [0, 4, 0, 3, 7, 3], LVL0 = [6, 6, 6, 4, 4, 4];
   if (s.snd.length < NTRK) {
+    s.snd = s.snd.map(i => i >= 20 ? i + SOUND.length - 20 : i);   /* (MY 1..8 were 20..27, before CHOP and BRASS) */
     for (let t = s.snd.length; t < NTRK; t++) {
       s.snd.push(SND0[t]); s.lvl.push(LVL0[t]);
       if (Array.isArray(s.shp) && s.shp.length === t) s.shp.push(SOUND[SND0[t]][3].slice());
@@ -613,6 +616,10 @@ function voiceOn(tr, midi, t, lvl){
     mg.gain.setValueAtTime(BR_BELL[br] * 32767 / 4294967296 * 2 * Math.PI * f * times, t);
     if (rings) mg.gain.setTargetAtTime(0, t, 0.132);
     m.connect(mg); mg.connect(c.frequency); c.connect(out);
+  } else if (eng === S_VOX) {       /* a saw through two resonances: a vowel (BRIGHT picks it, OO to EE) */
+    const F = [[300, 870], [430, 820], [570, 840], [640, 1190], [730, 1090], [660, 1720], [530, 1840], [400, 2100], [270, 2290]][br];
+    const o = mk('sawtooth', 1);
+    F.forEach((hz, j) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = 3; const g2 = gain(j ? 0.5 : 0.75); o.connect(b); b.connect(g2); g2.connect(out); });
   } else {                          /* the bass: a triangle with a little square, dull */
     const lp = onePole(BR_BASS[br]), g2 = gain(56 / 256);
     mk('triangle', 1).connect(lp); mk('square', 1).connect(g2); g2.connect(lp); lp.connect(out);
