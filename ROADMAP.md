@@ -118,15 +118,15 @@ where Twirl stands (checked against the hub's knowledge base and submission page
 | The hub asks | Twirl |
 | --- | --- |
 | The source public, under an open licence | GPL-3.0-only. **The repository is still private.** |
-| A GitHub release with the `.fwsc` attached | Not yet: no tag has been pushed. The workflow publishes one on a tag `vX.Y`. |
+| A GitHub release with the `.fwsc` attached | Not yet: no tag has been pushed. `hub-release.yml` publishes one on a tag `vX.Y`, always named `twirl.fwsc` (the hub: same asset name, so Install updates it). |
 | An update loader in the package | Yes, the base's. |
-| An identity starting `FM-1_` that no other firmware uses | `FM-1_928N`. Free in the hub's list on 2026-12-02; check again on the day. |
+| An identity starting `FM-1_` that no other firmware uses | `FM-1_928N` (0.1: `FM-1_9281`). Not in the hub's catalogue on 2026-12-06 (Monohull is `FM-1_928`: a different number; the catalogue already has such pairs, e.g. `FM-1_910` and `FM-1_91061`). |
 | Both flash chips accepted, in the app and the loader | Yes, the base's (0x856014 and 0xB36014). |
-| `fmhub.json` in the root of the default branch | Drafted ([fmhub.json](fmhub.json)); `verify` is added after the hub's e-mail. |
-| A square picture, 240 to 1024, under 300 KB | [docs/card.png](docs/card.png). |
-| Sounds you may share | Nothing to declare: every sound is made by code, there are no samples. |
+| `fmhub.json` in the root of the default branch | Ready ([fmhub.json](fmhub.json)): card text (274 of 300 characters), `author`, `sounds: own`; `verify` is added after the hub's e-mail. |
+| A square picture, 240 to 1024, under 300 KB | [docs/card.png](docs/card.png) (960 x 960, 8 KB). |
+| Sounds you may share | `sounds: own`: every sound is made by code, there are no samples. |
 | The README says what happens to saved work | Yes ("Your saved work"). |
-| **Tested on a real FM-1 with the release file** | **No.** This is step 1, and the hub lists nothing untested. |
+| **Tested on a real FM-1 with the release file** | Dev builds run on Eric's FM-1 (new flash chip, from V15) on 2026-12-06; the hub's list below still to do with the release file. |
 
 The hub's own test list, to be done with the exact release file:
 
