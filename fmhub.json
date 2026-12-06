@@ -10,5 +10,6 @@
   ],
   "image": "docs/card.png",
   "color": "#3BD36E",
-  "sounds": "own"
+  "sounds": "own",
+  "verify": "hub-f7a4a211"
 }
