@@ -1,0 +1,30 @@
+# Playing along. GLO ends the first lesson; GLO: the lessons; ALGORITHM five down: PLAY ALONG; GLO: the tunes.
+# SELECT one on: TWINKLE; PLAY: a bar counted in (90 BPM: a tick is 27.8 ms, the bar 2.67 s), then the notes fall.
+# Caught: C4, C4, G4 (keys 7, 7, 14); the next G4 is let go by (MISS). PLAY stops it: the tunes again, no score.
+# Then YOUR SONG (the demo: its LEAD falls, the rest plays), to its end with nothing caught: KEEP GOING, 0 of them.
+# The stills are compared dot for dot by tests/look_test.py along.
+# (buttons: 7 GLO, 12 PLAY; encoders: 0 SELECT, 1 ALGORITHM)
+300 btn 7
+400 btn 7
+500 enc 1 5
+1600 shot
+1700 btn 7
+1900 shot
+2000 enc 0 1
+2100 btn 12
+2300 shot
+4780 keys 0x80
+4880 keys 0
+5446 keys 0x80
+5546 keys 0
+5700 shot
+6112 keys 0x4000
+6212 keys 0
+6900 shot
+7400 shot
+7500 btn 12
+7700 shot
+7800 enc 0 -1
+7900 btn 12
+49000 shot
+49100 end

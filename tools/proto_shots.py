@@ -23,9 +23,10 @@ OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
   const f = window.__fm1; f.fresh(); f.take.snap = null; f.take.ask = false; Object.assign(f.beat, {on:false, i:0, was:null});
-  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false});
+  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false, gm:0});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
   Object.assign(f.lesson, {on:false, which:0, step:0});
+  Object.assign(f.gm, {run:false, tune:0, trk:2, judge:0, flash:0, beat:0, hits:0, streak:0, first:0}); f.gm.got.fill(0); f.gm.of.fill(0);
   const o = {}, ui = f.ui, shelf = f.shelf;
   let song = f.song;
   const les = (which, step) => Object.assign(f.lesson, {on:true, which, step});
@@ -170,6 +171,19 @@ SET = """(name) => {
     if (name !== 'groove-rock') f.turn('K4', 2);
     if (name === 'groove-undo') f.press('FX');
   }
+  // playing along (tests/scripts/along.txt): PLAY ALONG under the lessons; the tunes; TWINKLE counted in; two caught;
+  // three; the fourth missed; stopped (the tunes, TWINKLE under the cursor); YOUR SONG gone through, none caught
+  if (name === 'lessons-along') Object.assign(ui, {view:'lessons', lsn:5});
+  if (name === 'tunes' || name === 'tunes-twinkle' || name === 'tunes-done') ui.view = 'game';
+  if (name === 'tunes-twinkle') ui.gm = 1;
+  if (name === 'tunes-done') { f.gm.of[0] = 28; }
+  if (name.indexOf('along-') === 0) {
+    const at = {'along-count':[-90, 1, 0, 0, 0, 0], 'along-caught':[32, 0, 2, 2, 1, 2], 'along-3':[76, 0, 3, 3, 0, 3],
+                'along-miss':[94, 0, 3, 0, 2, 4]}[name];
+    ui.view = 'game'; ui.gm = 1; f.gmBuild(1);
+    Object.assign(f.gm, {run:true, now:at[0], beat:at[1], hits:at[2], streak:at[3], judge:at[4], judgeT:1e12, first:at[5]});
+    for (let i = 0; i < at[5]; i++) f.gm.notes[i].st = i < 3 ? 1 : 2;
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -181,7 +195,8 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "groove-rock", "groove-funk", "groove-undo"]
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "groove-rock", "groove-funk", "groove-undo",
+         "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done"]
 
 
 def main():

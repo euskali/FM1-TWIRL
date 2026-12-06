@@ -421,3 +421,36 @@ key, a button, another control) ends the looking: what is there stays, and the n
 Steps count from 1. A beat is a line of `BEATS` in `twirl.c` (a 16-bit mask of steps per drum) and the same in the
 prototype. KNOB 4 was the drums' level in the editor; their level is still KNOB 4 on the tracks screen.
 `tests/scripts/grooves.txt` turns to ROCK, then FUNK, then FX, and `tests/look_test.py grooves` compares the three.
+
+## Playing along
+
+A game for the keys, asked for by Eric (2026-12-06: "a play along game guitar hero style"): her own songs and built-in
+tunes, the notes falling onto a keyboard, the music keeping time. The lessons' screen has a sixth row under the five
+lessons, PLAY ALONG (a pink bar); GLO on it opens TUNES, six rows: YOUR SONG (the open song) and five tunes old enough
+to be anyone's, each with a beat (kick, snare and hat masks in `TUNE`): TWINKLE (90 BPM), ODE TO JOY, JINGLE BELLS
+(the chorus), MARY'S LAMB, FRERE JACQUES. SELECT or ALGORITHM picks one, PLAY starts it, GLO goes back to the
+lessons. A row shows the last go at it: caught of how many, in green.
+
+- **YOUR SONG:** once through the song's chain. Her LEAD falls (else KEYS, else BASS: the first with notes); the other
+  tracks play at their levels. The keys play that track's sound, octave and scale, as they would.
+- **A tune:** its notes fall, the keys play LEAD's sound at their own pitch (F3 to G5, no scale), the drums play its
+  beat at DRUM's level. KNOB 2 is the tune's tempo (not kept); for YOUR SONG it is the song's, as ever.
+- **The screen:** the tune's name and how many in a row at the top left, the notes caught at the right (during the
+  bar counted in: the beat, red). The FM-1's 27 keys across the bottom (y 187, a white key 14 dots of 15, the black
+  ones 9 over the gaps); a line at each C; a white line at y 184 where notes land. A note falls 25/16 dots a tick
+  (a bar above the line, 150 dots), as long as it lasts; caught, it is gone and its key flashes green for 0.15 s;
+  missed, it goes grey. GOOD (green) or MISS (red) over the notes for half a second. The keys of the notes landing
+  within a beat glow on the screen and on the FM-1. Hint: GET READY, then KEYS PLAY ALONG.
+- **Catching:** a key catches the nearest uncaught note of its pitch within 8 ticks of where it lands (about a fifth
+  of a second at 100 BPM): kind, since the keys need pressing all the way down. A key with nothing near only sounds;
+  there is no penalty for extra notes.
+- **The end:** a beat after the last bar, back to TUNES with SUPER! (90 % or more), GREAT (60 %), GOOD (30 %) or
+  KEEP GOING. PLAY stops it early (no score); any other button but SEL, FX, REC and the octaves (which do nothing
+  here) stops it and does what it does.
+- **The music:** the interrupt plays it from the sequencer's tick (`gm_tick`, from `seq_tick` while `gm_run`), from
+  its own tick 0 (`gm_go`): a bar counted in with the click, then the song or the beat; it writes where it is
+  (`gm_now`). The main loop writes the notes before it starts (`gm_note`, up to 512, in `.pool`), judges the keys
+  and the misses (`gm_key_down`, `gm_poll`) and draws every other tick while it runs.
+- Tests: `tests/scripts/along.txt` (TWINKLE: counted in, two caught, three, a miss, stopped; YOUR SONG gone through),
+  `tests/look_test.py along`. The names, the five tunes, the window, the words and the screen are Claude's, open to
+  change. Not known: whether the screen keeps up on the FM-1 (it is drawn whole, every other tick).
