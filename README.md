@@ -117,8 +117,9 @@ python3 tools/fm1_install.py build/twirl.fwsc   # onto an FM-1 over USB; asks be
 The host tests also hold the firmware's screens to the design, dot for dot (`tests/look_test.py` against
 `design/screens`).
 
-GitHub builds and tests every push. A tag `vX.Y` also publishes the FM-1 package as a release, with a build
-attestation ([.github/workflows/release.yml](.github/workflows/release.yml)).
+GitHub builds and tests every push ([.github/workflows/release.yml](.github/workflows/release.yml)). A tag `vX.Y`
+publishes the FM-1 package as a release, built and attested by the Firmware Hub's shared workflow
+([.github/workflows/hub-release.yml](.github/workflows/hub-release.yml)).
 
 Installing firmware is at your own risk. Hold **OCT-** while switching the FM-1 on for the USB rescue (no sound,
 only the updater), and the [FM-1 Firmware Hub](https://thefirmwarehub.com) takes it back to another firmware or to

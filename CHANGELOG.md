@@ -3,7 +3,9 @@
 Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history is in
 [docs/DINGHY-CHANGELOG.md](docs/DINGHY-CHANGELOG.md).
 
-## Unreleased
+## 0.1
+
+The first release (2026-12-06), first run on a real FM-1 (newer flash chip, from the official V15).
 
 - **Ready-made beats.** In the note editor on the drums, KNOB 4 puts a beat in the pattern: ROCK, DISCO, FUNK, BOOM,
   ROBOT, MARCH, one after another as it turns (it keeps playing, so turn and listen). Turned back to the start, YOUR
