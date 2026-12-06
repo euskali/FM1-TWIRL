@@ -12,8 +12,9 @@ in one of them.
 
 ## Data
 
-- 4 tracks: DRUM (percussion), BASS, LEAD, KEYS (pitched, several notes at once).
-- 8 patterns, A to H, 16 steps each (one bar of sixteenths).
+- 6 tracks: DRUM (percussion), BASS, LEAD, KEYS, PAD, BELL (pitched, several notes at once). PAD (grape) starts as
+  MOON an octave down, BELL (amber) as BELL an octave up; both at level 4.
+- 8 patterns, A to H, 16 steps a bar, one bar each; with long patterns on, 1, 2 or 4 bars each (`song.bars`).
 - A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
   SNARE, CLAP, HAT, OPEN.
 - A song: the tempo, a sound (its wave, slide and shape) and a level for each track, and a chain of up to 16
@@ -454,3 +455,31 @@ lessons. A row shows the last go at it: caught of how many, in green.
 - Tests: `tests/scripts/along.txt` (TWINKLE: counted in, two caught, three, a miss, stopped; YOUR SONG gone through),
   `tests/look_test.py along`. The names, the five tunes, the window, the words and the screen are Claude's, open to
   change. Not known: whether the screen keeps up on the FM-1 (it is drawn whole, every other tick).
+
+## Six tracks and long patterns
+
+Asked for by Eric (2026-12-06: "more than 4 tracks", "each sequence more than 4 bars", the long patterns "as an
+advanced option to toggle on"; he picked six tracks and more synth tracks).
+
+- **Six tracks:** PAD and BELL after KEYS, pitched as the others (chords, scales, their own sound, octave and level).
+  The tracks screen gives the drums 38 dots as before and each other track 22 (y 36, then 76, 100, 124, 148, 172:
+  the same 158 dots); a pitched lane draws its notes from its foot up in its height less ten. The opening screen keeps
+  the first four tracks' pictures. Play along picks LEAD, KEYS, BASS, PAD, BELL: the first with notes.
+- **Long patterns, off until asked for:** OCT- and OCT+ pressed together (one moved the octave; the other moves it
+  back) says LONG PATTERNS ON or OFF, kept in the settings (`prefs.rsv[0]`, `PREF_LONG`; back to new leaves it). With
+  it on, KNOB 1 on the song's screen makes the pattern under the cursor (or the screen's, on the +) 1, 2 or 4 bars;
+  fewer takes away what was past the new end (FX brings it back: the bars are on the undo list). A song tile of a long
+  pattern says X2 or X4 at its top right; the song's bar count counts a long pattern's bars.
+- **A long pattern on the screen:** a bar at a time. A piece a bar under the pattern's tile (white: the bar shown). The
+  editor shows the cursor's bar: SELECT goes on into the next (and stops at the last step), the step number is the
+  step in its bar, a note from the bar before is cut at the edge. The tracks screen shows the cursor's bar, and the
+  bar that plays while this pattern plays. The beats (KNOB 4 on the drums) fill every bar.
+- **The sequencer:** steps on to the end of the pattern (`pat_steps`) before the next slot or the next loop; a pattern
+  changed meanwhile is taken at that end. Recording takes the step that sounds (or the next, past its middle) in the
+  pattern, and a note is as long as held up to the pattern's end.
+- **The song kept:** version 4 (12424 bytes: six tracks, `bars` after the chain). Versions 3 and 2 are read as before
+  and made version 4: their four tracks, PAD and BELL as a new song has them, every pattern a bar
+  (`tests/old_song_test.py` checks both against the same song as version 4). Twirl for MustacheOS reads all three.
+- Tests: `tests/scripts/long.txt`, `tests/look_test.py long`. The names, colours and sounds of the two tracks, the
+  OCT chord and KNOB 1 on the song's screen are Claude's, open to change. MAXN stays 64 notes a track a pattern, so
+  a four-bar pattern holds 16 a bar on average (a busy hat beat in all four bars can run out).

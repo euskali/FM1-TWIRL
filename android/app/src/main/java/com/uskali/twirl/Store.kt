@@ -55,38 +55,57 @@ object Store {
             .put(0).put(0).array()
 }
 
-/** One song (song_t in twirl.c): what the player shows of it. */
-class Song private constructor(val bytes: ByteArray) {
+/** One song (song_t in twirl.c): what the player shows of it. Version 4 (six tracks, a pattern of 1, 2 or 4 bars), or a
+ *  song kept by an earlier build: version 3 (four tracks, a bar a pattern) or 2 (version 3 but for its last 8 bytes). */
+class Song private constructor(val bytes: ByteArray, private val l: Layout) {
     val tempo: Int get() = bytes[4].toInt() and 0xFF
     val chainLen: Int get() = bytes[5].toInt() and 0xFF
-    /** The patterns (0..7, A..H) the song plays, bar by bar */
-    val chain: IntArray get() = IntArray(chainLen) { bytes[CHAIN + it].toInt() and 7 }
+    /** The patterns (0..7, A..H) the song plays, one after the other */
+    val chain: IntArray get() = IntArray(chainLen) { bytes[l.chain + it].toInt() and 7 }
+    /** Pattern p's bars: 1, 2 or 4 (always 1 before version 4) */
+    fun bars(p: Int): Int = if (l.bars < 0) 1 else when (bytes[l.bars + p].toInt() and 0xFF) { 2 -> 2; 4 -> 4; else -> 1 }
     /** How many notes pattern p has, all tracks */
-    fun notes(p: Int): Int = (0 until NTRK).sumOf { bytes[PATS + p * PAT_BYTES + it].toInt() and 0xFF }
+    fun notes(p: Int): Int = (0 until l.ntrk).sumOf { bytes[l.pats + p * l.patBytes + it].toInt() and 0xFF }
     val totalNotes: Int get() = chain.sumOf { notes(it) }
     /** One time through, in ms: a bar is 16 steps, four to a beat */
-    val ms: Long get() = chainLen * 240_000L / tempo
+    val ms: Long get() = chain.sumOf { bars(it) } * 240_000L / tempo
+
+    /** Where song_t's parts are, for so many tracks (bars: version 4's bars[8] after the chain) */
+    class Layout(val ntrk: Int, withBars: Boolean) {
+        val chain = 8 + 7 * ntrk
+        val bars = if (withBars) chain + 16 else -1
+        val pats = chain + 16 + (if (withBars) NPAT else 0)
+        val patBytes = ntrk + ntrk * 64 * 4
+        val wav = pats + NPAT * patBytes
+        val size = (wav + 2 * ntrk + 3) / 4 * 4
+    }
 
     companion object {
-        const val VER = 0x54570003
-        const val SIZE = 8284
-        const val VER2 = 0x54570002             // (before a track had a wave and a slide of its own: the same, shorter)
-        const val SIZE2 = 8276
-        const val NTRK = 4
+        const val VER = 0x54570004
+        const val VER3 = 0x54570003
+        const val VER2 = 0x54570002
         const val NPAT = 8
-        const val CHAIN = 36
-        const val PATS = 52
-        const val PAT_BYTES = 4 + NTRK * 64 * 4
+        val L4 = Layout(6, true)
+        val L3 = Layout(4, false)
+        val SIZE = L4.size                      // 12424
+        val SIZE3 = L3.size                     // 8284
+        val SIZE2 = L3.wav                      // 8276
 
         /** As song_ok() in twirl.c checks the parts the player relies on; null when it is not a song of ours. */
         fun parse(data: ByteArray?): Song? {
             if (data == null) return null
             val ver = Store.le(data, 0)
-            if (!(data.size == SIZE && ver == VER) && !(data.size == SIZE2 && ver == VER2)) return null
-            val s = Song(data)
+            val l = when {
+                data.size == SIZE && ver == VER -> L4
+                data.size == SIZE3 && ver == VER3 -> L3
+                data.size == SIZE2 && ver == VER2 -> L3
+                else -> return null
+            }
+            val s = Song(data, l)
             if (s.tempo !in 60..200 || s.chainLen !in 1..16) return null
-            for (i in 0 until 16) if ((data[CHAIN + i].toInt() and 0xFF) >= NPAT) return null
-            for (p in 0 until NPAT) for (t in 0 until NTRK) if ((data[PATS + p * PAT_BYTES + t].toInt() and 0xFF) > 64) return null
+            for (i in 0 until 16) if ((data[l.chain + i].toInt() and 0xFF) >= NPAT) return null
+            if (l.bars >= 0) for (p in 0 until NPAT) if ((data[l.bars + p].toInt() and 0xFF) !in setOf(1, 2, 4)) return null
+            for (p in 0 until NPAT) for (t in 0 until l.ntrk) if ((data[l.pats + p * l.patBytes + t].toInt() and 0xFF) > 64) return null
             return s
         }
     }

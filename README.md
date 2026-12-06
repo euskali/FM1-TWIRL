@@ -23,7 +23,9 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 
 ## What it does
 
-- **Four tracks:** drums, bass, lead and keys. The three pitched tracks play chords.
+- **Six tracks:** drums, bass, lead, keys, pad and bell. The five pitched tracks play chords.
+- **Long patterns (advanced):** OCT- and OCT+ together turn them on; then KNOB 1 on the song screen makes a pattern
+  1, 2 or 4 bars. The screens show a bar at a time, with a mark under the pattern's tile for which bar.
 - **Tracks view:** time runs left to right over 16 steps, one lane per track. Pitched lanes draw notes as bars
   placed by relative pitch; the drum lane draws each hit as a picture of its drum, low drums at the bottom.
 - **Note editor:** the selected track as piano-roll blocks. A key drops a note at the cursor, and the cursor moves on
@@ -64,6 +66,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | --- | --- |
 | HOME / EDIT / SEQ | Tracks view / note editor / song. EDIT again in the editor: the cursor stays put after a key, to try notes out (STAY) |
 | PLAY | Loops the pattern; from the song view, plays the chain |
+| OCT- and OCT+ together | Long patterns on or off; on, KNOB 1 on the song screen makes the pattern under the cursor 1, 2 or 4 bars |
 | REC | While playing, the keys record into the pattern. PLAY with REC on: a bar is counted in first. When it stops, KEEP IT asks: SAVE keeps the take, FX throws all of it away |
 | ARP | Erases at the cursor; held, clears the track |
 | SEL | Copies the pattern into the next empty one. On the songs' screen: the song, into the next free place |
