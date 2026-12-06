@@ -135,7 +135,8 @@ The hub's own test list, to be done with the exact release file:
 - [ ] Leave: with Twirl running, install another package. Twirl must start that package's update loader.
 - [ ] USB: the FM-1 shows as a MIDI device, answers with Twirl's identity, under a port name the hub knows
       ("FM-1", or tell the hub the name).
-- [ ] Pull the cable during "Writing", plug in again, press Install: the update goes on. Twirl's identity has four
+- [ ] Pull the cable during "Writing", plug in again, press Install: the update goes on. **2026-12-06: it did not
+      resume (started over, then worked).** Twirl's identity has four
       digits where the base's has three; if the hub cannot pick the update up again, ask the hub for a free
       three-digit one.
 
@@ -143,12 +144,12 @@ Then:
 
 - [x] What the name and the mark may be used for by others: in LICENSING.md (a changed version takes its own name
       and mark).
-- [ ] Make the repository public. (S)
+- [x] Make the repository public. (2026-12-06)
 - [x] Releases through the hub's shared workflow (`zvenson/fm1-build@v1`, `hub-release.yml`), for the hub's
       "Built from source on GitHub" key.
-- [ ] Tag `v0.1`. (S)
-- [ ] Send the form at thefirmwarehub.com/submit, open the link in its e-mail, put the code it sends into
-      `fmhub.json` as `verify`. (S)
+- [x] Tag `v0.1` (2026-12-06): released `twirl.fwsc`, attested by `zvenson/fm1-build@v1`.
+- [x] Send the form at thefirmwarehub.com/submit (2026-12-06); `verify` (hub-f7a4a211) in `fmhub.json`. Eric still
+      opens the confirmation link in the hub's e-mail: the check starts only then.
 - [ ] Nice to have on the card: the quick-reference card as `cheat`, the prototype hosted somewhere public as
       `play`, a one-minute video. (S each)
 
