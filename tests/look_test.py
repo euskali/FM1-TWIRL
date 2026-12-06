@@ -59,6 +59,9 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     # stopped; YOUR SONG gone through, none caught
     "along": {1600: "lessons-along", 1900: "tunes", 2300: "along-count", 5700: "along-caught", 6900: "along-3",
               7400: "along-miss", 7700: "tunes-twinkle", 49000: "tunes-done"},
+    # six tracks and long patterns: A two bars; PAD's second bar, a note put in; the tracks on that bar; playing it;
+    # one bar and FX: two again
+    "long": {2300: "long-song", 3100: "long-edit", 3400: "long-tracks", 6500: "long-playing", 9800: "long-song"},
     # back to new: ARP held through the opening screen
     "new": {1800: "like-new"},
 }

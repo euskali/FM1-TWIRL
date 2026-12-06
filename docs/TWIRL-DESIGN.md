@@ -12,15 +12,16 @@ in one of them.
 
 ## Data
 
-- 4 tracks: DRUM (percussion), BASS, LEAD, KEYS (pitched, several notes at once).
-- 8 patterns, A to H, 16 steps each (one bar of sixteenths).
+- 6 tracks: DRUM (percussion), BASS, LEAD, KEYS, PAD, BELL (pitched, several notes at once). PAD (grape) starts as
+  MOON an octave down, BELL (amber) as BELL an octave up; both at level 4.
+- 8 patterns, A to H, 16 steps a bar, one bar each; with long patterns on, 1, 2 or 4 bars each (`song.bars`).
 - A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
   SNARE, CLAP, HAT, OPEN.
 - A song: the tempo, a sound (its wave, slide and shape) and a level for each track, and a chain of up to 16
   pattern slots.
 - Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
   apart from the songs (in the settings).
-- Twenty pitched sounds on twelve waves, and for each track four numbers from 0 to 8 that shape its sound (below).
+- Twenty-two pitched sounds on thirteen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
   Up to eight sounds of one's own (MY 1 to 8), kept apart from the songs.
 
 ## Screens (240 x 240)
@@ -103,7 +104,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 
 ## The sounds
 
-There are five ways of making a sound (the engines), all light enough for ten voices at once on a chip without
+There are six ways of making a sound (the engines), all light enough for ten voices at once on a chip without
 floating point:
 
 | Engine | What it is | What BRIGHT does to it |
@@ -113,6 +114,7 @@ floating point:
 | BUZZ | a saw wave (or two, a little apart) through a filter that closes as the note goes on | moves where the filter starts and ends |
 | BELL | two sine waves, the second bending the first (FM); it dies away by itself, or is held | how far the second bends the first |
 | BASS | a triangle with a little square, through a filter | opens the filter |
+| VOX | a saw through two resonances (two state-variable filters), as a mouth shapes a vowel | picks the vowel: OO, OH, AW, UH, AH (the middle), A, EH, AY, EE |
 
 A **wave** is an engine with a turn to it and a level: twelve of them, the table `WAVE` in `twirl.c` (and the same
 in the prototype). SELECT picks one on the sound's screen, in this order:
@@ -454,3 +456,46 @@ lessons. A row shows the last go at it: caught of how many, in green.
 - Tests: `tests/scripts/along.txt` (TWINKLE: counted in, two caught, three, a miss, stopped; YOUR SONG gone through),
   `tests/look_test.py along`. The names, the five tunes, the window, the words and the screen are Claude's, open to
   change. Not known: whether the screen keeps up on the FM-1 (it is drawn whole, every other tick).
+
+## Six tracks and long patterns
+
+Asked for by Eric (2026-12-06: "more than 4 tracks", "each sequence more than 4 bars", the long patterns "as an
+advanced option to toggle on"; he picked six tracks and more synth tracks).
+
+- **Six tracks:** PAD and BELL after KEYS, pitched as the others (chords, scales, their own sound, octave and level).
+  The tracks screen gives the drums 38 dots as before and each other track 22 (y 36, then 76, 100, 124, 148, 172:
+  the same 158 dots); a pitched lane draws its notes from its foot up in its height less ten. The opening screen keeps
+  the first four tracks' pictures. Play along picks LEAD, KEYS, BASS, PAD, BELL: the first with notes.
+- **Long patterns, off until asked for:** OCT- and OCT+ pressed together (one moved the octave; the other moves it
+  back) says LONG PATTERNS ON or OFF, kept in the settings (`prefs.rsv[0]`, `PREF_LONG`; back to new leaves it). With
+  it on, KNOB 1 on the song's screen makes the pattern under the cursor (or the screen's, on the +) 1, 2 or 4 bars;
+  fewer takes away what was past the new end (FX brings it back: the bars are on the undo list). A song tile of a long
+  pattern says X2 or X4 at its top right; the song's bar count counts a long pattern's bars.
+- **A long pattern on the screen:** a bar at a time. A piece a bar under the pattern's tile (white: the bar shown). The
+  editor shows the cursor's bar: SELECT goes on into the next (and stops at the last step), the step number is the
+  step in its bar, a note from the bar before is cut at the edge. The tracks screen shows the cursor's bar, and the
+  bar that plays while this pattern plays. The beats (KNOB 4 on the drums) fill every bar.
+- **The sequencer:** steps on to the end of the pattern (`pat_steps`) before the next slot or the next loop; a pattern
+  changed meanwhile is taken at that end. Recording takes the step that sounds (or the next, past its middle) in the
+  pattern, and a note is as long as held up to the pattern's end.
+- **The song kept:** version 4 (12424 bytes: six tracks, `bars` after the chain). Versions 3 and 2 are read as before
+  and made version 4: their four tracks, PAD and BELL as a new song has them, every pattern a bar
+  (`tests/old_song_test.py` checks both against the same song as version 4). Twirl for MustacheOS reads all three.
+- Tests: `tests/scripts/long.txt`, `tests/look_test.py long`. The names, colours and sounds of the two tracks, the
+  OCT chord and KNOB 1 on the song's screen are Claude's, open to change. MAXN stays 64 notes a track a pattern, so
+  a four-bar pattern holds 16 a bar on average (a busy hat beat in all four bars can run out).
+
+## CHOP and BRASS
+
+Asked for by Eric (2026-12-06): a preset like the vocal-chop hook of a mid-80s dance record he named, and one like the
+synth horns of an early-90s pop record he named. Twirl has no samples (everything is worked out as it plays), so these
+are made, not copied: what they share with those records is the kind of sound.
+
+- **CHOP:** a new engine and wave, VOX: a saw through two resonances at a vowel's first two formants (BRIGHT picks the
+  vowel; AH in the middle). CHOP is VOX with START 0, RING 1, BRIGHT 4 (AH), WOBBLE 0: a sung AH cut short. Turn
+  BRIGHT for other vowels; the editor's chords make stacked chops.
+- **BRASS:** SAWS (two saws 13 cents apart, the filter wide open at the start and closing fast) with START 1, RING 2,
+  BRIGHT 8: a short, bright stab. Chords (KNOB 4 in the editor: HAPPY, POWER) make it a section.
+- MY 1 to 8 are now sounds 22 to 29 (were 20 to 27): a song from before is read with its MY sounds moved along.
+- `tests/sound_test.py` measures both (sound.txt and sounds.txt play 22). Nobody has heard them yet: the names,
+  vowels and shapes are Claude's first guesses, to be tuned by ear.

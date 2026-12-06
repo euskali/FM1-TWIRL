@@ -26,7 +26,7 @@ run "Twirl's look, baked: the firmware's tables and the prototype's are what des
 run "Twirl's wave pictures: the firmware's and the prototype's are what tools/wave_pics.py gives" python3 tools/wave_pics.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
-for s in lesson beat songl soundl recl songs rec new fullbeat chords stay take scale grooves along; do   # the five lessons gone through, every step done as it asks;
+for s in lesson beat songl soundl recl songs rec new fullbeat chords stay take scale grooves along long; do   # the five lessons gone through, every step done as it asks;
                                                            # the songs; the count-in; back to new
     run "Twirl, tests/scripts/$s.txt: gone through on the host" sh tests/run_host.sh tests/scripts/$s.txt
     run "Twirl, tests/scripts/$s.txt: what it shows on the way against design/screens, dot for dot" python3 tests/look_test.py $s
@@ -39,7 +39,7 @@ run "Twirl kept, 2: off and on: both still there; a new song made and left open 
 run "Twirl kept, 2: its screens against design/screens, dot for dot" python3 tests/look_test.py keep
 run "Twirl kept, 3: off and on: that song is open, the first beside it (keep2.txt)" env DINGHY_STORE="$OUT/store.bin" sh tests/run_host.sh tests/scripts/keep2.txt
 run "Twirl kept, 3: its screen against design/screens, dot for dot" python3 tests/look_test.py keep2
-run "Twirl kept: a song kept before waves (version 2) reads as it was, screens and sound alike (old_song_test.py)" python3 tests/old_song_test.py "$OUT/store.bin"
+run "Twirl kept: songs kept by earlier builds (versions 3 and 2) read as they were, screens and sound alike (old_song_test.py)" python3 tests/old_song_test.py "$OUT/store.bin"
 rm -f "$OUT/store.bin"
 run "Twirl's sounds, played: a note at each end of each knob, then every sound (tests/scripts/sound.txt)" sh tests/run_host.sh tests/scripts/sound.txt
 run "Twirl's sounds, measured: the knobs do what they are called, every sound sounds, no two are alike" python3 tests/sound_test.py

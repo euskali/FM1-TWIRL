@@ -23,14 +23,16 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 
 ## What it does
 
-- **Four tracks:** drums, bass, lead and keys. The three pitched tracks play chords.
+- **Six tracks:** drums, bass, lead, keys, pad and bell. The five pitched tracks play chords.
+- **Long patterns (advanced):** OCT- and OCT+ together turn them on; then KNOB 1 on the song screen makes a pattern
+  1, 2 or 4 bars. The screens show a bar at a time, with a mark under the pattern's tile for which bar.
 - **Tracks view:** time runs left to right over 16 steps, one lane per track. Pitched lanes draw notes as bars
   placed by relative pitch; the drum lane draws each hit as a picture of its drum, low drums at the bottom.
 - **Note editor:** the selected track as piano-roll blocks. A key drops a note at the cursor, and the cursor moves on
   when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums, each
   named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
-- **Twenty sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and fifteen more made from the same
+- **Twenty-two sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same
   five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA, and four whose pitch slides into the
   note: ZAP, JUMP, BOMB, SLIDE). No samples: each is worked out as it plays.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
@@ -38,7 +40,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   that fill as a knob is turned. SELECT there picks the wave under it (twelve: square, pulse, thin, soft, saw,
   saws, bell, glass, wood, pluck, organ, bass). Each track keeps its own.
 - **Sounds of your own:** SAVE on the sound's screen keeps it as MY 1 to MY 8, for every song; PRESETS finds them
-  after the twenty. ARP held there erases one.
+  after the twenty-two. ARP held there erases one.
 - **Eight songs:** LFO shows them, a tile each with its number and its bars as coloured blocks. LFO again opens
   the one under the cursor; a + makes a new one. ARP held there erases a song; FX there brings it back.
 - **A count-in:** PLAY with REC on counts a bar in first, with a click and the beat on the screen, and the click
@@ -64,6 +66,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | --- | --- |
 | HOME / EDIT / SEQ | Tracks view / note editor / song. EDIT again in the editor: the cursor stays put after a key, to try notes out (STAY) |
 | PLAY | Loops the pattern; from the song view, plays the chain |
+| OCT- and OCT+ together | Long patterns on or off; on, KNOB 1 on the song screen makes the pattern under the cursor 1, 2 or 4 bars |
 | REC | While playing, the keys record into the pattern. PLAY with REC on: a bar is counted in first. When it stops, KEEP IT asks: SAVE keeps the take, FX throws all of it away |
 | ARP | Erases at the cursor; held, clears the track |
 | SEL | Copies the pattern into the next empty one. On the songs' screen: the song, into the next free place |
@@ -83,7 +86,7 @@ Open [prototype/index.html](prototype/index.html) in a browser. It draws the FM-
 pictures and letters as the firmware and uses only controls the FM-1 has. The firmware was written from it, and it
 is still the quickest place to try a change. Its sounds are the browser's, built from the same parts and numbers
 as the firmware's, but not the firmware's: `sounds.wav` in a workflow run's `twirl-host` artifact is the firmware
-itself playing all twenty.
+itself playing all twenty-two.
 
 ## Your saved work
 

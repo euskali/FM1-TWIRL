@@ -181,20 +181,23 @@ const TR = [
   {name:'DRUM', kind:'drum',  color:'lilac', icon:'drum'},
   {name:'BASS', kind:'pitch', color:'sky',   icon:'bass'},
   {name:'LEAD', kind:'pitch', color:'pink',  icon:'lead'},
-  {name:'KEYS', kind:'pitch', color:'aqua',  icon:'keys'}
+  {name:'KEYS', kind:'pitch', color:'aqua',  icon:'keys'},
+  {name:'PAD',  kind:'pitch', color:'grape', icon:'keys'},   /* (PAD grape, BELL amber: green and red mean the music and recording) */
+  {name:'BELL', kind:'pitch', color:'warn',  icon:'keys'}
 ];
+const NTRK = TR.length;
 const PCOL = ['pink','cobalt','aqua','berry','lilac','teal','sky','grape'];
 const DEEP = {cobalt:1, berry:1, teal:1, grape:1};
 /* the sounds, as firmware/src/twirl.c's WAVE, SLIDE and SOUND, line for line. A wave: [name, engine, its turn (var),
    level]. A slide: [bend, glide], a pitch that slides into the note, from bend/256 of it above, by 1/2^glide of what is
    left a block of 256 frames. A sound: [name, wave, slide, [start, ring, bright, wobble]]. A track's sound is kept in
    the song as its wave, slide and shape (song.wav, .sld, .shp); song.snd is where it came from: one of the twenty, or
-   one kept (20..27: MY 1..8) */
-const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, FM_HELD = 128;
+   one kept (22..29: MY 1..8) */
+const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, S_VOX = 5, FM_HELD = 128;
 const WAVE = [
   ['SQUARE', S_BEEP, 0, 3200], ['PULSE', S_BEEP, 64, 3000], ['THIN', S_BEEP, 32, 3600], ['SOFT', S_FLUTE, 0, 8000],
   ['SAW', S_BUZZ, 0, 3600], ['SAWS', S_BUZZ, 1, 5000], ['BELL', S_BELL, 7, 6000], ['GLASS', S_BELL, 14, 5000],
-  ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000]
+  ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000], ['VOX', S_VOX, 0, 2600]
 ];
 const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5]];
 const WPIC = [                     /* (tools/wave_pics.py) */
@@ -210,13 +213,15 @@ const WPIC = [                     /* (tools/wave_pics.py) */
   '8acdddcba988777766665543210001358acdddcba98877776666554321000135',   /* PLUCK */
   '79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246',   /* ORGAN */
   '34456677899abbcda99877665443221034456677899abbcda998776654432210',   /* BASS */
+  '8abba99889aaa98765433344433344568abba99889aaa9876543334443334456',   /* VOX */
 ];
 const SOUND = [
   ['BEEP',  0, 0, [2, 2, 4, 0]], ['FLUTE', 3, 0, [4, 3, 4, 4]], ['BUZZ',  4, 0, [2, 2, 4, 0]], ['BELL',  6, 0, [2, 4, 4, 0]],
   ['BASS',  11, 0, [2, 2, 4, 0]], ['GAME',  1, 0, [0, 1, 7, 0]], ['HONK',  2, 0, [2, 2, 6, 0]], ['MOON',  3, 0, [6, 6, 2, 4]],
   ['UFO',   3, 0, [5, 5, 4, 7]], ['HORN',  4, 0, [4, 3, 6, 3]], ['BEES',  5, 0, [3, 4, 5, 0]], ['STAR',  7, 0, [0, 6, 3, 0]],
   ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
-  ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]]
+  ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]],
+  ['CHOP',  12, 0, [0, 1, 4, 0]], ['BRASS', 5, 0, [1, 2, 8, 0]]   /* a sung AH cut short; two saws, the filter closing fast */
 ];
 const NMY = 8;
 /* scales, as twirl.c's SCALE: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the
@@ -224,7 +229,7 @@ const NMY = 8;
 const SCALES = [['ALL', 0xFFF], ['HAPPY', 0x295], ['SAD', 0x4A9], ['SPOOKY', 0x5B3]];
 const scaleIn = n => (SCALES[song.scale][1] >> (n % 12)) & 1;
 function scaleSnap(n){ while (!scaleIn(n)) n--; return n; }                      /* sounds kept (SAVE on the sound's screen): shelf.mine, null or {wave, slide, shp} */
-const SND_ICON = ['beep','flute','buzz','bell','bass'];     /* (a sound has its engine's picture) */
+const SND_ICON = ['beep','flute','buzz','bell','bass','flute'];     /* (a sound has its engine's picture) */
 const SHAPES = ['START','RING','BRIGHT','WOBBLE'];
 /* the shape, 0..8, as numbers (the firmware's tables): frames to rise and to fall; how bright, as each engine takes it */
 const ATK_N = [44, 88, 220, 530, 1500, 3500, 7000, 14000, 28000], REL_N = [440, 1100, 2600, 5000, 11000, 22000, 44100, 88200, 176400];
@@ -242,7 +247,7 @@ const noteName = n => NOTE[pc(n)] + (Math.floor(n / 12) - 1);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const STORE = 'fm1-tracker-proto-v2', STORE_V1 = 'fm1-tracker-proto-v1', NSONG = 8;
 
-function emptyPattern(){ return {t:[[],[],[],[]]}; }
+function emptyPattern(){ return {t:[[],[],[],[],[],[]]}; }
 function N(a){ return a.map(x => ({s:x[0], l:x[1], n:x[2]})); }
 function demoSong(){
   const p = Array.from({length:NPAT}, emptyPattern);
@@ -254,16 +259,30 @@ function demoSong(){
   p[1].t[1] = N([[0,4,33],[4,4,33],[8,4,41],[12,4,43]]);
   p[1].t[2] = N([[0,2,69],[2,2,72],[4,2,69],[6,2,67],[8,2,65],[10,2,69],[12,4,67]]);
   p[1].t[3] = N([[0,8,45],[0,8,48],[0,8,52],[8,4,45],[8,4,48],[8,4,53],[12,4,47],[12,4,50],[12,4,55]]);
-  return fixSong({v:1, tempo:100, snd:[0,4,0,3], lvl:[6,6,6,4], p, chain:[0,0,1,0]});
+  return fixSong({v:1, tempo:100, snd:[0,4,0,3,7,3], lvl:[6,6,6,4,4,4], p, chain:[0,0,1,0]});
 }
-function newSong(){ return fixSong({v:1, tempo:100, snd:[0,4,0,3], lvl:[6,6,6,4], p:Array.from({length:NPAT}, emptyPattern), chain:[0]}); }   /* nothing in it: one bar, of pattern A */
-function fixSong(s){                /* a song from before a sound had a shape, or a wave of its own: each as it came */
+function newSong(){ return fixSong({v:1, tempo:100, snd:[0,4,0,3,7,3], lvl:[6,6,6,4,4,4], p:Array.from({length:NPAT}, emptyPattern), chain:[0]}); }   /* nothing in it: one bar, of pattern A */
+function fixSong(s){                /* a song from before a sound had a shape, a wave of its own, six tracks or long
+                                       patterns: each as it came, PAD (MOON) and BELL (BELL) empty, every pattern a bar */
+  const SND0 = [0, 4, 0, 3, 7, 3], LVL0 = [6, 6, 6, 4, 4, 4];
+  if (s.snd.length < NTRK) {
+    s.snd = s.snd.map(i => i >= 20 ? i + SOUND.length - 20 : i);   /* (MY 1..8 were 20..27, before CHOP and BRASS) */
+    for (let t = s.snd.length; t < NTRK; t++) {
+      s.snd.push(SND0[t]); s.lvl.push(LVL0[t]);
+      if (Array.isArray(s.shp) && s.shp.length === t) s.shp.push(SOUND[SND0[t]][3].slice());
+      if (Array.isArray(s.wav) && s.wav.length === t) s.wav.push(SOUND[SND0[t]][1]);
+      if (Array.isArray(s.sld) && s.sld.length === t) s.sld.push(SOUND[SND0[t]][2]);
+    }
+    s.p.forEach(q => { while (q.t.length < NTRK) q.t.push([]); });
+  }
+  if (!Array.isArray(s.bars) || s.bars.length !== NPAT) s.bars = new Array(NPAT).fill(1);
+  s.bars = s.bars.map(b => b === 2 || b === 4 ? b : 1);
   s.snd = s.snd.map(i => clamp(i | 0, 0, SOUND.length + NMY - 1));
   const base = t => SOUND[s.snd[t] < SOUND.length ? s.snd[t] : 0];
-  if (!Array.isArray(s.shp) || s.shp.length !== 4) s.shp = s.snd.map((i, t) => base(t)[3].slice());
+  if (!Array.isArray(s.shp) || s.shp.length !== NTRK) s.shp = s.snd.map((i, t) => base(t)[3].slice());
   s.shp = s.shp.map((a, t) => Array.isArray(a) && a.length === 4 ? a.map(v => clamp(v | 0, 0, 8)) : base(t)[3].slice());
-  if (!Array.isArray(s.wav) || s.wav.length !== 4) s.wav = s.snd.map((i, t) => base(t)[1]);
-  if (!Array.isArray(s.sld) || s.sld.length !== 4) s.sld = s.snd.map((i, t) => base(t)[2]);
+  if (!Array.isArray(s.wav) || s.wav.length !== NTRK) s.wav = s.snd.map((i, t) => base(t)[1]);
+  if (!Array.isArray(s.sld) || s.sld.length !== NTRK) s.sld = s.snd.map((i, t) => base(t)[2]);
   s.wav = s.wav.map(v => clamp(v | 0, 0, WAVE.length - 1)); s.sld = s.sld.map(v => clamp(v | 0, 0, SLIDE.length - 1));
   s.scale = (s.scale | 0) >= 0 && (s.scale | 0) < SCALES.length ? s.scale | 0 : 0;   /* (a song from before scales: all notes) */
   return s;
@@ -299,17 +318,17 @@ function soundKeep(tr){             /* SAVE on the sound's screen: kept as one o
 }
 function validSong(s){
   return s && s.v === 1 && Array.isArray(s.p) && s.p.length === NPAT && Array.isArray(s.chain) && s.chain.length > 0 &&
-    s.p.every(q => q && Array.isArray(q.t) && q.t.length === 4) && Array.isArray(s.snd) && Array.isArray(s.lvl);
+    s.p.every(q => q && Array.isArray(q.t) && (q.t.length === 4 || q.t.length === NTRK)) && Array.isArray(s.snd) && Array.isArray(s.lvl);
 }
 /* What is kept, in this browser: eight songs (null: none there), which one is open, the lessons gone through (a bit
    each). The open song is worked on in `song`, and put on the shelf when it is saved; a new one nothing was done to
    is not kept */
-const shelf = {v:2, cur:0, learnt:0, songs:new Array(NSONG).fill(null), mine:new Array(NMY).fill(null)};
+const shelf = {v:2, cur:0, learnt:0, long:false, songs:new Array(NSONG).fill(null), mine:new Array(NMY).fill(null)};
 function loadShelf(){
   try {
     const a = JSON.parse(localStorage.getItem(STORE));
     if (a && a.v === 2 && Array.isArray(a.songs) && a.songs.length === NSONG) {
-      shelf.cur = clamp(a.cur | 0, 0, NSONG - 1); shelf.learnt = a.learnt | 0;
+      shelf.cur = clamp(a.cur | 0, 0, NSONG - 1); shelf.learnt = a.learnt | 0; shelf.long = !!a.long;
       if (Array.isArray(a.mine)) a.mine.slice(0, NMY).forEach((m, i) => {   /* the sounds kept */
         shelf.mine[i] = m && Array.isArray(m.shp) && m.shp.length === 4 ? {wave:clamp(m.wave | 0, 0, WAVE.length - 1),
           slide:clamp(m.slide | 0, 0, SLIDE.length - 1), shp:m.shp.map(v => clamp(v | 0, 0, 8))} : null; });
@@ -341,7 +360,7 @@ function saveSoon(){
 loadShelf();
 let song = shelf.songs[shelf.cur] ? copyOf(shelf.songs[shelf.cur]) : shelf.songs.some(x => x) ? newSong() : demoSong();
 if (!shelf.songs.some(x => x)) saveSoon();              /* the first day: the demo song, and it is kept */
-const ui = {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, oct:[0,-2,0,-1], top:[0,47,71,59], last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false, gm:0};
+const ui = {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, oct:[0,-2,0,-1,-1,1], top:[0,47,71,59,59,83], last:[null,null,null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0,0,0], stay:false, gm:0};
 const play = {on:false, songMode:false, step:0, chainPos:0, pat:0, next:0, vis:[], vStep:-1, vPat:0, vChain:0, vT:0, timer:0, count0:-1, beat:0};   /* count0: when the count-in began (-1: none) */
 const undo = [];
 const held = {};
@@ -500,6 +519,13 @@ function lessonAsk(){               /* what it asks for now: [the control, the w
   return [S[0], S === L_FIRST[4] && TR[ui.tr].kind === 'drum' ? ' ADD HITS' : S[1], S[2]];
 }
 const pat = () => song.p[ui.pat];
+const patSteps = i => (song.bars[i] || 1) * STEPS;   /* a pattern is 1, 2 or 4 bars (long patterns) */
+function pageOf(){                  /* a long pattern: the bar shown (the cursor's; the tracks follow the music while it plays) */
+  ui.cur = Math.min(ui.cur, patSteps(ui.pat) - 1);
+  if (ui.view === 'tracks' && play.on && play.vStep >= 0 && play.vPat === ui.pat) return Math.floor(play.vStep / STEPS);
+  return Math.floor(ui.cur / STEPS);
+}
+const playingHere = () => play.on && play.vStep >= 0 && play.vPat === ui.pat && Math.floor(play.vStep / STEPS) === pageOf();
 const stepDur = () => 60 / song.tempo / 4;
 function edit(fn){ if (take.snap) takeClear(); undo.push(snap()); if (undo.length > 40) undo.shift(); fn(); saveSoon(); }
 /* a take: what one go of recording put in (REC with PLAY, until either stops). It goes on the undo list once, as the
@@ -590,6 +616,10 @@ function voiceOn(tr, midi, t, lvl){
     mg.gain.setValueAtTime(BR_BELL[br] * 32767 / 4294967296 * 2 * Math.PI * f * times, t);
     if (rings) mg.gain.setTargetAtTime(0, t, 0.132);
     m.connect(mg); mg.connect(c.frequency); c.connect(out);
+  } else if (eng === S_VOX) {       /* a saw through two resonances: a vowel (BRIGHT picks it, OO to EE) */
+    const F = [[300, 870], [430, 820], [570, 840], [640, 1190], [730, 1090], [660, 1720], [530, 1840], [400, 2100], [270, 2290]][br];
+    const o = mk('sawtooth', 1);
+    F.forEach((hz, j) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = 3; const g2 = gain(j ? 0.5 : 0.75); o.connect(b); b.connect(g2); g2.connect(out); });
   } else {                          /* the bass: a triangle with a little square, dull */
     const lp = onePole(BR_BASS[br]), g2 = gain(56 / 256);
     mk('triangle', 1).connect(lp); mk('square', 1).connect(g2); g2.connect(lp); lp.connect(out);
@@ -676,7 +706,7 @@ function tick(){
     scheduleStep(play.pat, play.step, play.next);
     play.vis.push({t:play.next, step:play.step, pat:play.pat, chain:play.chainPos});
     play.next += stepDur();
-    if (++play.step >= STEPS) {
+    if (++play.step >= patSteps(play.pat)) {
       play.step = 0;
       if (play.songMode) { play.chainPos = (play.chainPos + 1) % song.chain.length; play.pat = song.chain[play.chainPos]; }
       else play.pat = ui.pat;
@@ -736,7 +766,7 @@ function fitWindow(tr){
 function recStep(){
   if (play.vStep < 0) return 0;
   const frac = (ac.currentTime - play.vT) / stepDur();
-  return frac > 0.5 ? (play.vStep + 1) % STEPS : play.vStep;
+  return frac > 0.5 ? (play.vStep + 1) % patSteps(play.vPat) : play.vStep;
 }
 /* chords: in the editor, on a pitched track, KNOB 4 turns a key into a chord on its note (the note at the bottom). Named
    for how they feel; a chord is just its notes, side by side on one step */
@@ -755,7 +785,7 @@ function beatPut(b){
   const list = pat().t[0];
   list.length = 0;
   if (!b) { beat.was.forEach(x => list.push(Object.assign({}, x))); return; }
-  for (let d = 0; d < 6; d++) for (let i = 0; i < STEPS; i++) if (BEATS[b][1][d] >> i & 1) list.push({s:i, l:1, n:d});
+  for (let d = 0; d < 6; d++) for (let i = 0; i < patSteps(ui.pat); i++) if (BEATS[b][1][d] >> (i % STEPS) & 1 && list.length < MAXN) list.push({s:i, l:1, n:d});   /* (every bar) */
 }
 
 /* play along: notes fall onto a keyboard at the bottom of the screen, and she plays each as it lands, in time with
@@ -791,13 +821,15 @@ function gmBuild(which){            /* the notes that will fall, in order: -> ho
   gm.tune = which;
   if (!which) {
     const len = song.chain.length || 1;
-    for (const tr of [2, 3, 1]) {
+    gm.at = [];
+    for (let b = 0, at = 0; b < len; b++) { gm.at.push(at); at += patSteps(song.chain[b]); }   /* (where each slot starts) */
+    for (const tr of [2, 3, 1, 4, 5]) {
       gm.trk = tr;
       for (let b = 0; b < len && n.length < 512; b++)
-        for (const x of song.p[song.chain[b]].t[tr]) if (n.length < 512) n.push({s:b * 96 + x.s * 6, l:x.l * 6, n:x.n});
+        for (const x of song.p[song.chain[b]].t[tr]) if (n.length < 512) n.push({s:gm.at[b] * 6 + x.s * 6, l:x.l * 6, n:x.n});
       if (n.length) break;
     }
-    gm.len = len * 96;
+    gm.len = (gm.at[len - 1] + patSteps(song.chain[len - 1])) * 6;
   } else {
     const nt = TUNES[which][3];
     let at = 0;
@@ -823,8 +855,10 @@ function gmSched(){                 /* the rest of the music, a little ahead */
   while (gm.next * 6 < gm.len && gm.t0 + (GM_LEAD + gm.next * 6) * td < ac.currentTime + 0.12) {
     const t = gm.t0 + (GM_LEAD + gm.next * 6) * td, step = gm.next, st = step % STEPS;
     if (!gm.tune) {
-      const q = song.p[song.chain[Math.floor(step / STEPS) % (song.chain.length || 1)]];
-      for (let tr = 0; tr < 4; tr++) {
+      let b = 0;
+      while (b + 1 < gm.at.length && step >= gm.at[b + 1]) b++;
+      const q = song.p[song.chain[b]], st = step - gm.at[b];
+      for (let tr = 0; tr < NTRK; tr++) {
         const lvl = lvlGain(song.lvl[tr]);
         if (tr === gm.trk || lvl <= 0) continue;
         for (const x of q.t[tr]) if (x.s === st) { if (TR[tr].kind === 'drum') drumHit(x.n, t, lvl); else pitchNote(tr, x.n, t, x.l * 6 * td * 0.94, lvl); }
@@ -923,13 +957,13 @@ function keyDown(k){
   if (ui.rec && play.on && ok && play.count0 >= 0) {      /* it still counts in: the keys only sound; but one a moment
                                                              early (half a step) is the first step's */
     if (play.next - ac.currentTime <= stepDur() * 0.5 && play.step === 0) {
-      const list = song.p[play.pat].t[tr];
+      const list = song.p[play.pat].t[tr]; h.pat = play.pat;
       takeEdit(() => { h.notes = recPut(list, 0, ch, n, play.next + stepDur() * 0.3); });
       h.t0 = play.next;
       lessonDid(LE.RECNOTE);
     }
   } else if (ui.rec && play.on && ok) {
-    const st = recStep(), list = song.p[play.vPat].t[tr];
+    const st = recStep(), list = song.p[play.vPat].t[tr]; h.pat = play.vPat;
     takeEdit(() => { h.notes = recPut(list, st, ch, n, ac.currentTime + stepDur() * 1.3); });
     h.t0 = ac.currentTime;
     lessonDid(LE.RECNOTE);
@@ -944,7 +978,7 @@ function keyDown(k){
           for (let i = list.length - 1; i >= 0; i--) if (list[i].s === ui.cur) list.splice(i, 1);
         const add = ns.filter(m => at(m) < 0);
         if (list.length + add.length > MAXN) { say('Pattern is full', 'warn'); did = false; }
-        else { add.forEach(m => list.push({s:ui.cur, l:drum ? 1 : Math.min(ui.len, STEPS - ui.cur), n:m})); pendingAdvance = true; }
+        else { add.forEach(m => list.push({s:ui.cur, l:drum ? 1 : Math.min(ui.len, patSteps(ui.pat) - ui.cur), n:m})); pendingAdvance = true; }
       }
     });
     if (did) lessonDid(LE.NOTE);       /* (a note taken away counts too) */
@@ -955,11 +989,11 @@ function keyUp(k){
   delete held[k];
   if (ac) h.voices.forEach(v => v && v.off(ac.currentTime));
   if (h.notes.length && TR[h.tr].kind !== 'drum' && ac) {   /* a recorded note (a chord) is as long as the key was held */
-    h.notes.forEach(nt => { nt.l = clamp(Math.round((ac.currentTime - h.t0) / stepDur()), 1, STEPS - nt.s); }); saveSoon();
+    h.notes.forEach(nt => { nt.l = clamp(Math.round((ac.currentTime - h.t0) / stepDur()), 1, patSteps(h.pat) - nt.s); }); saveSoon();
   }
   if (pendingAdvance && !Object.keys(held).length) {   /* the cursor moves on; at the last step it stays (no going round) */
     pendingAdvance = false;
-    if (ui.view === 'edit' && !ui.stay) ui.cur = Math.min(ui.cur + (TR[ui.tr].kind === 'drum' ? 1 : ui.len), STEPS - 1);
+    if (ui.view === 'edit' && !ui.stay) ui.cur = Math.min(ui.cur + (TR[ui.tr].kind === 'drum' ? 1 : ui.len), patSteps(ui.pat) - 1);
   }
 }
 function eraseTap(){
@@ -993,7 +1027,7 @@ function eraseHold(){
 }
 function songOpened(){              /* another song is in `song`: nothing of the last one is left over */
   undo.length = 0; takeClear(); clearTimeout(saveTimer); dirty = false;
-  Object.assign(ui, {pat:0, cur:0, slot:0, last:[null, null, null, null], fitKey:''});
+  Object.assign(ui, {pat:0, cur:0, slot:0, last:[null, null, null, null, null, null], fitKey:''});
   lesson.on = false;
 }
 function openSong(j){               /* the open one is kept first, if anything was done to it */
@@ -1039,10 +1073,11 @@ function copyPattern(){
   let to = -1;
   for (let i = 1; i < NPAT; i++) { const j = (ui.pat + i) % NPAT; if (song.p[j].t.every(l => !l.length)) { to = j; break; } }
   if (to < 0) { say('No empty pattern', 'warn'); return; }
-  edit(() => { song.p[to] = JSON.parse(JSON.stringify(pat(), (k, v) => k[0] === '_' ? undefined : v)); });
+  edit(() => { song.p[to] = JSON.parse(JSON.stringify(pat(), (k, v) => k[0] === '_' ? undefined : v)); song.bars[to] = song.bars[ui.pat]; });
   ui.pat = to; say('Copied to ' + String.fromCharCode(65 + to), 'ok');
   lessonDid(LE.COPY);
 }
+const octLast = {b:'', t:0, was:0};
 function press(b){
   bootUntil = 0;
   beatEnd();
@@ -1092,8 +1127,17 @@ function press(b){
   else if (b === 'SAVE') { if (save()) say('Saved', 'ok'); else say('Could not save', 'warn'); lessonDid(LE.TAKE); }   /* (and RECORD A TUNE's SAVE KEEPS IT, the take kept already) */
   else if (b === 'SEL') { if (ui.view === 'songs') copySong(ui.sng); else copyPattern(); }
   else if (b === 'FX') { if (ui.view === 'songs') songBack(); else doUndo(); }
+  else if ((b === 'OCT-' || b === 'OCT+') && octLast.b && octLast.b !== b && performance.now() - octLast.t < 400) {
+    /* OCT- and OCT+ together (here: one soon after the other): long patterns, on or off. The first moved the octave;
+       this moves it back */
+    if (TR[ui.tr].kind !== 'drum') ui.oct[ui.tr] = octLast.was;
+    octLast.b = '';
+    shelf.long = !shelf.long; persist();
+    say(shelf.long ? 'Long patterns on' : 'Long patterns off');
+  }
   else if (b === 'OCT-' || b === 'OCT+') {
     const tr = ui.tr;
+    octLast.b = b; octLast.t = performance.now(); octLast.was = ui.oct[tr];
     if (TR[tr].kind === 'drum') { say('No octave here', 'warn'); return; }
     const o = clamp(ui.oct[tr] + (b === 'OCT+' ? 1 : -1), -3, 2);
     if (o !== ui.oct[tr]) { ui.top[tr] = clamp(ui.top[tr] + 12 * (o - ui.oct[tr]), 23, 115); ui.oct[tr] = o; }
@@ -1133,14 +1177,14 @@ function turn(e, d){
   }
   if (e === 'PRESETS' && (ui.view === 'lessons' || ui.view === 'game')) return;   /* (nothing to change among the lessons: not the pattern, unseen) */
   if (e === 'SELECT') {
-    if (ui.view === 'tracks') { const was = ui.tr; ui.tr = clamp(ui.tr + d, 0, 3); if (ui.tr !== was) lessonDid(LE.TRACK); }
-    else if (ui.view === 'edit') { ui.cur = clamp(ui.cur + d, 0, STEPS - 1); lessonDid(LE.MOVE); }   /* (no going round) */
+    if (ui.view === 'tracks') { const was = ui.tr; ui.tr = clamp(ui.tr + d, 0, NTRK - 1); if (ui.tr !== was) lessonDid(LE.TRACK); }
+    else if (ui.view === 'edit') { ui.cur = clamp(ui.cur + d, 0, patSteps(ui.pat) - 1); lessonDid(LE.MOVE); }   /* (no going round; on into a long pattern's next bar) */
     else if (ui.view === 'lessons') ui.lsn = clamp(ui.lsn + d, 0, LESSONS.length);   /* (and the row under them: playing along) */
     else if (ui.view === 'song') ui.slot = clamp(ui.slot + d, 0, Math.min(song.chain.length, CHAIN_MAX - 1));
   } else if (e === 'ALGORITHM' && ui.view === 'lessons') {     /* the lessons are a column: up and down it, as SELECT */
     ui.lsn = clamp(ui.lsn + d, 0, LESSONS.length);
   } else if (e === 'ALGORITHM' && ui.view !== 'song') {
-    const was = ui.tr; ui.tr = clamp(ui.tr + d, ui.view === 'sound' ? 1 : 0, 3);     /* (the drums have no sound to shape) */
+    const was = ui.tr; ui.tr = clamp(ui.tr + d, ui.view === 'sound' ? 1 : 0, NTRK - 1);     /* (the drums have no sound to shape) */
     if (ui.view === 'tracks' && ui.tr !== was) lessonDid(LE.TRACK);
   }
   else if (e === 'PRESETS' || e === 'ALGORITHM') {
@@ -1149,11 +1193,23 @@ function turn(e, d){
       else edit(() => { song.chain[ui.slot] = (song.chain[ui.slot] + d + NPAT) % NPAT; });
     } else if (play.on && play.songMode) say('Stop the song', 'warn');
     else ui.pat = (ui.pat + d + NPAT) % NPAT;
+  } else if (e === 'K1' && ui.view === 'song' && shelf.long) {   /* long patterns on: the bars of the pattern under the
+                                       cursor, 1, 2 or 4 (fewer: what was past the end is taken away; FX brings it back) */
+    const pt = ui.slot < song.chain.length ? song.chain[ui.slot] : ui.pat, NB = [1, 2, 4];
+    const v = NB[clamp(NB.indexOf(song.bars[pt]) + d, 0, 2)];
+    if (v !== song.bars[pt]) edit(() => {
+      song.bars[pt] = v;
+      for (const l of song.p[pt].t) {
+        for (let i = l.length - 1; i >= 0; i--) if (l[i].s >= v * STEPS) l.splice(i, 1);
+        for (const x of l) x.l = Math.min(x.l, v * STEPS - x.s);
+      }
+    });
+    say(letter(pt) + ': ' + song.bars[pt] + (song.bars[pt] > 1 ? ' bars' : ' bar'));
   } else if (e === 'K1') {
     const i = clamp(LENS.indexOf(ui.len) + d, 0, LENS.length - 1); ui.len = LENS[i];
     if (ui.view === 'edit' && TR[ui.tr].kind !== 'drum') {
       const at = pat().t[ui.tr].filter(x => x.s === ui.cur);
-      if (at.length) edit(() => { for (const x of at) x.l = Math.min(ui.len, STEPS - x.s); });
+      if (at.length) edit(() => { for (const x of at) x.l = Math.min(ui.len, patSteps(ui.pat) - x.s); });
     }
     say('Length ' + ui.len);
   } else if (e === 'K2') { const v = clamp(song.tempo + d * 2, 60, 200); if (v !== song.tempo) { song.tempo = v; saveSoon(); } say('Tempo ' + song.tempo); }
@@ -1302,15 +1358,15 @@ function takeCard(){                /* KEEP IT, asked when a take ends: a white 
 }
 function mark(x, y, size){ bitmap(MARK[size][0], x, y, 'play'); bitmap(MARK[size][1], x, y, 'text'); }
 
-function lane(y, tr, notes, selected, muted){
-  const T = TR[tr], col = muted ? 'text-2' : T.color;
-  rect(0, y, 240, 38, 'surface');
-  rect(0, y, 6, 38, T.color);
-  text('small', 10, y + 11, T.name, selected ? 'text' : 'text-2');
-  for (let i = 0; i <= 4; i++) rect(lineX(4 * i), y, 1, 38, 'outline');
+function lane(y, h, tr, notes, selected, muted, pg){   /* h: 38 the drums, 22 the others; pg: the bar shown */
+  const T = TR[tr], col = muted ? 'text-2' : T.color, s0 = pg * STEPS;
+  rect(0, y, 240, h, 'surface');
+  rect(0, y, 6, h, T.color);
+  text('small', 10, y + ((h - 16) >> 1), T.name, selected ? 'text' : 'text-2');
+  for (let i = 0; i <= 4; i++) rect(lineX(4 * i), y, 1, h, 'outline');
   if (T.kind === 'drum') {            /* a picture a hit, in three bands: kick and tom low, snare and clap, the hats high */
     const at = new Array(STEPS).fill(0);
-    for (const n of notes) at[n.s] |= 1 << n.n;
+    for (const n of notes) if (n.s >= s0 && n.s < s0 + STEPS) at[n.s - s0] |= 1 << n.n;
     for (let st = 0; st < STEPS; st++) {
       let used = 0;
       for (let d = 0; d < DRUMS.length; d++) {
@@ -1322,21 +1378,37 @@ function lane(y, tr, notes, selected, muted){
         bitmap(DRUM11[d], lineX(st), y + 1 + (2 - band) * 12, col);
       }
     }
-  } else if (notes.length) {          /* each note by its pitch between the lane's lowest and highest */
+  } else if (notes.length) {          /* each note by its pitch between the pattern's lowest and highest, from the foot up */
     let lo = 127, hi = 0;
     for (const n of notes) { if (n.n < lo) lo = n.n; if (n.n > hi) hi = n.n; }
-    const span = Math.max(7, hi - lo), base2 = lo + hi - span;
-    for (const n of notes) noteBlock(stepX(n.s), y + 31 - Math.floor(((2 * n.n - base2) * 28 + span - 1) / (2 * span)), n.l * 11 - 1, 4, col);
+    const span = Math.max(7, hi - lo), base2 = lo + hi - span, r = h - 10;
+    for (const n of notes) {
+      let ns = n.s - s0, ne = ns + n.l;
+      if (ne <= 0 || ns >= STEPS) continue;   /* (not in this bar) */
+      ns = Math.max(ns, 0); ne = Math.min(ne, STEPS);
+      noteBlock(stepX(ns), y + h - 7 - Math.floor(((2 * n.n - base2) * r + span - 1) / (2 * span)), (ne - ns) * 11 - 1, 4, col);
+    }
   }
-  if (selected) cursor(0, y, 240, 38);
+  if (selected) cursor(0, y, 240, h);
+}
+function barsMark(x, y, w){           /* a long pattern: a piece a bar under its tile, white the one shown */
+  const n = patSteps(ui.pat) / STEPS, pg = pageOf();
+  if (n < 2) return;
+  const pw = Math.floor((w - 2 * (n - 1)) / n);
+  for (let i = 0; i < n; i++) rect(x + (pw + 2) * i, y, pw, 2, i === pg ? 'text' : 'outline');
 }
 function drawTracks(){
-  const q = pat();
+  const q = pat(), pg = pageOf();
   patternBlock(0, 0, 40, 32, ui.pat);
+  barsMark(0, 33, 40);
   text('tiny', text('display', 48, 0, song.tempo, 'text'), 21, 'BPM', 'text-2');
   transport(ui.rec);
-  for (let tr = 0; tr < 4; tr++) lane(36 + tr * 40, tr, q.t[tr], tr === ui.tr, !song.lvl[tr]);
-  if (play.on && play.vStep >= 0 && play.vPat === ui.pat) playhead(play.vStep, 36, 158, ui.rec);
+  for (let tr = 0, y = 36; tr < NTRK; tr++) {   /* the drums 38 high, the others 22: six fit */
+    const h = tr ? 22 : 38;
+    lane(y, h, tr, q.t[tr], tr === ui.tr, !song.lvl[tr], pg);
+    y += h + 2;
+  }
+  if (playingHere()) playhead(play.vStep % STEPS, 36, 158, ui.rec);
   for (let i = 0; i < song.chain.length; i++) {
     patternBlock(i * 15, 198, 14, 20, song.chain[i]);
     if (play.on && play.songMode && play.vChain === i) rect(i * 15 + 1, 220, 12, 2, 'play');
@@ -1352,7 +1424,9 @@ function drawNotes(){
   if (drum && beat.i) text('small', 10, 16, BEATS[beat.i][0], col);   /* (a beat put in: its name) */
   else text('small', 10, 16, drum ? 'KIT' : sndName(tr), 'text-2');
   patternBlock(67, 0, 40, 32, ui.pat);
+  barsMark(67, 33, 40);
   if (ui.rec) recGlyph(113, 8);
+  const s0 = pageOf() * STEPS, c16 = ui.cur - s0;   /* (the bar shown; the cursor in it) */
   const ch = chordNow(tr);           /* the note at the cursor (the highest; with chords, the lowest: the chord's own) */
   const here = list.filter(x => x.s <= ui.cur && ui.cur < x.s + x.l).sort((a, b) => ch ? a.n - b.n : b.n - a.n);
   const shown = here.length ? here[0].n : ui.last[tr];
@@ -1383,19 +1457,22 @@ function drawNotes(){
       if (pc(n) === 0) text('tiny', 46, y + 3, noteName(n), 'ground');
     }
   }
-  rect(stepX(ui.cur), GY, 10, GH - 1, 'outline');
+  rect(stepX(c16), GY, 10, GH - 1, 'outline');
   for (let i = 0; i <= 4; i++) rect(lineX(4 * i), GY, 1, GH - 1, 'outline');
-  if (drum) { const b = lessonBoxes(); if (b) for (const s of b[1]) frame(stepX(s), GY + (5 - b[0]) * rh + 4, 10, rh - 9, col, 1, 0); }   /* MAKE A BEAT: where the hits go */
-  for (const n of list) {
-    if (drum) noteBlock(stepX(n.s), GY + (5 - n.n) * rh + 4, 10, rh - 9, col);
-    else if (n.n > top) rect(stepX(n.s), GY, 10, 2, col);          /* above the window, below it: a mark at the edge */
-    else if (n.n < top - 11) rect(stepX(n.s), GY + GH - 3, 10, 2, col);
-    else noteBlock(stepX(n.s), GY + (top - n.n) * rh, n.l * 11 - 1, rh - 1, col);
+  if (drum && !s0) { const b = lessonBoxes(); if (b) for (const s of b[1]) frame(stepX(s), GY + (5 - b[0]) * rh + 4, 10, rh - 9, col, 1, 0); }   /* MAKE A BEAT: where the hits go */
+  for (const n of list) {             /* (the notes of the bar shown; one from the bar before, cut at its edge) */
+    let ns = n.s - s0, ne = ns + n.l;
+    if (ne <= 0 || ns >= STEPS) continue;
+    ns = Math.max(ns, 0); ne = Math.min(ne, STEPS);
+    if (drum) noteBlock(stepX(ns), GY + (5 - n.n) * rh + 4, 10, rh - 9, col);
+    else if (n.n > top) rect(stepX(ns), GY, 10, 2, col);          /* above the window, below it: a mark at the edge */
+    else if (n.n < top - 11) rect(stepX(ns), GY + GH - 3, 10, 2, col);
+    else noteBlock(stepX(ns), GY + (top - n.n) * rh, (ne - ns) * 11 - 1, rh - 1, col);
   }
-  stepCursor(ui.cur, GY, GH - 1, drum ? 1 : ui.len);
-  if (play.on && play.vStep >= 0 && play.vPat === ui.pat) playhead(play.vStep, GY, GH - 1, ui.rec);
+  stepCursor(c16, GY, GH - 1, drum ? 1 : Math.min(ui.len, patSteps(ui.pat) - ui.cur));
+  if (playingHere()) playhead(play.vStep % STEPS, GY, GH - 1, ui.rec);
   for (let i = 0; i < 4; i++) text('tiny', stepX(4 * i) + 2, 211, i + 1, 'text-2');
-  textR('small', 58, 206, (ui.cur + 1 < 10 ? '0' : '') + (ui.cur + 1), 'text');
+  textR('small', 58, 206, (c16 + 1 < 10 ? '0' : '') + (c16 + 1), 'text');   /* (the step in its bar) */
   if (ui.stay) text('tiny', 2, 211, 'STAY', 'text');   /* the cursor stays put (EDIT again) */
 }
 function drawSong(){
@@ -1407,12 +1484,13 @@ function drawSong(){
     textR('small', 202, 16, bar, 'text');
     textR('tiny', 202 - textW('small', bar) - 3, 23, 'BAR', 'text-2');
   } else if (song.scale) textR('small', 202, 16, SCALES[song.scale][0], 'text');   /* (the scale; the bars are there to count) */
-  else textR('small', 202, 16, n + (n === 1 ? ' BAR' : ' BARS'), 'text-2');
+  else { const nb = song.chain.reduce((a, c) => a + patSteps(c) / STEPS, 0); textR('small', 202, 16, nb + (nb === 1 ? ' BAR' : ' BARS'), 'text-2'); }   /* (a long pattern counts as two or four) */
   transport(false);
   for (let i = 0; i < CHAIN_MAX; i++) {
     const x = 2 + (i % 4) * 60, y = 36 + Math.floor(i / 4) * 46;
     if (i < n) {
       patternBlock(x, y, 56, 40, song.chain[i], i + 1);
+      if (song.bars[song.chain[i]] > 1) textR('tiny', x + 53, y + 3, 'X' + song.bars[song.chain[i]], inkOn(PCOL[song.chain[i]]));   /* a long pattern */
       if (play.on && play.songMode && play.vChain === i) rect(x + 8, y + 42, 40, 3, 'play');
     } else if (i === n) {
       frame(x, y, 56, 40, 'text-2', 1, 1);
@@ -1691,7 +1769,7 @@ resetBtn.addEventListener('click', () => {
   if (Date.now() < resetArmed) {
     stopPlay(); undo.length = 0; takeClear();   /* as on the first day: the demo song alone, nothing learnt, the first lesson */
     shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; song = demoSong();
-    Object.assign(ui, {tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null, null, null, null], fitKey:'', lsn:0, sng:0}); save();
+    Object.assign(ui, {tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null, null, null, null, null, null], fitKey:'', lsn:0, sng:0}); save();
     resetBtn.textContent = 'Back to new'; resetArmed = 0;
     lesson.on = false; lessonStart(0); say('Like new', 'danger');
   } else { resetArmed = Date.now() + 3000; resetBtn.textContent = 'Click again to erase your songs'; setTimeout(() => { if (resetArmed) { resetArmed = 0; resetBtn.textContent = 'Back to new'; } }, 3000); }

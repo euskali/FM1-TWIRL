@@ -47,15 +47,19 @@ static void clock_rt(uint32_t st);
 #include "platform.c"
 
 /* ---- the song */
-#define NTRK 4u                                 /* 0 the drums, 1..3 pitched */
+#define NTRK 6u                                 /* 0 the drums, 1..5 pitched */
 #define NPAT 8u
-#define NSTEP 16u
+#define NSTEP 16u                               /* steps a bar (a pattern is 1, 2 or 4 bars: pat_steps) */
+#define MAXBAR 4u
+#define MAXSTEP (NSTEP * MAXBAR)
 #define MAXN 64u                                /* notes a track in a pattern */
 #define CHAIN_MAX 16u
 #define NDRUM 6u
-#define NSND 20u
+#define NSND 22u
 #define KEY0 53u                                /* key 0 = F3 */
-#define SONG_VER 0x54570003u                    /* (2: a shape a track; 3: a wave and a slide a track) */
+#define SONG_VER 0x54570004u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
+                                                 * a pattern of 1, 2 or 4 bars) */
+#define SONG_VER3 0x54570003u
 #define SONG_VER2 0x54570002u
 
 typedef struct { uint8_t s, l, n, x; } note_t;  /* step, length in steps, pitch (MIDI) or drum; x: just recorded, the
@@ -70,11 +74,25 @@ typedef struct {
     uint8_t shp[NTRK][4];                       /* a pitched track's sound, shaped: how fast a note starts, how long it
                                                  * rings, how bright it is, how much it wobbles; each 0..8 */
     uint8_t chain[CHAIN_MAX];
+    uint8_t bars[NPAT];                         /* each pattern's bars: 1, 2 or 4 (long patterns, from version 4) */
     pat_t p[NPAT];
-    uint8_t wav[NTRK], sld[NTRK];               /* a pitched track's wave and slide (WAVE, SLIDE): added at the end, so
-                                                 * a song of version 2 is this but for them */
+    uint8_t wav[NTRK], sld[NTRK];               /* a pitched track's wave and slide (WAVE, SLIDE) */
 } song_t;
 static song_t song;
+static uint32_t pat_steps(uint32_t i) { uint32_t b = song.bars[i % NPAT]; return (b == 2u || b == 4u ? b : 1u) * NSTEP; }
+
+/* songs kept before version 4: four tracks, every pattern a bar; version 2 is version 3 but for its last 8 bytes */
+#define NTRK3 4u
+typedef struct { uint8_t cnt[NTRK3]; note_t n[NTRK3][MAXN]; } pat3_t;
+typedef struct {
+    uint32_t ver;
+    uint8_t tempo, chain_len, snd[NTRK3], lvl[NTRK3];
+    int8_t oct[NTRK3];
+    uint8_t scale, rsv, shp[NTRK3][4], chain[CHAIN_MAX];
+    pat3_t p[NPAT];
+    uint8_t wav[NTRK3], sld[NTRK3];
+} song3_t;
+static song3_t song3 __attribute__((section(".pool")));   /* (one read, to be made a song of now) */
 
 /* scales: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the scale's note just
  * below it, so whatever is played fits; the keys in it glow, and the editor's rows in it are the lighter ones. All of
@@ -95,6 +113,8 @@ _Static_assert(sizeof(song_t) <= SLOT_MAX, "the song fits a slot");
  * a song's own is in the settings: which one is open, and the lessons gone through to their end (a bit each) */
 #define NSONG NSLOT
 #define SET_VER 0x54570101u
+#define PREF_LONG 1u                            /* prefs.rsv[0]: long patterns (OCT- and OCT+ together): KNOB 1 on the
+                                                 * song's screen gives a pattern 1, 2 or 4 bars */
 typedef struct { uint32_t ver; uint8_t cur, learnt, rsv[2]; } set_t;
 static set_t prefs = {SET_VER, 0, 0, {0, 0}};
 static struct { uint8_t used, len, chain[CHAIN_MAX]; } shelf[NSONG];    /* each saved song as the songs' screen shows it */
@@ -102,7 +122,7 @@ static song_t spare __attribute__((section(".pool")));  /* a second song: one re
                                                          * last (FX on the songs' screen brings it back) */
 static uint8_t gone_ok, gone_slot, set_dirty;
 
-static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS"};
+static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD", "BELL"};
 /* The sounds. There are five ways of making one (the engines, further down), and a wave is one of them with a turn to
  * it (var) and a level. A sound is a wave, a slide, and the place its four shapes start from: so a new sound is a line
  * here, and costs no time. A track's own sound is kept in the song as its wave, its slide and its shape (song.wav,
@@ -113,11 +133,11 @@ static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS"};
  *                          die away by itself, it is held as the others are
  *   a slide: a pitch that slides into the note. bend is where it starts, in 1/256 of the note's pitch above it (768:
  *            two octaves up; -128: an octave down); it gets there by 1/2^glide of what is left a block */
-enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS };
+enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX };
 enum { SH_START, SH_RING, SH_BRIGHT, SH_WOBBLE };
 #define FM_HELD 128u
 typedef struct { const char *name; uint8_t eng, var; int16_t peak; } wave_t;
-enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS };
+enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX };
 static const wave_t WAVE[] = {                  /* (SELECT picks one on the sound's screen, in this order) */
     {"SQUARE", S_BEEP,  0,           3200},     /* a square, its edge rounded */
     {"PULSE",  S_BEEP,  64,          3000},     /* a quarter pulse: an old game console */
@@ -131,6 +151,8 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"PLUCK",  S_BELL,  2,           6000},     /* the same pitch twice: bright as it is plucked, then plain */
     {"ORGAN",  S_BELL,  2 | FM_HELD, 5000},     /* the same, held: an organ's pipes */
     {"BASS",   S_BASS,  0,           9000},     /* a dull triangle with a little square */
+    {"VOX",    S_VOX,   0,           2600},     /* a saw through two resonances, as a voice's mouth shapes it: a vowel
+                                                 * (BRIGHT picks it, OO to EE) */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -146,6 +168,7 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "8acdddcba988777766665543210001358acdddcba98877776666554321000135",   /* PLUCK */
     "79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246",   /* ORGAN */
     "34456677899abbcda99877665443221034456677899abbcda998776654432210",   /* BASS */
+    "8abba99889aaa98765433344433344568abba99889aaa9876543334443334456",   /* VOX */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide; } slide_t;
@@ -175,6 +198,9 @@ static const sound_t SOUND[] = {
     {"JUMP",  WV_SQUARE, 2, {0, 1, 5, 0}},      /* from an octave down, up at once: a jump in a game */
     {"BOMB",  WV_SOFT,   3, {0, 3, 4, 0}},      /* from two octaves up, falling slowly: a whistle coming down */
     {"SLIDE", WV_SOFT,   4, {2, 3, 4, 3}},      /* from an octave down, rising slowly: a slide whistle */
+    {"CHOP",  WV_VOX,    0, {0, 1, 4, 0}},      /* a sung AH cut short: the vocal stab of mid-80s dance records */
+    {"BRASS", WV_SAWS,   0, {1, 2, 8, 0}},      /* two saws, the filter wide open at the start and closing fast: the
+                                                 * synth horn stab of early-90s pop */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
 
@@ -265,17 +291,23 @@ static const uint8_t DEMO[][5] = {              /* pattern, track, step, length,
     {1, 3, 0, 8, 45}, {1, 3, 0, 8, 48}, {1, 3, 0, 8, 52}, {1, 3, 8, 4, 45}, {1, 3, 8, 4, 48}, {1, 3, 8, 4, 53},
     {1, 3, 12, 4, 47}, {1, 3, 12, 4, 50}, {1, 3, 12, 4, 55},
 };
-static void song_new(void)                      /* a song with nothing in it: one bar, of pattern A */
+static void song_init(song_t *g)                /* a song with nothing in it: one bar, of pattern A */
 {
-    static const uint8_t SND[NTRK] = {0, 4, 0, 3}, LVL[NTRK] = {6, 6, 6, 4};
-    static const int8_t OCT[NTRK] = {0, -2, 0, -1};
-    uint32_t i;
-    memset(&song, 0, sizeof song);
-    song.ver = SONG_VER;
-    song.tempo = 100;
-    song.chain_len = 1;
-    for (i = 0; i < NTRK; i++) { song.lvl[i] = LVL[i]; song.oct[i] = OCT[i]; snd_pick(i, SND[i]); }
+    static const uint8_t SND[NTRK] = {0, 4, 0, 3, 7, 3}, LVL[NTRK] = {6, 6, 6, 4, 4, 4};   /* PAD: MOON; BELL: BELL */
+    static const int8_t OCT[NTRK] = {0, -2, 0, -1, -1, 1};
+    uint32_t i, k;
+    memset(g, 0, sizeof *g);
+    g->ver = SONG_VER;
+    g->tempo = 100;
+    g->chain_len = 1;
+    for (i = 0; i < NTRK; i++) {
+        g->lvl[i] = LVL[i]; g->oct[i] = OCT[i]; g->snd[i] = SND[i];
+        g->wav[i] = SOUND[SND[i]].wave; g->sld[i] = SOUND[SND[i]].slide;
+        for (k = 0; k < 4u; k++) g->shp[i][k] = SOUND[SND[i]].shp[k];
+    }
+    for (i = 0; i < NPAT; i++) g->bars[i] = 1;
 }
+static void song_new(void) { song_init(&song); }
 static void song_demo(void)
 {
     static const uint8_t CHAIN[4] = {0, 0, 1, 0};
@@ -293,6 +325,8 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
     if (!g->chain_len || g->chain_len > CHAIN_MAX) return 0;
     for (i = 0; i < CHAIN_MAX; i++)
         if (g->chain[i] >= NPAT) return 0;
+    for (i = 0; i < NPAT; i++)
+        if (g->bars[i] != 1u && g->bars[i] != 2u && g->bars[i] != 4u) return 0;
     for (t = 0; t < NTRK; t++)
         if (g->scale >= NSCALE || g->snd[t] >= NSND + NMY || g->wav[t] >= NWAVE || g->sld[t] >= NSLIDE || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
     for (t = 0; t < NTRK; t++)
@@ -303,23 +337,43 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
             if (g->p[i].cnt[t] > MAXN) return 0;
             for (k = 0; k < g->p[i].cnt[t]; k++) {
                 note_t *q = &g->p[i].n[t][k];
-                if (q->s >= NSTEP || !q->l || q->s + q->l > NSTEP) return 0;
+                if (q->s >= g->bars[i] * NSTEP || !q->l || q->s + q->l > g->bars[i] * NSTEP) return 0;
                 if (t ? (q->n < 12u || q->n > 119u) : q->n >= NDRUM) return 0;
                 q->x = 0;
             }
         }
     return 1;
 }
-static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One kept before waves (version 2: all but
-                                                 * the last bytes) is given its sounds' own wave and slide */
+static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One kept before (version 3: four tracks, a
+                                                 * bar a pattern; version 2: also before waves, given its sounds' own wave
+                                                 * and slide) is made a song of now: PAD and BELL empty, as a new song has them */
 {
-    uint32_t t;
+    uint32_t t, i, k;
+    song3_t *o = &song3;
     if (!slot_load(j, g, sizeof *g)) { if (g->scale >= NSCALE) g->scale = 0; return g->ver == SONG_VER && song_ok(g) ? 0 : -1; }
-    if (slot_load(j, g, __builtin_offsetof(song_t, wav)) || g->ver != SONG_VER2) return -1;
-    g->scale = 0;
-    for (t = 0; t < NTRK; t++) {
-        if (g->snd[t] >= NSND) return -1;
-        g->wav[t] = SOUND[g->snd[t]].wave; g->sld[t] = SOUND[g->snd[t]].slide;
+    if (!slot_load(j, o, sizeof *o)) { if (o->ver != SONG_VER3) return -1; }
+    else {
+        if (slot_load(j, o, __builtin_offsetof(song3_t, wav)) || o->ver != SONG_VER2) return -1;
+        o->scale = 0;
+        for (t = 0; t < NTRK3; t++) {
+            if (o->snd[t] >= 20u) return -1;    /* (then twenty sounds, no MY ones) */
+            o->wav[t] = SOUND[o->snd[t]].wave; o->sld[t] = SOUND[o->snd[t]].slide;
+        }
+    }
+    song_init(g);                               /* (the new tracks as a new song has them) */
+    g->tempo = o->tempo; g->chain_len = o->chain_len; g->scale = o->scale >= NSCALE ? 0 : o->scale;
+    for (t = 0; t < NTRK3; t++) {
+        g->snd[t] = o->snd[t] >= 20u ? (uint8_t)(o->snd[t] + NSND - 20u) : o->snd[t];   /* (MY 1..8 were 20..27) */ g->lvl[t] = o->lvl[t]; g->oct[t] = o->oct[t]; g->wav[t] = o->wav[t]; g->sld[t] = o->sld[t];
+        for (k = 0; k < 4u; k++) g->shp[t][k] = o->shp[t][k];
+    }
+    for (i = 0; i < CHAIN_MAX; i++) g->chain[i] = o->chain[i];
+    for (i = 0; i < NPAT; i++) {
+        g->bars[i] = 1;
+        for (t = 0; t < NTRK; t++) g->p[i].cnt[t] = 0;
+        for (t = 0; t < NTRK3; t++) {
+            g->p[i].cnt[t] = o->p[i].cnt[t] > MAXN ? MAXN : o->p[i].cnt[t];
+            for (k = 0; k < g->p[i].cnt[t]; k++) g->p[i].n[t][k] = o->p[i].n[t][k];
+        }
     }
     g->ver = SONG_VER;
     return song_ok(g) ? 0 : -1;
@@ -350,6 +404,7 @@ typedef struct {
     int32_t amp, gate, lp, lp2, env, atk, rel;  /* amp glides to gate by atk, rel (Q16 a frame); env: the bell's FM
                                                  * depth, the buzz's filter */
     int32_t tone, tone2;                        /* how bright, as each sound takes it (voice_start) */
+    int32_t bp, bp2;                            /* the voice's two resonances (S_VOX): their band-pass states */
     uint16_t ticks;                             /* 1/24 quarters until it is let go (0: a key holds it) */
     int32_t bq;                                 /* the slide: how far the pitch still is from the note, in 1/256 of it */
     uint8_t on, snd, var, note, trk, live, rls, wob, ring, bk;  /* snd: the engine; var: the sound's turn of it; bk: the slide's speed */
@@ -424,6 +479,15 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     case S_BEEP: p->tone = BR_BEEP[br]; break;
     case S_FLUTE: p->tone = BR_FLUTE[br]; p->tone2 = br > 4u ? (int32_t)(br - 4u) * 20 : 0; break;   /* (the square in it, of 256) */
     case S_BUZZ: p->tone = BR_BUZZ_LO[br]; p->env = BR_BUZZ_HI[br]; break;
+    case S_VOX: {                               /* a vowel's two resonances (Hz: OO 300/870, OH 430/820, AW 570/840,
+                                                 * UH 640/1190, AH 730/1090, A 660/1720, EH 530/1840, AY 400/2100, EE
+                                                 * 270/2290), as 2 sin(pi f / 44100) in Q15 */
+        static const int16_t F1[9] = {1400, 2007, 2660, 2987, 3407, 3080, 2474, 1867, 1260};
+        static const int16_t F2[9] = {4059, 3826, 3919, 5549, 5084, 8010, 8566, 9768, 10644};
+        p->tone = F1[br]; p->tone2 = F2[br];
+        if (!p->on) p->bp = p->bp2 = 0;
+        break;
+    }
     case S_BELL:                                /* (the second sine starts in step with the first: a sound whose
                                                  * second is a whole number of times the first is the same every time) */
         p->tone = BR_BELL[br]; p->env = 32767; p->ph2 = (p->ph >> 1) * (sd->var & 127u); break;
@@ -525,6 +589,20 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
             x = ((sine(ph2) * k) >> 15) * tone;
             s = (sine(ph + (uint32_t)x) * amp) >> 15;
             MIX(s);
+        }
+        break;
+    case S_VOX:                                 /* a saw through two resonances (a state-variable filter each, damped by
+                                                 * a third): a vowel */
+        {
+            int32_t bp = v->bp, bp2 = v->bp2, f2 = v->tone2, hp;
+            for (; i < n; i++) {
+                ENV(); ph += inc;
+                s = (((int32_t)ph >> 16) * amp) >> 15;
+                lp += (tone * bp) >> 15; hp = s - lp - ((bp * 10923) >> 15); bp += (tone * hp) >> 15;
+                lp2 += (f2 * bp2) >> 15; hp = s - lp2 - ((bp2 * 10923) >> 15); bp2 += (f2 * hp) >> 15;
+                MIX((bp * 3 + bp2 * 2) >> 3);
+            }
+            v->bp = bp; v->bp2 = bp2;
         }
         break;
     default:                                    /* S_BASS: a triangle with a little square, dull */
@@ -709,6 +787,8 @@ static volatile uint8_t gm_run, gm_go, gm_over, gm_beat;   /* it runs; its tick 
 static volatile int32_t gm_now = -(int32_t)GM_LEAD;        /* where it is, in ticks from the tune's start */
 static uint8_t gm_tune, gm_trk = 2, gm_bpm[NTUNE];
 static uint32_t gm_n, gm_len;                   /* its notes; its length in ticks */
+static uint16_t gm_at[CHAIN_MAX];               /* YOUR SONG: the step each slot of the chain starts on (past the end:
+                                                 * 0xFFFF) */
 
 static void gm_tick(uint32_t tick, uint32_t ofs)   /* (the interrupt) the rest of the music, and where it is */
 {
@@ -721,7 +801,11 @@ static void gm_tick(uint32_t tick, uint32_t ofs)   /* (the interrupt) the rest o
     if (t % 6 || t >= (int32_t)gm_len) return;
     step = (uint32_t)t / 6u; st = step % NSTEP;
     if (!gm_tune) {                             /* her song, once through: every track but the one that falls */
-        const pat_t *p = &song.p[song.chain[step / NSTEP % (song.chain_len ? song.chain_len : 1u)] % NPAT];
+        const pat_t *p;
+        uint32_t b = 0;
+        while (b + 1u < CHAIN_MAX && step >= gm_at[b + 1u]) b++;   /* (the slot it is in, by where each starts) */
+        p = &song.p[song.chain[b] % NPAT];
+        st = step - gm_at[b];
         for (tr = 0; tr < NTRK; tr++) {
             if (tr == gm_trk || !song.lvl[tr]) continue;
             cnt = p->cnt[tr] > MAXN ? MAXN : p->cnt[tr];
@@ -765,8 +849,9 @@ static void seq_tick(uint32_t tick, uint32_t ofs)           /* 24 times a quarte
     sq_beat = 0; sq_left = 0;
     sq_tick = tick;
     if (tick % 6u) return;
-    step = tick / 6u % NSTEP;
-    if (!step) {                                /* a bar begins: the next slot of the song, or the pattern on the screen */
+    step = !tick ? 0u : sq_step + 1u;           /* (the step in the pattern: a pattern is 1, 2 or 4 bars) */
+    if (tick && step >= pat_steps(sq_pat)) step = 0;
+    if (!step) {                                /* a pattern begins: the next slot of the song, or the pattern on the screen */
         uint32_t len = song.chain_len ? song.chain_len : 1u;
         slot = !tick ? sq_slot_req : sq_slot + 1u;
         if (slot >= len) slot = 0;
@@ -827,7 +912,7 @@ static struct {
     uint8_t stay;                               /* the editor: the cursor stays where it is after a key (EDIT again),
                                                  * and a new key there takes the place of what was there (to try notes) */
     uint8_t gm;                                 /* play along: the tune under the cursor (0: YOUR SONG) */
-} ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59}, {255, 255, 255, 255}, 255, 255, 0, 0};
+} ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59, 59, 83}, {255, 255, 255, 255, 255, 255}, 255, 255, 0, 0};
 static uint32_t redraw = 1, dirty, t_change, save_req;
 static char toast[32];                          /* the result in a word or two, over the middle, for about a second */
 static uint32_t toast_until, toast_kind, boot_on = 1;   /* boot_on: the opening screen is still up */
@@ -1099,7 +1184,7 @@ static void take_clear(void) { take_mask = take_n = take_ask = 0; }
 
 /* undo: the pattern that is about to change, and the chain, eight times back */
 #define UNDO_N 8u
-static struct { uint8_t pat, chain_len, chain[CHAIN_MAX]; pat_t d; } undo_buf[UNDO_N];
+static struct { uint8_t pat, chain_len, chain[CHAIN_MAX], bars; pat_t d; } undo_buf[UNDO_N];
 static uint32_t undo_cnt, undo_pos;
 static void undo_push(uint32_t pat)
 {
@@ -1109,6 +1194,7 @@ static void undo_push(uint32_t pat)
     undo_buf[k].chain_len = song.chain_len;
     for (i = 0; i < CHAIN_MAX; i++) undo_buf[k].chain[i] = song.chain[i];
     undo_buf[k].d = song.p[pat];
+    undo_buf[k].bars = song.bars[pat];
     undo_pos++;
     if (undo_cnt < UNDO_N) undo_cnt++;
 }
@@ -1118,6 +1204,7 @@ static void undo_back(void)                     /* the last change, taken back (
     undo_pos--; undo_cnt--;
     k = undo_pos % UNDO_N;
     song.p[undo_buf[k].pat] = undo_buf[k].d;
+    song.bars[undo_buf[k].pat] = undo_buf[k].bars;
     for (i = 0; i < CHAIN_MAX; i++) song.chain[i] = undo_buf[k].chain[i];
     song.chain_len = undo_buf[k].chain_len;
     if (ui.slot > song.chain_len) ui.slot = song.chain_len;
@@ -1213,9 +1300,9 @@ static void beat_put(uint32_t b)                /* beat b (0: the drums as they 
     uint32_t d, i;
     p->cnt[0] = 0;                              /* (the count first: the interrupt never reads a note half written) */
     if (!b) { for (i = 0; i < beat_n; i++) p->n[0][i] = beat_was[i]; p->cnt[0] = beat_n; return; }
-    for (d = 0; d < NDRUM; d++)
-        for (i = 0; i < NSTEP; i++)
-            if (BEATS[b].m[d] >> i & 1u) note_add(p, 0, i, 1, d, 0);
+    for (d = 0; d < NDRUM; d++)                 /* (in every bar of a long pattern) */
+        for (i = 0; i < pat_steps(ui.pat); i++)
+            if (BEATS[b].m[d] >> (i % NSTEP) & 1u) note_add(p, 0, i, 1, d, 0);
 }
 
 /* the keys */
@@ -1243,22 +1330,25 @@ static int gm_build(uint32_t which)             /* the notes that will fall, in 
 {
     uint32_t i, j, b, n = 0, k;
     gm_tune = (uint8_t)which;
-    if (!which) {                               /* her song: LEAD, else KEYS, else BASS (the first with notes) */
-        static const uint8_t PICK[3] = {2, 3, 1};
+    if (!which) {                               /* her song: LEAD, else KEYS, BASS, PAD, BELL (the first with notes) */
+        static const uint8_t PICK[5] = {2, 3, 1, 4, 5};
         uint32_t c, len = song.chain_len ? song.chain_len : 1u;
-        for (c = 0; c < 3u && !n; c++) {
+        for (c = 0; c < 5u && !n; c++) {
+            uint32_t at = 0;
             gm_trk = PICK[c];
             for (b = 0; b < len && n < GM_MAX; b++) {
                 const pat_t *p = &song.p[song.chain[b] % NPAT];
                 for (i = 0; i < p->cnt[gm_trk] && i < MAXN && n < GM_MAX; i++) {
-                    gm_note[n].s = (uint16_t)(b * 96u + p->n[gm_trk][i].s * 6u);
+                    gm_note[n].s = (uint16_t)(at * 6u + p->n[gm_trk][i].s * 6u);
                     gm_note[n].l = (uint8_t)(p->n[gm_trk][i].l * 6u);
                     gm_note[n].n = p->n[gm_trk][i].n;
                     n++;
                 }
+                at += pat_steps(song.chain[b]);
             }
         }
-        gm_len = len * 96u;
+        for (b = 0, i = 0; b < CHAIN_MAX; b++) { gm_at[b] = (uint16_t)(b < len ? i : 0xFFFFu); if (b < len) i += pat_steps(song.chain[b]); }
+        gm_len = i * 6u;
     } else {
         const tune_t *u = &TUNE[which];
         uint32_t at = 0;
@@ -1366,10 +1456,10 @@ static void key_down(uint32_t k)
     ui.last[t] = (uint8_t)n;
     ensure_visible(t, n);
     if (ui.view == V_SOUND) lesson_did(LE_KEY);
-    if (ui.rec && clk_run && sq_step < NSTEP) { /* recording: at the step that sounds now, or the next if it is nearer */
-        uint32_t tick = sq_tick, tb = tick % 96u, st = (tb + 3u) / 6u % NSTEP, pat = sq_pat;
+    if (ui.rec && clk_run && sq_step < MAXSTEP) {   /* recording: at the step that sounds now, or the next if it is nearer */
+        uint32_t tick = sq_tick, tb = tick % 6u, pat = sq_pat, st = (sq_step + (tb >= 3u)) % pat_steps(pat);
         take_touch(pat);
-        rec_put(&song.p[pat], t, st, ch, n, tb % 6u >= 3u);
+        rec_put(&song.p[pat], t, st, ch, n, tb >= 3u);
         held[k].rec = 1; held[k].rs = (uint8_t)st; held[k].rpat = (uint8_t)pat; held[k].t0 = tick;
         edited();
         lesson_did(LE_RECNOTE);
@@ -1385,8 +1475,8 @@ static void key_down(uint32_t k)
         }
     } else if (ui.view == V_EDIT) {             /* step by step: at the cursor (a chord: all its notes) */
         pat_t *p = &song.p[ui.pat];
-        uint32_t l = t ? ui.len : 1u, need = 0;
-        if (l > NSTEP - ui.cur) l = NSTEP - ui.cur;
+        uint32_t l = t ? ui.len : 1u, need = 0, ps = pat_steps(ui.pat);
+        if (l > ps - ui.cur) l = ps - ui.cur;
         undo_push(ui.pat);
         if (note_find(p, t, ui.cur, n) >= 0) {  /* there: taken away (a chord, all of it) */
             for (j = 0; j < CHORD[ch].n; j++)
@@ -1421,13 +1511,13 @@ static void key_up(uint32_t k)
         uint32_t l = (sq_tick - held[k].t0 + 3u) / 6u;
         for (j = 0; j < CHORD[ch].n; j++) {
             int i = (m = chord_n(ch, held[k].n, j)) != 255u ? note_find(p, held[k].trk, held[k].rs, m) : -1;
-            if (i >= 0) { p->n[held[k].trk][i].l = (uint8_t)clampi((int32_t)l, 1, (int32_t)(NSTEP - held[k].rs)); edited(); }
+            if (i >= 0) { p->n[held[k].trk][i].l = (uint8_t)clampi((int32_t)l, 1, (int32_t)(pat_steps(held[k].rpat) - held[k].rs)); edited(); }
         }
     }
     if (pending_adv && !nheld) {                /* all keys up: the cursor moves on, so a chord lands on one step; at
                                                  * the last step it stays (it does not go round to the first) */
         pending_adv = 0;
-        if (ui.view == V_EDIT && !ui.stay) ui.cur = (uint8_t)clampi((int32_t)ui.cur + (int32_t)(ui.trk ? ui.len : 1u), 0, (int32_t)NSTEP - 1);
+        if (ui.view == V_EDIT && !ui.stay) ui.cur = (uint8_t)clampi((int32_t)ui.cur + (int32_t)(ui.trk ? ui.len : 1u), 0, (int32_t)pat_steps(ui.pat) - 1);
     }
     redraw = 1;
 }
@@ -1519,6 +1609,7 @@ static void copy_pattern(void)
     if (j == NPAT) { say("NO EMPTY PATTERN", TK_WARN); return; }
     undo_push(j);
     song.p[j] = song.p[ui.pat];
+    song.bars[j] = song.bars[ui.pat];
     ui.pat = (uint8_t)j;
     s[10] = (char)('A' + j);
     edited();
@@ -1682,8 +1773,9 @@ static void enc_turn(uint32_t enc, int32_t d)
     }
     switch (enc) {
     case ENC_SELECT:
-        if (ui.view == V_TRACKS) { ui.trk = (uint8_t)clampi((int32_t)t + d, 0, 3); if (ui.trk != t) lesson_did(LE_TRACK); }
-        else if (ui.view == V_EDIT) { ui.cur = (uint8_t)clampi((int32_t)ui.cur + d, 0, (int32_t)NSTEP - 1); lesson_did(LE_MOVE); }   /* (no going round) */
+        if (ui.view == V_TRACKS) { ui.trk = (uint8_t)clampi((int32_t)t + d, 0, (int32_t)NTRK - 1); if (ui.trk != t) lesson_did(LE_TRACK); }
+        else if (ui.view == V_EDIT) { ui.cur = (uint8_t)clampi((int32_t)ui.cur + d, 0, (int32_t)pat_steps(ui.pat) - 1); lesson_did(LE_MOVE); }   /* (no going
+                                                 * round; a long pattern: on into its next bar) */
         else if (ui.view == V_LESSONS) ui.lsn = (uint8_t)clampi((int32_t)ui.lsn + d, 0, (int32_t)NLESSON);   /* (and the
                                                  * row under them: playing along) */
         else if (ui.view == V_SONG) ui.slot = (uint8_t)clampi((int32_t)ui.slot + d, 0, song.chain_len < CHAIN_MAX ? song.chain_len : CHAIN_MAX - 1);
@@ -1694,7 +1786,7 @@ static void enc_turn(uint32_t enc, int32_t d)
             break;
         }
         if (ui.view != V_SONG) {
-            ui.trk = (uint8_t)clampi((int32_t)t + d, ui.view == V_SOUND, 3);   /* (the drums have no sound to shape) */
+            ui.trk = (uint8_t)clampi((int32_t)t + d, ui.view == V_SOUND, (int32_t)NTRK - 1);   /* (the drums have no sound to shape) */
             if (ui.view == V_TRACKS && ui.trk != t) lesson_did(LE_TRACK);
             break;
         }
@@ -1710,6 +1802,30 @@ static void enc_turn(uint32_t enc, int32_t d)
         else ui.pat = (uint8_t)(((int32_t)ui.pat + d) & 7);
         break;
     case ENC_KNOB1:
+        if (ui.view == V_SONG && (prefs.rsv[0] & PREF_LONG)) {   /* long patterns on: the bars of the pattern under the
+                                                 * cursor, 1, 2 or 4 (fewer: what was past the end is taken away; FX
+                                                 * brings it back) */
+            static const uint8_t NB[3] = {1, 2, 4};
+            uint32_t pt = ui.slot < song.chain_len ? song.chain[ui.slot] % NPAT : ui.pat, b0 = song.bars[pt], tr;
+            char s[16] = "A: 1 BAR";
+            for (i = 0; i < 2u && NB[i] != b0; i++) {}
+            v = NB[clampi((int32_t)i + d, 0, 2)];
+            if ((uint32_t)v != b0) {
+                pat_t *p = &song.p[pt];
+                undo_push(pt);
+                song.bars[pt] = (uint8_t)v;
+                for (tr = 0; tr < NTRK; tr++)
+                    for (i = p->cnt[tr]; i-- > 0u;) {
+                        if (p->n[tr][i].s >= (uint32_t)v * NSTEP) note_del(p, tr, i);
+                        else if (p->n[tr][i].s + p->n[tr][i].l > (uint32_t)v * NSTEP) p->n[tr][i].l = (uint8_t)((uint32_t)v * NSTEP - p->n[tr][i].s);
+                    }
+                edited();
+            }
+            s[0] = (char)('A' + pt); s[3] = (char)('0' + song.bars[pt]);
+            if (song.bars[pt] > 1u) put(s + 4, " BARS");
+            say(s, TK_INFO);
+            break;
+        }
         for (i = 0; i < 4u && LENS[i] != ui.len; i++) {}
         ui.len = LENS[clampi((int32_t)i + d, 0, 4)];
         if (ui.view == V_EDIT && t) {           /* the notes that start at the cursor follow */
@@ -1720,7 +1836,7 @@ static void enc_turn(uint32_t enc, int32_t d)
                 undo_push(ui.pat);
                 for (i = 0; i < p->cnt[t]; i++)
                     if (p->n[t][i].s == ui.cur)
-                        p->n[t][i].l = (uint8_t)(ui.len > NSTEP - ui.cur ? NSTEP - ui.cur : ui.len);
+                        p->n[t][i].l = (uint8_t)(ui.len > pat_steps(ui.pat) - ui.cur ? pat_steps(ui.pat) - ui.cur : ui.len);
                 edited();
             }
         }
@@ -1783,7 +1899,8 @@ static void enc_turn(uint32_t enc, int32_t d)
  * drawn, no curve, nothing blended. prototype/index.html draws the same, call for call, and tests/look_test.py holds
  * the two together dot for dot */
 #include "twirl_art.h"
-static const uint8_t TCOL[NTRK] = {K_LILAC, K_SKY, K_PINK, K_AQUA};     /* a track: a bar, its notes, its name */
+static const uint8_t TCOL[NTRK] = {K_LILAC, K_SKY, K_PINK, K_AQUA, K_GRAPE, K_WARN};   /* a track: a bar, its notes, its
+                                                 * name (PAD grape, BELL amber: green and red mean the music and recording) */
 static const uint8_t PCOL[NPAT] = {K_PINK, K_COBALT, K_AQUA, K_BERRY, K_LILAC, K_TEAL, K_SKY, K_GRAPE};   /* a pattern: a tile */
 static const uint8_t DICON[NDRUM] = {IC_KICK, IC_TOM_MID, IC_SNARE, IC_CLAP, IC_HAT, IC_HAT_OPEN};
 static const char *const DNAME[NDRUM] = {"KICK", "TOM", "SNARE", "CLAP", "HAT", "OPEN"};
@@ -1886,7 +2003,14 @@ static void d_transport(uint32_t rec)
         g_rect(214 + i, 4 + ((24 - hh) >> 1), 1, hh, K_PLAY);
     }
 }
-static int playing_here(void) { return clk_run && sq_step < NSTEP && sq_pat == ui.pat; }
+static uint32_t page_of(void)                   /* a long pattern: the bar shown (the cursor's; the tracks follow the
+                                                 * music while this pattern plays) */
+{
+    if (ui.cur >= pat_steps(ui.pat)) ui.cur = (uint8_t)(pat_steps(ui.pat) - 1u);
+    if (ui.view == V_TRACKS && clk_run && sq_step < MAXSTEP && sq_pat == ui.pat) return sq_step / NSTEP;
+    return ui.cur / NSTEP;
+}
+static int playing_here(void) { return clk_run && sq_step < MAXSTEP && sq_pat == ui.pat && sq_step / NSTEP == page_of(); }
 
 static void d_hint(const char *a, uint32_t ka, const char *b)   /* one line: the control in a, what it does in b */
 {
@@ -1951,18 +2075,21 @@ static void d_count(void)                       /* the count-in: its beat, on a 
     d_tile(s, TK_DANGER);
 }
 
-static void d_lane(int32_t y, uint32_t t, const pat_t *q)
+static void d_lane(int32_t y, int32_t h, uint32_t t, const pat_t *q, uint32_t pg)   /* h: 38 the drums, 22 the others;
+                                                 * pg: the bar of a long pattern that is shown */
 {
     uint32_t i, col = song.lvl[t] ? TCOL[t] : K_TEXT_2;                 /* a track turned right down: its notes in grey */
-    g_rect(0, y, 240, 38, K_SURFACE);
-    g_rect(0, y, 6, 38, TCOL[t]);
-    g_text(&TW_SMALL, 10, y + 11, TNAME[t], t == ui.trk ? K_TEXT : K_TEXT_2);
-    for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), y, 1, 38, K_OUTLINE);
+    uint32_t s0 = pg * NSTEP;
+    g_rect(0, y, 240, h, K_SURFACE);
+    g_rect(0, y, 6, h, TCOL[t]);
+    g_text(&TW_SMALL, 10, y + (h - 16) / 2, TNAME[t], t == ui.trk ? K_TEXT : K_TEXT_2);
+    for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), y, 1, h, K_OUTLINE);
     if (!t) {                                   /* the drums: a picture a hit, in three bands (kick and tom low, snare
                                                  * and clap, the hats high) */
         uint8_t at[NSTEP] = {0};                /* the drums that hit on each step */
         uint32_t st, d;
-        for (i = 0; i < q->cnt[0]; i++) at[q->n[0][i].s % NSTEP] |= (uint8_t)(1u << q->n[0][i].n % NDRUM);
+        for (i = 0; i < q->cnt[0]; i++)
+            if (q->n[0][i].s >= s0 && q->n[0][i].s < s0 + NSTEP) at[q->n[0][i].s - s0] |= (uint8_t)(1u << q->n[0][i].n % NDRUM);
         for (st = 0; st < NSTEP; st++) {
             uint32_t used = 0;
             for (d = 0; d < NDRUM; d++) {
@@ -1974,30 +2101,50 @@ static void d_lane(int32_t y, uint32_t t, const pat_t *q)
                 g_bits(line_x(st), y + 1 + (2 - (int32_t)band) * 12, TW_DRUM11[d], 11, 11, col);
             }
         }
-    } else if (q->cnt[t]) {                     /* a pitched track: each note by its pitch between the lowest and the highest */
-        int32_t lo = 255, hi = 0, span, base2;
+    } else if (q->cnt[t]) {                     /* a pitched track: each note by its pitch between the lowest and the
+                                                 * highest (of the whole pattern), from the lane's foot up */
+        int32_t lo = 255, hi = 0, span, base2, r = h - 10;
         for (i = 0; i < q->cnt[t]; i++) {
             if (q->n[t][i].n < lo) lo = q->n[t][i].n;
             if (q->n[t][i].n > hi) hi = q->n[t][i].n;
         }
         span = hi - lo < 7 ? 7 : hi - lo;
         base2 = lo + hi - span;                 /* twice the pitch at the lane's bottom */
-        for (i = 0; i < q->cnt[t]; i++)
-            note_block(step_x(q->n[t][i].s), y + 31 - ((2 * q->n[t][i].n - base2) * 28 + span - 1) / (2 * span),
-                       q->n[t][i].l * 11 - 1, 4, col);
+        for (i = 0; i < q->cnt[t]; i++) {
+            int32_t ns = (int32_t)q->n[t][i].s - (int32_t)s0, ne = ns + q->n[t][i].l;
+            if (ne <= 0 || ns >= (int32_t)NSTEP) continue;   /* (not in this bar) */
+            if (ns < 0) ns = 0;
+            if (ne > (int32_t)NSTEP) ne = NSTEP;
+            note_block(step_x((uint32_t)ns), y + h - 7 - ((2 * q->n[t][i].n - base2) * r + span - 1) / (2 * span),
+                       (ne - ns) * 11 - 1, 4, col);
+        }
     }
-    if (t == ui.trk) d_cursor(0, y, 240, 38);
+    if (t == ui.trk) d_cursor(0, y, 240, h);
+}
+static void d_bars(int32_t x, int32_t y, int32_t w)   /* a long pattern: a piece a bar under its tile, white the one shown */
+{
+    uint32_t n = pat_steps(ui.pat) / NSTEP, i, pg = page_of();
+    int32_t pw;
+    if (n < 2u) return;
+    pw = (w - 2 * ((int32_t)n - 1)) / (int32_t)n;
+    for (i = 0; i < n; i++) g_rect(x + (pw + 2) * (int32_t)i, y, pw, 2, i == pg ? K_TEXT : K_OUTLINE);
 }
 static void draw_tracks(void)
 {
     char s[16];
-    uint32_t t, i;
+    uint32_t t, i, pg = page_of();
+    int32_t y;
     pat_tile(0, 0, 40, 32, ui.pat, 0);
+    d_bars(0, 33, 40);
     put_u(s, song.tempo);
     g_text(&TW_TINY, g_text(&TW_DISPLAY, 48, 0, s, K_TEXT), 21, "BPM", K_TEXT_2);
     d_transport(ui.rec);
-    for (t = 0; t < NTRK; t++) d_lane(36 + 40 * (int32_t)t, t, &song.p[ui.pat]);
-    if (playing_here()) d_playhead(sq_step, 36, 158, ui.rec);
+    for (t = 0, y = 36; t < NTRK; t++) {        /* the drums 38 high, the others 22: six fit */
+        int32_t h = t ? 22 : 38;
+        d_lane(y, h, t, &song.p[ui.pat], pg);
+        y += h + 2;
+    }
+    if (playing_here()) d_playhead(sq_step % NSTEP, 36, 158, ui.rec);
     for (i = 0; i < song.chain_len; i++) {      /* the song along the bottom, a small tile a bar */
         pat_tile(15 * (int32_t)i, 198, 14, 20, song.chain[i], 0);
         if (clk_run && sq_song && sq_slot == i) g_rect(15 * (int32_t)i + 1, 220, 12, 2, K_PLAY);
@@ -2008,7 +2155,7 @@ static void draw_edit(void)
 {
     static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     const pat_t *q = &song.p[ui.pat];
-    uint32_t t = ui.trk, i, r, shown = 255, here = 0, col = TCOL[t], ch;
+    uint32_t t = ui.trk, i, r, shown = 255, here = 0, col = TCOL[t], ch, s0 = page_of() * NSTEP, c16;
     int32_t gy = 36, gh = 168, rows = t ? 12 : 6, rh = t ? 14 : 28, top;
     char s[16], *p;
     if (ui.fit_trk != t || ui.fit_pat != ui.pat) { fit_window(t); ui.fit_trk = (uint8_t)t; ui.fit_pat = ui.pat; }
@@ -2018,7 +2165,9 @@ static void draw_edit(void)
     if (!t && beat_i) g_text(&TW_SMALL, 10, 16, BEATS[beat_i].name, col);   /* (a beat put in: its name) */
     else g_text(&TW_SMALL, 10, 16, t ? snd_name(t) : "KIT", K_TEXT_2);
     pat_tile(67, 0, 40, 32, ui.pat, 0);
+    d_bars(67, 33, 40);
     if (ui.rec) d_rec(113, 8);
+    c16 = ui.cur - s0;                          /* (the cursor in the bar shown) */
     ch = chord_now(t);
     for (i = 0; i < q->cnt[t]; i++)             /* the note at the cursor (the highest; with chords, the lowest: the
                                                  * chord's own), else the last one played */
@@ -2063,24 +2212,28 @@ static void draw_edit(void)
             if (n % 12u == 0u) { s[0] = 'C'; s[1] = (char)('0' + n / 12u - 1u); s[2] = 0; g_text(&TW_TINY, 46, y + 3, s, K_GROUND); }
         }
     }
-    g_rect(step_x(ui.cur), gy, 10, gh - 1, K_OUTLINE);
+    g_rect(step_x(c16), gy, 10, gh - 1, K_OUTLINE);
     for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), gy, 1, gh - 1, K_OUTLINE);
-    if (!t) {                                   /* MAKE A BEAT: where the hits go, as empty boxes */
+    if (!t && !s0) {                            /* MAKE A BEAT: where the hits go, as empty boxes */
         uint32_t d = 0, m = lesson_boxes(&d);
         for (i = 0; i < NSTEP; i++)
             if (m >> i & 1u) g_frame(step_x(i), gy + (5 - (int32_t)d) * rh + 4, 10, rh - 9, col, 1, 0);
     }
-    for (i = 0; i < q->cnt[t]; i++) {
-        int32_t x = step_x(q->n[t][i].s), n = q->n[t][i].n;
+    for (i = 0; i < q->cnt[t]; i++) {           /* (the notes of the bar shown; one from the bar before, cut at its edge) */
+        int32_t ns = (int32_t)q->n[t][i].s - (int32_t)s0, ne = ns + q->n[t][i].l, x, n = q->n[t][i].n;
+        if (ne <= 0 || ns >= (int32_t)NSTEP) continue;
+        if (ns < 0) ns = 0;
+        if (ne > (int32_t)NSTEP) ne = NSTEP;
+        x = step_x((uint32_t)ns);
         if (!t) note_block(x, gy + (5 - n) * rh + 4, 10, rh - 9, col);
         else if (n > top) g_rect(x, gy, 10, 2, col);               /* above the window, below it: a mark at the edge */
         else if (n + 11 < top) g_rect(x, gy + gh - 3, 10, 2, col);
-        else note_block(x, gy + (top - n) * rh, q->n[t][i].l * 11 - 1, rh - 1, col);
+        else note_block(x, gy + (top - n) * rh, (ne - ns) * 11 - 1, rh - 1, col);
     }
-    d_step_cursor(ui.cur, gy, gh - 1, t ? ui.len : 1u);
-    if (playing_here()) d_playhead(sq_step, gy, gh - 1, ui.rec);
+    d_step_cursor(c16, gy, gh - 1, t ? (ui.len > pat_steps(ui.pat) - ui.cur ? pat_steps(ui.pat) - ui.cur : ui.len) : 1u);
+    if (playing_here()) d_playhead(sq_step % NSTEP, gy, gh - 1, ui.rec);
     for (i = 0; i < 4u; i++) { s[0] = (char)('1' + i); s[1] = 0; g_text(&TW_TINY, step_x(4u * i) + 2, 211, s, K_TEXT_2); }
-    s[0] = (char)('0' + (ui.cur + 1u) / 10u); s[1] = (char)('0' + (ui.cur + 1u) % 10u); s[2] = 0;
+    s[0] = (char)('0' + (c16 + 1u) / 10u); s[1] = (char)('0' + (c16 + 1u) % 10u); s[2] = 0;   /* (the step in its bar) */
     g_text_r(&TW_SMALL, 58, 206, s, K_TEXT);
     if (ui.stay) g_text(&TW_TINY, 2, 211, "STAY", K_TEXT);   /* the cursor stays put (EDIT again) */
 }
@@ -2098,12 +2251,20 @@ static void draw_song(void)
         g_text_r(&TW_SMALL, 202, 16, s, K_TEXT);
     } else if (song.scale) g_text_r(&TW_SMALL, 202, 16, SCALE[song.scale % NSCALE].name, K_TEXT);   /* (the scale; the
                                                  * bars are there to count) */
-    else { put(put_u(s, n), n == 1u ? " BAR" : " BARS"); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT_2); }
+    else {                                      /* (its bars: a long pattern counts as two or four) */
+        uint32_t nb = 0;
+        for (i = 0; i < n; i++) nb += pat_steps(song.chain[i]) / NSTEP;
+        put(put_u(s, nb), nb == 1u ? " BAR" : " BARS"); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT_2);
+    }
     d_transport(0);
     for (i = 0; i < CHAIN_MAX; i++) {
         int32_t x = 2 + (int32_t)(i % 4u) * 60, y = 36 + (int32_t)(i / 4u) * 46;
         if (i < n) {
             pat_tile(x, y, 56, 40, song.chain[i], i + 1u);
+            if (song.bars[song.chain[i] % NPAT] > 1u) {   /* a long pattern: X2 or X4 at the top right */
+                char b[3] = {'X', (char)('0' + song.bars[song.chain[i] % NPAT]), 0};
+                g_text_r(&TW_TINY, x + 53, y + 3, b, PCOL[song.chain[i] % NPAT] >= K_COBALT ? K_TEXT : K_GROUND);
+            }
             if (clk_run && sq_song && sq_slot == i) g_rect(x + 8, y + 42, 40, 3, K_PLAY);
         } else if (i == n) {                    /* the first free slot: a bar can be added here */
             g_frame(x, y, 56, 40, K_TEXT_2, 1, 1);
@@ -2248,7 +2409,8 @@ static void draw_game(void)
 static void draw_sound(void)                    /* a track's sound: its name and picture, and its four shapes as four
                                                  * columns of eight pieces, one a knob, filled from the bottom */
 {
-    static const uint8_t SICON[5] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS};     /* (a sound has its engine's picture) */
+    static const uint8_t SICON[6] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS, IC_FLUTE};   /* (a sound has its engine's
+                                                 * picture; the voice, the flute's: breath) */
     static const char *const SHNAME[4] = {"START", "RING", "BRIGHT", "WOBBLE"};
     uint32_t t = ui.trk ? ui.trk : 1u, c, i;
     const char *nm = snd_name(t);
@@ -2286,7 +2448,8 @@ static void draw_boot(void)                     /* the mark, the name, the four 
     g_bits(88, 44, TW_MARK64[0], 64, 64, K_PLAY);
     g_bits(88, 44, TW_MARK64[1], 64, 64, K_TEXT);
     g_text_c(&TW_DISPLAY, 120, 122, "TWIRL", K_TEXT);
-    for (i = 0; i < NTRK; i++) g_bits(54 + 36 * (int32_t)i, 168, TW_ICON[IC_DRUM + i], 24, 24, TCOL[i]);
+    for (i = 0; i < 4u; i++) g_bits(54 + 36 * (int32_t)i, 168, TW_ICON[IC_DRUM + i], 24, 24, TCOL[i]);   /* (the first four
+                                                 * tracks: the design's pictures) */
     g_text_c(&TW_TINY, 120, 224, "MUSTACHEOS", K_TEXT_2);
 }
 
@@ -2481,7 +2644,7 @@ static void app_main(void)
         platform_poll();
         clock_poll();
 
-        if (clk_run && sq_song && sq_step < NSTEP && ui.pat != sq_pat) { ui.pat = sq_pat; redraw = 1; }   /* the song leads */
+        if (clk_run && sq_song && sq_step < MAXSTEP && ui.pat != sq_pat) { ui.pat = sq_pat; redraw = 1; }   /* the song leads */
         sq_pat_req = ui.pat;
         sq_click = ui.rec;
 
@@ -2498,6 +2661,17 @@ static void app_main(void)
         }
 
         b = fm1_input_edges(&rel);
+        {                                       /* OCT- and OCT+ together: long patterns, on or off. The first of the
+                                                 * two moved the octave; the second moves it back */
+            const uint32_t OCTS = 1u << BTN_OCT_DOWN | 1u << BTN_OCT_UP;
+            if ((b & OCTS) && (fm1_in.buttons & OCTS) == OCTS && !job) {
+                if ((b & OCTS) != OCTS) octave(b >> BTN_OCT_UP & 1u ? 1 : -1);
+                b &= ~OCTS;
+                prefs.rsv[0] ^= PREF_LONG; set_dirty = 1;
+                say(prefs.rsv[0] & PREF_LONG ? "LONG PATTERNS ON" : "LONG PATTERNS OFF", TK_INFO);
+                boot_on = 0;
+            }
+        }
         if (wipe) {                             /* ARP down within half a second of switching on and never let go until
                                                  * the opening screen ends: everything as new. Until then ARP does nothing else */
             uint32_t held = fm1_in.buttons >> BTN_ARP & 1u, t = fm1_ms - boot_t0;

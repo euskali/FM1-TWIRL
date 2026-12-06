@@ -1,0 +1,32 @@
+# Six tracks and long patterns. GLO ends the first lesson; OCT- and OCT+ held together: LONG PATTERNS ON. SEQ; KNOB 1
+# one on: pattern A is two bars (X2 on its tiles). HOME; ALGORITHM two down: PAD; EDIT; SELECT sixteen on: the second
+# bar; C4 (key 7, PAD an octave down: C3). HOME: the tracks show that bar. PLAY: the pattern plays both bars, the tracks
+# follow it into the second. Then on the song's screen KNOB 1 back: one bar (the note is gone), FX: two again.
+# The stills are compared dot for dot by tests/look_test.py long.
+# (buttons: 0 OCT-, 1 OCT+, 2 FX, 6 EDIT, 7 GLO, 8 HOME, 11 SEQ, 12 PLAY; encoders: 0 SELECT, 1 ALGORITHM, 2 KNOB 1)
+300 btn 7
+500 btndown 0
+520 btndown 1
+600 btnup 0
+610 btnup 1
+800 btn 11
+900 enc 2 1
+2300 shot
+2400 btn 8
+2500 enc 1 2
+2600 btn 6
+2700 enc 0 16
+2800 keys 0x80
+2900 keys 0
+3100 shot
+3200 btn 8
+3400 shot
+3500 btn 12
+6500 shot
+6600 btn 12
+6700 btn 11
+6800 enc 2 -1
+8200 shot
+8300 btn 2
+9800 shot
+9900 end

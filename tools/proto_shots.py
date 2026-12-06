@@ -23,9 +23,10 @@ OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
   const f = window.__fm1; f.fresh(); f.take.snap = null; f.take.ask = false; Object.assign(f.beat, {on:false, i:0, was:null});
-  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false, gm:0});
+  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0,0,0], stay:false, gm:0});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
   Object.assign(f.lesson, {on:false, which:0, step:0});
+  f.shelf.long = false;
   Object.assign(f.gm, {run:false, tune:0, trk:2, judge:0, flash:0, beat:0, hits:0, streak:0, first:0}); f.gm.got.fill(0); f.gm.of.fill(0);
   const o = {}, ui = f.ui, shelf = f.shelf;
   let song = f.song;
@@ -86,7 +87,7 @@ SET = """(name) => {
     if (n >= 11) { song.wav[2] = 4; song.shp[2] = [6, 2, 6, 7]; }
     if (n <= 4) o.toast = ['MAKE A SOUND', 'info'];
     if (name === 'soundl-done' || name === 'lessons-soundl') {
-      shelf.learnt = 8; shelf.mine[0] = {wave:4, slide:0, shp:[6, 2, 6, 7]}; song.snd[2] = 20;
+      shelf.learnt = 8; shelf.mine[0] = {wave:4, slide:0, shp:[6, 2, 6, 7]}; song.snd[2] = f.SOUND.length;
     } else les(3, {1:0, 2:1, 4:3, 11:12}[n]);
     if (name === 'lessons-soundl') ui.view = 'lessons';
   }
@@ -184,6 +185,19 @@ SET = """(name) => {
     Object.assign(f.gm, {run:true, now:at[0], beat:at[1], hits:at[2], streak:at[3], judge:at[4], judgeT:1e12, first:at[5]});
     for (let i = 0; i < at[5]; i++) f.gm.notes[i].st = i < 3 ? 1 : 2;
   }
+  // six tracks and long patterns (tests/scripts/long.txt): pattern A two bars, on the song's screen; PAD in the
+  // editor, its second bar, C3 put in; the tracks on that bar; playing, on its second bar's fifth step; one bar again
+  // (the note gone) and FX (two bars, the note back): the song's screen as at first
+  if (name.indexOf('long-') === 0) {
+    shelf.long = true; song.bars[0] = 2;
+    if (name === 'long-song') Object.assign(ui, {view:'song', slot:0});
+    else {
+      Object.assign(ui, {view:'edit', tr:4, cur:16}); f.frame({});   /* (the window fitted to the empty bar first) */
+      song.p[0].t[4].push({s:16, l:2, n:48}); ui.last[4] = 48;
+      Object.assign(ui, {view:name === 'long-edit' ? 'edit' : 'tracks', tr:4, cur:18});
+      if (name === 'long-playing') Object.assign(f.play, {on:true, vStep:20, vPat:0});
+    }
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -196,7 +210,8 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
          "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "groove-rock", "groove-funk", "groove-undo",
-         "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done"]
+         "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done",
+         "long-song", "long-edit", "long-tracks", "long-playing"]
 
 
 def main():

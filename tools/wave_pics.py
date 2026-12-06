@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The little pictures of the twelve waves on the sound's screen: two cycles each, 64 dots wide and 14 tall, worked
+"""The little pictures of the thirteen waves on the sound's screen: two cycles each, 64 dots wide and 14 tall, worked
 out here once and written into the firmware (twirl.c) and the prototype (index.html) as the same table, so both draw
 the same dots. Each picture is 64 letters, a column each, 0 to d: how high the wave is in that column.
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H, CYC = 64, 14, 2
-NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS"]
+NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS", "VOX"]
 
 
 def pulse(p, duty): return 1.0 if p % 1.0 < duty else -1.0
@@ -36,6 +36,7 @@ WAVES = {
     "PLUCK": lambda p: fm(p, 1),
     "ORGAN": lambda p: fm(p, 1, 0.5),                     # the same pitch twice, held: gentler
     "BASS": lambda p: 0.8 * tri(p) + 0.2 * pulse(p, 0.5),
+    "VOX": lambda p: 0.55 * math.sin(2 * math.pi * p) + 0.45 * math.sin(2 * math.pi * 3 * p) * math.exp(-2 * (p % 1.0)),   # a voice: the pitch, and a ring near AH's first resonance each cycle
 }
 
 
