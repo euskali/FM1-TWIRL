@@ -7,6 +7,10 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 The first release (2026-12-06), first run on a real FM-1 (newer flash chip, from the official V15).
 
+- **Play along.** The last row of the lessons' screen: notes fall onto a keyboard drawn like the FM-1's, and you play
+  each as it lands, in time with the music. Your own song (its LEAD falls, the rest plays) or one of five old tunes
+  over a beat: TWINKLE, ODE TO JOY, JINGLE BELLS, MARY'S LAMB, FRERE JACQUES. The keys of the next notes glow; GOOD
+  or MISS says how it went, and at the end how many you caught.
 - **Ready-made beats.** In the note editor on the drums, KNOB 4 puts a beat in the pattern: ROCK, DISCO, FUNK, BOOM,
   ROBOT, MARCH, one after another as it turns (it keeps playing, so turn and listen). Turned back to the start, YOUR
   BEAT is the drums as they were; FX brings them back as well. The header shows the beat's name.

@@ -55,6 +55,10 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     # then the song that was open is open, the other beside it
     "keep": {1800: "lessons-soundl", 2200: "soundl-done"},
     "keep2": {1800: "songs-two"},
+    # playing along: PLAY ALONG under the lessons; the tunes; TWINKLE counted in; two caught; three; the fourth missed;
+    # stopped; YOUR SONG gone through, none caught
+    "along": {1600: "lessons-along", 1900: "tunes", 2300: "along-count", 5700: "along-caught", 6900: "along-3",
+              7400: "along-miss", 7700: "tunes-twinkle", 49000: "tunes-done"},
     # back to new: ARP held through the opening screen
     "new": {1800: "like-new"},
 }

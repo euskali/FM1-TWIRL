@@ -26,7 +26,7 @@ run "Twirl's look, baked: the firmware's tables and the prototype's are what des
 run "Twirl's wave pictures: the firmware's and the prototype's are what tools/wave_pics.py gives" python3 tools/wave_pics.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
-for s in lesson beat songl soundl recl songs rec new fullbeat chords stay take scale grooves; do   # the five lessons gone through, every step done as it asks;
+for s in lesson beat songl soundl recl songs rec new fullbeat chords stay take scale grooves along; do   # the five lessons gone through, every step done as it asks;
                                                            # the songs; the count-in; back to new
     run "Twirl, tests/scripts/$s.txt: gone through on the host" sh tests/run_host.sh tests/scripts/$s.txt
     run "Twirl, tests/scripts/$s.txt: what it shows on the way against design/screens, dot for dot" python3 tests/look_test.py $s

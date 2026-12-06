@@ -341,7 +341,7 @@ function saveSoon(){
 loadShelf();
 let song = shelf.songs[shelf.cur] ? copyOf(shelf.songs[shelf.cur]) : shelf.songs.some(x => x) ? newSong() : demoSong();
 if (!shelf.songs.some(x => x)) saveSoon();              /* the first day: the demo song, and it is kept */
-const ui = {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, oct:[0,-2,0,-1], top:[0,47,71,59], last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false};
+const ui = {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, oct:[0,-2,0,-1], top:[0,47,71,59], last:[null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0], stay:false, gm:0};
 const play = {on:false, songMode:false, step:0, chainPos:0, pat:0, next:0, vis:[], vStep:-1, vPat:0, vChain:0, vT:0, timer:0, count0:-1, beat:0};   /* count0: when the count-in began (-1: none) */
 const undo = [];
 const held = {};
@@ -757,6 +757,145 @@ function beatPut(b){
   if (!b) { beat.was.forEach(x => list.push(Object.assign({}, x))); return; }
   for (let d = 0; d < 6; d++) for (let i = 0; i < STEPS; i++) if (BEATS[b][1][d] >> i & 1) list.push({s:i, l:1, n:d});
 }
+
+/* play along: notes fall onto a keyboard at the bottom of the screen, and she plays each as it lands, in time with
+   the music. From the lessons' screen (its last row): YOUR SONG (her LEAD falls, or KEYS or BASS when LEAD has
+   nothing; the other tracks play) or one of five old tunes (with a beat). PLAY starts it after a bar counted in, PLAY
+   again stops it; a note is caught within GM_WIN ticks (24 a beat) of where it lands. At the end, the notes caught of
+   how many, and a word for it. As the firmware's (gm_* in twirl.c) */
+const GM_WIN = 8, GM_LEAD = 96, GM_TOP = 34, GM_HIT = 184;
+const TUNES = [                     /* a pitch and its length in steps (four to a beat), C4 = 60; a beat: kick, snare, hat */
+  ['YOUR SONG', 0, [0, 0, 0], []],
+  ['TWINKLE', 90, [0x0101, 0x1010, 0x5555], [60,4, 60,4, 67,4, 67,4, 69,4, 69,4, 67,8, 65,4, 65,4, 64,4, 64,4, 62,4, 62,4, 60,8,
+    67,4, 67,4, 65,4, 65,4, 64,4, 64,4, 62,8, 67,4, 67,4, 65,4, 65,4, 64,4, 64,4, 62,8,
+    60,4, 60,4, 67,4, 67,4, 69,4, 69,4, 67,8, 65,4, 65,4, 64,4, 64,4, 62,4, 62,4, 60,8]],
+  ['ODE TO JOY', 100, [0x0101, 0x7575, 0], [64,4, 64,4, 65,4, 67,4, 67,4, 65,4, 64,4, 62,4, 60,4, 60,4, 62,4, 64,4, 64,6, 62,2, 62,8,
+    64,4, 64,4, 65,4, 67,4, 67,4, 65,4, 64,4, 62,4, 60,4, 60,4, 62,4, 64,4, 62,6, 60,2, 60,8]],
+  ['JINGLE BELLS', 110, [0x1111, 0x1010, 0x4444], [64,4, 64,4, 64,8, 64,4, 64,4, 64,8, 64,4, 67,4, 60,6, 62,2, 64,16,
+    65,4, 65,4, 65,6, 65,2, 65,4, 64,4, 64,4, 64,2, 64,2, 64,4, 62,4, 62,4, 64,4, 62,8, 67,8,
+    64,4, 64,4, 64,8, 64,4, 64,4, 64,8, 64,4, 67,4, 60,6, 62,2, 64,16,
+    65,4, 65,4, 65,4, 65,4, 65,4, 64,4, 64,4, 64,2, 64,2, 67,4, 67,4, 65,4, 62,4, 60,16]],
+  ["MARY'S LAMB", 100, [0x0481, 0x1010, 0x5555], [64,4, 62,4, 60,4, 62,4, 64,4, 64,4, 64,8, 62,4, 62,4, 62,8, 64,4, 67,4, 67,8,
+    64,4, 62,4, 60,4, 62,4, 64,4, 64,4, 64,4, 64,4, 62,4, 62,4, 64,4, 62,4, 60,16]],
+  ['FRERE JACQUES', 100, [0x0501, 0x1010, 0x5555], [60,4, 62,4, 64,4, 60,4, 60,4, 62,4, 64,4, 60,4, 64,4, 65,4, 67,8, 64,4, 65,4, 67,8,
+    67,2, 69,2, 67,2, 65,2, 64,4, 60,4, 67,2, 69,2, 67,2, 65,2, 64,4, 60,4, 60,4, 55,4, 60,8, 60,4, 55,4, 60,8]],
+];
+const gm = {run:false, go:false, tune:0, trk:2, notes:[], len:0, now:-GM_LEAD, beat:0, hits:0, streak:0, first:0, judge:0, judgeT:0,
+  flash:0, flashT:0, got:new Array(TUNES.length).fill(0), of:new Array(TUNES.length).fill(0), bpm:TUNES.map(t => t[1]),
+  t0:0, next:0, timer:0};
+const gmKeyNote = k => gm.tune ? KEY0 + k : scaleSnap(clamp(KEY0 + k + 12 * ui.oct[gm.trk], 12, 119));
+const gmTempo = i => i ? gm.bpm[i] : song.tempo;
+const gmTick = () => 60 / gmTempo(gm.tune) / 24;
+function gmBuild(which){            /* the notes that will fall, in order: -> how many */
+  const n = [];
+  gm.tune = which;
+  if (!which) {
+    const len = song.chain.length || 1;
+    for (const tr of [2, 3, 1]) {
+      gm.trk = tr;
+      for (let b = 0; b < len && n.length < 512; b++)
+        for (const x of song.p[song.chain[b]].t[tr]) if (n.length < 512) n.push({s:b * 96 + x.s * 6, l:x.l * 6, n:x.n});
+      if (n.length) break;
+    }
+    gm.len = len * 96;
+  } else {
+    const nt = TUNES[which][3];
+    let at = 0;
+    gm.trk = 2;
+    for (let i = 0; i < nt.length; i += 2) { if (nt[i]) n.push({s:at * 6, l:nt[i + 1] * 6, n:nt[i]}); at += nt[i + 1]; }
+    gm.len = Math.ceil(at / STEPS) * 96;
+  }
+  n.sort((a, b) => a.s - b.s);      /* (stable: as the firmware's) */
+  const lo = gmKeyNote(0), hi = gmKeyNote(26);
+  for (const x of n) {              /* each its key: the one that plays it, else the same note nearer the middle */
+    let m = x.n, k = 0;
+    while (m < lo) m += 12;
+    while (m > hi) m -= 12;
+    while (k < 26 && gmKeyNote(k) !== m) k++;
+    x.k = k; x.n = gmKeyNote(k); x.st = 0;
+  }
+  gm.notes = n;
+  return n.length;
+}
+function gmSched(){                 /* the rest of the music, a little ahead */
+  if (!gm.run || !ac) return;
+  const td = gmTick();
+  while (gm.next * 6 < gm.len && gm.t0 + (GM_LEAD + gm.next * 6) * td < ac.currentTime + 0.12) {
+    const t = gm.t0 + (GM_LEAD + gm.next * 6) * td, step = gm.next, st = step % STEPS;
+    if (!gm.tune) {
+      const q = song.p[song.chain[Math.floor(step / STEPS) % (song.chain.length || 1)]];
+      for (let tr = 0; tr < 4; tr++) {
+        const lvl = lvlGain(song.lvl[tr]);
+        if (tr === gm.trk || lvl <= 0) continue;
+        for (const x of q.t[tr]) if (x.s === st) { if (TR[tr].kind === 'drum') drumHit(x.n, t, lvl); else pitchNote(tr, x.n, t, x.l * 6 * td * 0.94, lvl); }
+      }
+    } else if (song.lvl[0]) {
+      const m = TUNES[gm.tune][2], lvl = lvlGain(song.lvl[0]);
+      if (m[0] >> st & 1) drumHit(0, t, lvl);
+      if (m[1] >> st & 1) drumHit(2, t, lvl);
+      if (m[2] >> st & 1) drumHit(4, t, lvl);
+    }
+    gm.next++;
+  }
+}
+function gmStart(){
+  if (!ensureAudio()) return;
+  if (!gmBuild(ui.gm)) { say(ui.gm ? 'No notes' : 'No tune in it', 'warn'); return; }
+  lesson.on = false;
+  Object.assign(gm, {hits:0, streak:0, first:0, judge:0, flash:0, now:-GM_LEAD, beat:1, next:0, go:true, run:true});
+  toast.until = 0;
+  gm.t0 = ac.currentTime + 0.06;
+  for (let i = 0; i < 4; i++) click(i === 0, gm.t0 + i * 24 * gmTick());
+  clearInterval(gm.timer); gm.timer = setInterval(gmSched, 25); gmSched();
+}
+function gmStop(done){              /* stopped, or over: its score, and a word for it */
+  gm.run = false; gm.beat = 0; clearInterval(gm.timer);
+  if (!done) return;
+  gm.got[gm.tune] = gm.hits; gm.of[gm.tune] = gm.notes.length;
+  const pct = gm.notes.length ? Math.floor(gm.hits * 100 / gm.notes.length) : 0;
+  say(pct >= 90 ? 'SUPER!' : pct >= 60 ? 'GREAT' : pct >= 30 ? 'GOOD' : 'KEEP GOING', pct >= 30 ? 'ok' : 'info');
+}
+function gmKeyDown(k){              /* it sounds, and catches the nearest note of its own, if one is near enough */
+  const ok = ensureAudio(), n = gmKeyNote(k);
+  const h = held[k] = {tr:gm.trk, n, voices:[], notes:[], t0:0};
+  if (ok) h.voices = [voiceOn(gm.trk, n, ac.currentTime, Math.max(lvlGain(song.lvl[gm.trk]), 0.25))];
+  if (!gm.run) return;
+  let best = -1, bd = GM_WIN + 1;
+  for (let i = gm.first; i < gm.notes.length && gm.notes[i].s <= gm.now + GM_WIN; i++) {
+    const x = gm.notes[i];
+    if (x.st || x.n !== n) continue;
+    const d = Math.abs(x.s - gm.now);
+    if (d < bd) { bd = d; best = i; }
+  }
+  if (best < 0) return;
+  gm.notes[best].st = 1; gm.hits++; gm.streak++;
+  gm.judge = 1; gm.judgeT = performance.now();
+  gm.flash |= 1 << k; gm.flashT = performance.now();
+}
+function gmPoll(){                  /* every frame: where it is; the notes gone by uncaught; the end */
+  const now = performance.now();
+  if (gm.judge && now - gm.judgeT > 500) gm.judge = 0;
+  if (!gm.run || !ac) return;
+  const t = Math.floor((ac.currentTime - gm.t0) / gmTick());
+  gm.now = t - GM_LEAD;
+  gm.beat = t < 0 ? 1 : gm.now < 0 ? Math.floor(t / 24) + 1 : 0;
+  if (gm.now >= gm.len + 48) { gmStop(true); return; }
+  while (gm.first < gm.notes.length && (gm.notes[gm.first].st || gm.notes[gm.first].s + GM_WIN < gm.now)) {
+    const x = gm.notes[gm.first];
+    if (!x.st) { x.st = 2; gm.streak = 0; gm.judge = 2; gm.judgeT = now; }
+    gm.first++;
+  }
+  if (gm.flash && now - gm.flashT > 150) gm.flash = 0;
+}
+function gmSoon(){                  /* the keys of the notes landing within a beat: they glow */
+  let m = 0;
+  for (let i = gm.first; i < gm.notes.length; i++) {
+    const x = gm.notes[i], d = x.s - gm.now;
+    if (d > 24) break;
+    if (!x.st && d >= -GM_WIN) m |= 1 << x.k;
+  }
+  return m;
+}
 const chordNow = tr => ui.view === 'edit' && TR[tr].kind !== 'drum' ? ui.chord[tr] : 0;
 const chordNotes = (ch, root) => CHORDS[ch][1].map(i => root + i).filter(n => n <= 127).map(scaleSnap);   /* (in the scale) */
 function recPut(list, st, ch, root, skip){   /* a key recorded, its chord with it: one step long for now */
@@ -770,6 +909,7 @@ function recPut(list, st, ch, root, skip){   /* a key recorded, its chord with i
 }
 function keyDown(k){
   if (held[k]) return;
+  if (ui.view === 'game') { bootUntil = 0; gmKeyDown(k); return; }   /* playing along */
   if (take.ask) takeClear();         /* (playing on: the take is kept) */
   beatEnd();
   bootUntil = 0;
@@ -825,7 +965,7 @@ function keyUp(k){
 function eraseTap(){
   bootUntil = 0;
   if (ui.view === 'sound') { if (sndMine(ui.tr) >= 0) say('Hold ARP to erase'); return; }
-  if (ui.view === 'lessons') return;   /* (nothing to erase among the lessons) */
+  if (ui.view === 'lessons' || ui.view === 'game') return;   /* (nothing to erase among the lessons, or the tunes) */
   if (ui.view === 'songs') { say('Hold ARP to erase'); return; }
   if (ui.view === 'edit') {
     const list = pat().t[ui.tr], hit = list.filter(x => x.s <= ui.cur && ui.cur < x.s + x.l);
@@ -846,7 +986,7 @@ function eraseHold(){
     if (m >= 0) { shelf.mine[m] = null; persist(); say('My ' + (m + 1) + ' erased', 'danger'); }
     return;
   }
-  if (ui.view === 'song' || ui.view === 'lessons') return;
+  if (ui.view === 'song' || ui.view === 'lessons' || ui.view === 'game') return;
   if (!pat().t[ui.tr].length) { say('Track is empty', 'warn'); return; }
   edit(() => { pat().t[ui.tr] = []; });
   say('Cleared ' + TR[ui.tr].name, 'danger');
@@ -913,6 +1053,13 @@ function press(b){
     takeClear();
   }
   if (b === 'FX' && take.snap) takeClear();   /* (FX while it records: the take so far is kept, FX undoes as ever) */
+  if (ui.view === 'game') {           /* playing along: PLAY starts and stops it, GLO goes back to the lessons; what
+                                         changes the song unseen does nothing here; anything else ends it */
+    if (b === 'PLAY') { if (gm.run) gmStop(false); else { if (play.on) stopPlay(); gmStart(); } return; }
+    if (['SEL', 'FX', 'REC', 'OCT-', 'OCT+'].includes(b)) return;
+    if (gm.run) gmStop(false);
+    if (b === 'GLO') { ui.view = 'lessons'; ui.lsn = LESSONS.length; return; }
+  }
   if (b === 'HOME') { ui.view = 'tracks'; lessonDid(LE.HOME); }
   else if (b === 'EDIT') {           /* from the song: the bar under the cursor is the pattern opened */
     if (ui.view === 'song' && ui.slot < song.chain.length && !(play.on && play.songMode)) ui.pat = song.chain[ui.slot];
@@ -926,6 +1073,7 @@ function press(b){
   }
   else if (b === 'GLO') {           /* the lessons; again: the one under the cursor; while one runs: enough */
     if (lesson.on) { lesson.on = false; say('Lesson off'); }
+    else if (ui.view === 'lessons' && ui.lsn >= LESSONS.length) ui.view = 'game';   /* the last row: playing along */
     else if (ui.view === 'lessons') { lessonStart(ui.lsn); if (lesson.on) say(LESSONS[ui.lsn][0], 'info'); }   /* (its name: it began) */
     else { ui.view = 'lessons'; for (ui.lsn = 0; ui.lsn < LESSONS.length - 1 && learnt(ui.lsn); ui.lsn++) {} }   /* the first not yet done */
   }
@@ -957,6 +1105,13 @@ function turn(e, d){
   ensureAudio();
   if (take.ask) takeClear();         /* (a knob turned: the take is kept) */
   if (!(e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind === 'drum')) beatEnd();   /* (anything but looking through beats) */
+  if (ui.view === 'game' && (e === 'SELECT' || e === 'ALGORITHM' || e === 'PRESETS' || (e === 'K2' && ui.gm))) {
+    /* playing along: SELECT and ALGORITHM pick a tune (not while one plays); KNOB 2 is a tune's tempo (YOUR SONG's is
+       the song's, as ever) */
+    if (e === 'K2') { gm.bpm[ui.gm] = clamp(gm.bpm[ui.gm] + d * 2, 60, 200); say('Tempo ' + gm.bpm[ui.gm]); }
+    else if (e !== 'PRESETS' && !gm.run) ui.gm = clamp(ui.gm + d, 0, TUNES.length - 1);
+    return;
+  }
   if (ui.view === 'songs' && (e === 'SELECT' || e === 'ALGORITHM' || e === 'PRESETS')) {   /* the songs' screen: SELECT along, ALGORITHM up and down */
     if (e === 'SELECT') ui.sng = clamp(ui.sng + d, 0, NSONG - 1);
     else if (e === 'ALGORITHM' && ui.sng + 4 * d >= 0 && ui.sng + 4 * d < NSONG) ui.sng += 4 * d;
@@ -976,14 +1131,14 @@ function turn(e, d){
       return;
     }
   }
-  if (e === 'PRESETS' && ui.view === 'lessons') return;   /* (nothing to change among the lessons: not the pattern, unseen) */
+  if (e === 'PRESETS' && (ui.view === 'lessons' || ui.view === 'game')) return;   /* (nothing to change among the lessons: not the pattern, unseen) */
   if (e === 'SELECT') {
     if (ui.view === 'tracks') { const was = ui.tr; ui.tr = clamp(ui.tr + d, 0, 3); if (ui.tr !== was) lessonDid(LE.TRACK); }
     else if (ui.view === 'edit') { ui.cur = clamp(ui.cur + d, 0, STEPS - 1); lessonDid(LE.MOVE); }   /* (no going round) */
-    else if (ui.view === 'lessons') ui.lsn = clamp(ui.lsn + d, 0, LESSONS.length - 1);
+    else if (ui.view === 'lessons') ui.lsn = clamp(ui.lsn + d, 0, LESSONS.length);   /* (and the row under them: playing along) */
     else if (ui.view === 'song') ui.slot = clamp(ui.slot + d, 0, Math.min(song.chain.length, CHAIN_MAX - 1));
   } else if (e === 'ALGORITHM' && ui.view === 'lessons') {     /* the lessons are a column: up and down it, as SELECT */
-    ui.lsn = clamp(ui.lsn + d, 0, LESSONS.length - 1);
+    ui.lsn = clamp(ui.lsn + d, 0, LESSONS.length);
   } else if (e === 'ALGORITHM' && ui.view !== 'song') {
     const was = ui.tr; ui.tr = clamp(ui.tr + d, ui.view === 'sound' ? 1 : 0, 3);     /* (the drums have no sound to shape) */
     if (ui.view === 'tracks' && ui.tr !== was) lessonDid(LE.TRACK);
@@ -1119,8 +1274,9 @@ function transport(rec){
 function hintLine(parts){ let x = 4; parts.forEach(p => { x = text('small', x, 224, p[0], p[1] || 'text-2'); }); }
 function hintParts(){
   const n = song.chain.length;
+  if (ui.view === 'game') return !gm.run ? [['PLAY', 'text'], [' STARTS IT']] : gm.beat ? [['GET READY', 'text']] : [['KEYS', 'text'], [' PLAY ALONG']];
   if (lesson.on) { const a = lessonAsk(); return [[a[0], 'text'], [a[1]]]; }
-  if (ui.view === 'lessons') return [['GLO', 'text'], [' STARTS IT']];
+  if (ui.view === 'lessons') return [['GLO', 'text'], [ui.lsn >= LESSONS.length ? ' OPENS IT' : ' STARTS IT']];
   if (ui.view === 'sound') return [['KNOBS', 'text'], [' SHAPE IT']];
   if (ui.view === 'songs') return [['LFO', 'text'], [ui.sng === shelf.cur ? ' GOES BACK' : shelf.songs[ui.sng] ? ' OPENS IT' : ' MAKES A NEW ONE']];
   if (take.ask) return [['SAVE', 'text'], [' KEEPS IT']];   /* (FX throws it away: on the tile) */
@@ -1292,6 +1448,55 @@ function drawLessons(){             /* the lessons, a row each as a track has: a
     if (done) textR('small', 232, y + 6, 'DONE', 'play');
     if (i === ui.lsn) cursor(0, y, 240, 29);
   }
+  const y = 36 + 31 * LESSONS.length;  /* and under them, playing along */
+  rect(0, y, 240, 29, 'surface');
+  rect(0, y, 6, 29, 'pink');
+  text('small', 10, y + 6, 'PLAY ALONG', ui.lsn === LESSONS.length ? 'text' : 'text-2');
+  if (ui.lsn === LESSONS.length) cursor(0, y, 240, 29);
+}
+/* playing along: the tunes, a row each (the last go at each: caught of how many); and while one plays, the notes
+   falling onto the keyboard, the FM-1's own 27 keys across the bottom (a white key 14 dots of every 15) */
+function gmKeyX(k){ return BLACK[pc(KEY0 + k)] ? [15 * whiteIndex(k) + 10, 9] : [15 * whiteIndex(k), 14]; }
+function drawGame(){
+  const col = TR[gm.trk].color;
+  if (!gm.run) {
+    text('display', 0, 0, 'TUNES', 'text');
+    for (let i = 0; i < TUNES.length; i++) {
+      const y = 36 + 31 * i;
+      rect(0, y, 240, 29, 'surface');
+      rect(0, y, 6, 29, gm.of[i] ? 'play' : 'outline');
+      text('small', 10, y + 6, TUNES[i][0], i === ui.gm ? 'text' : 'text-2');
+      if (gm.of[i]) textR('small', 232, y + 6, gm.got[i] + '/' + gm.of[i], 'play');
+      if (i === ui.gm) cursor(0, y, 240, 29);
+    }
+    return;
+  }
+  rect(0, 0, 6, 32, col);             /* the tune, how many in a row; how many caught (the count's beat, first) */
+  text('small', 10, 0, TUNES[gm.tune][0], 'text');
+  if (gm.streak >= 2) text('small', 10, 16, 'IN A ROW ' + gm.streak, 'text-2');
+  if (gm.beat) textR('display', 238, 0, String(gm.beat), 'record');
+  else { const xr = 238 - textW('display', String(gm.hits)); text('display', xr, 0, String(gm.hits), 'text'); textR('tiny', xr - 4, 21, 'CAUGHT', 'text-2'); }
+  rect(0, GM_TOP, 240, GM_HIT - GM_TOP, 'surface');
+  for (let k = 0; k < 27; k++) if ((KEY0 + k) % 12 === 0) rect(15 * whiteIndex(k) - 1, GM_TOP, 1, GM_HIT - GM_TOP, 'outline');   /* a line at each C */
+  for (const x of gm.notes) {         /* the notes: a dot and a half a tick; caught ones are gone, missed ones grey */
+    const d = x.s - gm.now;
+    if (d > 96) break;
+    if (x.st === 1) continue;
+    const yb = GM_HIT - ((d * 25) >> 4), h = Math.max((x.l * 25) >> 4, 4);
+    const top = Math.max(yb - h + 1, GM_TOP), bot = Math.min(yb, GM_HIT);
+    if (bot <= top) continue;
+    const [kx, kw] = gmKeyX(x.k);
+    noteBlock(kx, top, kw, bot - top, x.st ? 'outline' : col);
+  }
+  rect(0, GM_HIT, 240, 2, 'text');
+  const soon = gmSoon();
+  for (const bl of [0, 1])            /* the keys: white ones first, the black over them */
+    for (let k = 0; k < 27; k++) {
+      if (BLACK[pc(KEY0 + k)] !== bl) continue;
+      const [kx, kw] = gmKeyX(k);
+      rect(kx, 187, kw, bl ? 20 : 33, gm.flash >> k & 1 ? 'play' : held[k] ? 'text' : soon >> k & 1 ? col : bl ? 'ground' : 'text-2');
+    }
+  if (gm.judge) textC('small', 120, GM_TOP + 4, gm.judge === 1 ? 'GOOD' : 'MISS', gm.judge === 1 ? 'play' : 'record');
 }
 function drawSound(){               /* a track's sound: its name and picture, and its four shapes as four columns of eight pieces, one a knob */
   const tr = ui.tr || 1, T = TR[tr], nm = sndName(tr), xr = 238 - textW('display', nm);
@@ -1324,9 +1529,9 @@ function drawBoot(){
 function drawScreen(now){
   rect(0, 0, 240, 240, 'ground');
   if (now < bootUntil) { drawBoot(); return; }
-  if (ui.view === 'tracks') drawTracks(); else if (ui.view === 'edit') drawNotes(); else if (ui.view === 'song') drawSong(); else if (ui.view === 'lessons') drawLessons(); else if (ui.view === 'sound') drawSound(); else drawSongs();
+  if (ui.view === 'tracks') drawTracks(); else if (ui.view === 'edit') drawNotes(); else if (ui.view === 'song') drawSong(); else if (ui.view === 'lessons') drawLessons(); else if (ui.view === 'sound') drawSound(); else if (ui.view === 'game') drawGame(); else drawSongs();
   hintLine(hintParts());
-  if (lesson.on) {                    /* how far along the lesson: a piece a step across the screen, green done, white now, grey to come */
+  if (lesson.on && ui.view !== 'game') {   /* how far along the lesson: a piece a step across the screen, green done, white now, grey to come */
     const n = LESSONS[lesson.which][1].length, w = Math.floor((238 - 2 * (n - 1)) / n), x = 1 + ((238 - n * w - 2 * (n - 1)) >> 1);
     for (let i = 0; i < n; i++) rect(x + (w + 2) * i, 222, w, 2, i < lesson.step ? 'play' : i === lesson.step ? 'text' : 'outline');
   }
@@ -1346,10 +1551,11 @@ function present(){                   /* sharp at a whole multiple of the 240 do
 let glowSig = '';
 const ROLES = {                       /* SELECT, ALGORITHM, PRESETS on each screen ('-': nothing there) */
   tracks:['Track', 'Track', 'Pattern'], edit:['Step', 'Track', 'Pattern'], song:['Bar', 'Pattern', 'Pattern'],
-  lessons:['Lesson', 'Lesson', '-'], songs:['Song', 'Row', '-'], sound:['Wave', 'Track', 'Sound']};
+  lessons:['Lesson', 'Lesson', '-'], songs:['Song', 'Row', '-'], sound:['Wave', 'Track', 'Sound'], game:['Tune', 'Tune', '-']};
 function updateGlow(){
   let mask = 0;
-  if (song.scale && TR[ui.tr].kind !== 'drum') { for (let k = 0; k < 27; k++) if (scaleIn(KEY0 + k)) mask |= 1 << k; }   /* a scale: its keys glow */
+  if (ui.view === 'game') mask = gm.run ? gmSoon() : 0;   /* playing along: the keys of the notes about to land */
+  else if (song.scale && TR[ui.tr].kind !== 'drum') { for (let k = 0; k < 27; k++) if (scaleIn(KEY0 + k)) mask |= 1 << k; }   /* a scale: its keys glow */
   else if (ui.view === 'edit') {
     const drum = TR[ui.tr].kind === 'drum';
     for (const n of pat().t[ui.tr]) {
@@ -1362,7 +1568,7 @@ function updateGlow(){
   if (sig === glowSig) return; glowSig = sig;
   keyEls.forEach((el, k) => { el.classList.toggle('glow', !!(mask & (1 << k))); el.classList.toggle('down', !!held[k]); });
   btnEls.PLAY.classList.toggle('lit', play.on); btnEls.REC.classList.toggle('recon', ui.rec);
-  btnEls.GLO.classList.toggle('on', lesson.on || ui.view === 'lessons');
+  btnEls.GLO.classList.toggle('on', lesson.on || ui.view === 'lessons' || ui.view === 'game');
   btnEls.ENV.classList.toggle('on', ui.view === 'sound');
   btnEls.LFO.classList.toggle('on', ui.view === 'songs');
   const snd = ui.view === 'sound', R = ROLES[ui.view] || ROLES.tracks;   /* what each knob does here is written beside it */
@@ -1383,6 +1589,7 @@ function draw(){
   updateVis();
   if (take.snap && !take.ask && !(ui.rec && play.on)) take.ask = true;   /* a take ended: KEEP IT */
   lessonPoll();
+  gmPoll();
   drawScreen(performance.now());
   present();
   updateGlow();
@@ -1491,7 +1698,7 @@ resetBtn.addEventListener('click', () => {
 });
 /* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
    o.boot: the opening screen; o.toast: [words, kind] */
-window.__fm1 = {ui, play, lesson, shelf, sndName, eraseHold, take, beat, BEATS, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
+window.__fm1 = {ui, play, lesson, shelf, gm, gmBuild, sndName, eraseHold, take, beat, BEATS, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
   get dirty(){ return dirty; }, get gone(){ return gone; }, save,
   fresh(){ clearTimeout(saveTimer); shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; dirty = true; song = demoSong(); ui.fitKey = ''; },   /* as on the first day: the demo song, not kept yet */ audio(){ return ensureAudio() ? {ac, bus} : null; }, press, turn, keyDown, keyUp, textW,
   frame(o){

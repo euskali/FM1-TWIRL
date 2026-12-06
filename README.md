@@ -53,6 +53,10 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   music, keeping the take, and hearing it back. The line at the bottom says each step, its button
   blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
   runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
+- **Play along:** the last row of the lessons' screen. Notes fall onto a keyboard drawn like the FM-1's own, and she
+  plays each as it lands, in time with the music: her own song (its LEAD falls, the rest plays) or one of five old
+  tunes (TWINKLE, ODE TO JOY, JINGLE BELLS, MARY'S LAMB, FRERE JACQUES) over a beat. The keys of the next notes glow.
+  At the end: how many she caught, of how many, and a word for it.
 - **Back to new:** hold ARP while switching on, through the opening screen. The demo song is back and the first
   lesson starts again. All the songs that were there are gone.
 
@@ -68,7 +72,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | KNOB 1 to 4 | Note length, tempo, sound, track level (in the note editor, KNOB 4 picks chords: a key puts in a whole chord; on the drums it puts in a ready-made beat: ROCK, DISCO, FUNK, BOOM, ROBOT, MARCH; on the song screen it picks the song's scale: HAPPY, SAD or SPOOKY, and every key then plays a note in it) |
 | ENV | The selected track's sound: KNOB 1 to 4 are START, RING, BRIGHT, WOBBLE; SELECT picks the wave; PRESETS picks another sound; SAVE keeps it as MY 1 to 8 |
 | LFO | The songs; again: opens the one under the cursor. There: ARP held erases a song, FX brings it back |
-| GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
+| GLO | The lessons; again: starts the one under the cursor; while one runs: ends it. Its last row, PLAY ALONG: the tunes, where PLAY starts the one under the cursor (KNOB 2: a tune's tempo) and GLO goes back |
 | ARP held while switching on | Back to new |
 
 The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
