@@ -491,11 +491,16 @@ Asked for by Eric (2026-12-06): a preset like the vocal-chop hook of a mid-80s d
 synth horns of an early-90s pop record he named. Twirl has no samples (everything is worked out as it plays), so these
 are made, not copied: what they share with those records is the kind of sound.
 
-- **CHOP:** a new engine and wave, VOX: a saw through two resonances at a vowel's first two formants (BRIGHT picks the
-  vowel; AH in the middle). CHOP is VOX with START 0, RING 1, BRIGHT 4 (AH), WOBBLE 0: a sung AH cut short. Turn
-  BRIGHT for other vowels; the editor's chords make stacked chops.
-- **BRASS:** SAWS (two saws 13 cents apart, the filter wide open at the start and closing fast) with START 1, RING 2,
-  BRIGHT 8: a short, bright stab. Chords (KNOB 4 in the editor: HAPPY, POWER) make it a section.
+- **VOX:** a new engine and wave: a saw with a little breath (noise, var 2) through three resonances, a vowel's first
+  two (BRIGHT picks the vowel, AH in the middle) and a fixed third at 2600 Hz for presence; state-variable filters
+  damped to Q 5 (the third Q 3.3).
+- **Fitted by measuring, not by ear** (2026-12-06): from Eric's own copies, the stab's onsets in a few seconds of each
+  record: attack about 40 to 60 ms; the chop falls 12 dB in about 75 ms, the horn in about 180 ms; and the median
+  of the first eight harmonics, compared with a grid of candidates rendered on the host (only the sound was measured:
+  no notes taken). **CHOP:** VOX, START 4 (34 ms), RING 1, BRIGHT 1 (OH: it fitted best, 4.4 dB RMS off), WOBBLE 0.
+  **BRASS:** SAWS, START 4, RING 3, BRIGHT 4, WOBBLE 1 (a single saw at BRIGHT 4 fitted a little closer, 3.4 dB, but
+  is too like HORN for `sound_test.py`). The records' mixes (bass and drums under the stabs) bend the measures,
+  the low harmonics most.
 - MY 1 to 8 are now sounds 22 to 29 (were 20 to 27): a song from before is read with its MY sounds moved along.
 - `tests/sound_test.py` measures both (sound.txt and sounds.txt play 22). Nobody has heard them yet: the names,
   vowels and shapes are Claude's first guesses, to be tuned by ear.

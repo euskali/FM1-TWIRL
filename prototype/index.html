@@ -197,7 +197,7 @@ const S_BEEP = 0, S_FLUTE = 1, S_BUZZ = 2, S_BELL = 3, S_BASS = 4, S_VOX = 5, FM
 const WAVE = [
   ['SQUARE', S_BEEP, 0, 3200], ['PULSE', S_BEEP, 64, 3000], ['THIN', S_BEEP, 32, 3600], ['SOFT', S_FLUTE, 0, 8000],
   ['SAW', S_BUZZ, 0, 3600], ['SAWS', S_BUZZ, 1, 5000], ['BELL', S_BELL, 7, 6000], ['GLASS', S_BELL, 14, 5000],
-  ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000], ['VOX', S_VOX, 0, 2600]
+  ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000], ['VOX', S_VOX, 2, 5200]
 ];
 const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5]];
 const WPIC = [                     /* (tools/wave_pics.py) */
@@ -221,7 +221,7 @@ const SOUND = [
   ['UFO',   3, 0, [5, 5, 4, 7]], ['HORN',  4, 0, [4, 3, 6, 3]], ['BEES',  5, 0, [3, 4, 5, 0]], ['STAR',  7, 0, [0, 6, 3, 0]],
   ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
   ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]],
-  ['CHOP',  12, 0, [0, 1, 4, 0]], ['BRASS', 5, 0, [1, 2, 8, 0]]   /* a sung AH cut short; two saws, the filter closing fast */
+  ['CHOP',  12, 0, [4, 1, 1, 0]], ['BRASS', 5, 0, [4, 3, 4, 1]]   /* a sung OH cut short; two saws, mellow (both fitted to records by ear-free measures) */
 ];
 const NMY = 8;
 /* scales, as twirl.c's SCALE: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the
@@ -619,6 +619,7 @@ function voiceOn(tr, midi, t, lvl){
   } else if (eng === S_VOX) {       /* a saw through two resonances: a vowel (BRIGHT picks it, OO to EE) */
     const F = [[300, 870], [430, 820], [570, 840], [640, 1190], [730, 1090], [660, 1720], [530, 1840], [400, 2100], [270, 2290]][br];
     const o = mk('sawtooth', 1);
+    if (vr & 7) { const nz = ac.createBufferSource(), buf = ac.createBuffer(1, 44100, 44100), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; nz.buffer = buf; nz.loop = true; const ng = gain((vr & 7) / 8); nz.connect(ng); F.forEach(hz => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = 5; ng.connect(b); b.connect(out); }); oscs.push(nz); }   /* (the breath) */
     F.forEach((hz, j) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = 3; const g2 = gain(j ? 0.5 : 0.75); o.connect(b); b.connect(g2); g2.connect(out); });
   } else {                          /* the bass: a triangle with a little square, dull */
     const lp = onePole(BR_BASS[br]), g2 = gain(56 / 256);

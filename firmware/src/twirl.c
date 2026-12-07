@@ -151,8 +151,8 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"PLUCK",  S_BELL,  2,           6000},     /* the same pitch twice: bright as it is plucked, then plain */
     {"ORGAN",  S_BELL,  2 | FM_HELD, 5000},     /* the same, held: an organ's pipes */
     {"BASS",   S_BASS,  0,           9000},     /* a dull triangle with a little square */
-    {"VOX",    S_VOX,   0,           2600},     /* a saw through two resonances, as a voice's mouth shapes it: a vowel
-                                                 * (BRIGHT picks it, OO to EE) */
+    {"VOX",    S_VOX,   2,           5200},     /* a saw with a little breath in it, through a voice's resonances: a
+                                                 * vowel (BRIGHT picks it, OO to EE) */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -198,9 +198,11 @@ static const sound_t SOUND[] = {
     {"JUMP",  WV_SQUARE, 2, {0, 1, 5, 0}},      /* from an octave down, up at once: a jump in a game */
     {"BOMB",  WV_SOFT,   3, {0, 3, 4, 0}},      /* from two octaves up, falling slowly: a whistle coming down */
     {"SLIDE", WV_SOFT,   4, {2, 3, 4, 3}},      /* from an octave down, rising slowly: a slide whistle */
-    {"CHOP",  WV_VOX,    0, {0, 1, 4, 0}},      /* a sung AH cut short: the vocal stab of mid-80s dance records */
-    {"BRASS", WV_SAWS,   0, {1, 2, 8, 0}},      /* two saws, the filter wide open at the start and closing fast: the
-                                                 * synth horn stab of early-90s pop */
+    {"CHOP",  WV_VOX,    0, {4, 1, 1, 0}},      /* a sung OH, quick in and cut short: the vocal stab of mid-80s dance
+                                                 * records (fitted to one by its attack, its fall and its first eight
+                                                 * harmonics, 2026-12-06) */
+    {"BRASS", WV_SAWS,   0, {4, 3, 4, 1}},      /* two saws, mellow, swelling in over 34 ms and falling in a tenth of a
+                                                 * second: the synth horn of early-90s pop (fitted the same way) */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
 
@@ -404,7 +406,7 @@ typedef struct {
     int32_t amp, gate, lp, lp2, env, atk, rel;  /* amp glides to gate by atk, rel (Q16 a frame); env: the bell's FM
                                                  * depth, the buzz's filter */
     int32_t tone, tone2;                        /* how bright, as each sound takes it (voice_start) */
-    int32_t bp, bp2;                            /* the voice's two resonances (S_VOX): their band-pass states */
+    int32_t bp, bp2, bp3, lp3;                  /* the voice's resonances (S_VOX): their filters' states */
     uint16_t ticks;                             /* 1/24 quarters until it is let go (0: a key holds it) */
     int32_t bq;                                 /* the slide: how far the pitch still is from the note, in 1/256 of it */
     uint8_t on, snd, var, note, trk, live, rls, wob, ring, bk;  /* snd: the engine; var: the sound's turn of it; bk: the slide's speed */
@@ -485,7 +487,7 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
         static const int16_t F1[9] = {1400, 2007, 2660, 2987, 3407, 3080, 2474, 1867, 1260};
         static const int16_t F2[9] = {4059, 3826, 3919, 5549, 5084, 8010, 8566, 9768, 10644};
         p->tone = F1[br]; p->tone2 = F2[br];
-        if (!p->on) p->bp = p->bp2 = 0;
+        if (!p->on) p->bp = p->bp2 = p->bp3 = p->lp3 = 0;
         break;
     }
     case S_BELL:                                /* (the second sine starts in step with the first: a sound whose
@@ -591,18 +593,22 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
             MIX(s);
         }
         break;
-    case S_VOX:                                 /* a saw through two resonances (a state-variable filter each, damped by
-                                                 * a third): a vowel */
+    case S_VOX:                                 /* a saw, with some breath (noise) in it, through a vowel's three
+                                                 * resonances (a state-variable filter each): its first two by BRIGHT,
+                                                 * the third (2600 Hz, the voice's presence) always */
         {
-            int32_t bp = v->bp, bp2 = v->bp2, f2 = v->tone2, hp;
+            int32_t bp = v->bp, bp2 = v->bp2, bp3 = v->bp3, lp3 = v->lp3, f2 = v->tone2, hp, br = (int32_t)(v->var & 7u);
+            uint32_t nz = ph2 ? ph2 : 0x9E3779B9u;   /* (ph2: the breath's own noise, unused otherwise here) */
             for (; i < n; i++) {
                 ENV(); ph += inc;
-                s = (((int32_t)ph >> 16) * amp) >> 15;
-                lp += (tone * bp) >> 15; hp = s - lp - ((bp * 10923) >> 15); bp += (tone * hp) >> 15;
-                lp2 += (f2 * bp2) >> 15; hp = s - lp2 - ((bp2 * 10923) >> 15); bp2 += (f2 * hp) >> 15;
-                MIX((bp * 3 + bp2 * 2) >> 3);
+                nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5;
+                s = (((((int32_t)ph >> 16) * (16 - br)) >> 4) + (((int32_t)nz >> 16) * br >> 3)) * amp >> 15;
+                lp += (tone * bp) >> 15; hp = s - lp - ((bp * 6554) >> 15); bp += (tone * hp) >> 15;
+                lp2 += (f2 * bp2) >> 15; hp = s - lp2 - ((bp2 * 6554) >> 15); bp2 += (f2 * hp) >> 15;
+                lp3 += (12052 * bp3) >> 15; hp = s - lp3 - ((bp3 * 9830) >> 15); bp3 += (12052 * hp) >> 15;
+                MIX((bp * 4 + bp2 * 3 + bp3) >> 4);
             }
-            v->bp = bp; v->bp2 = bp2;
+            v->bp = bp; v->bp2 = bp2; v->bp3 = bp3; v->lp3 = lp3; ph2 = nz;
         }
         break;
     default:                                    /* S_BASS: a triangle with a little square, dull */
