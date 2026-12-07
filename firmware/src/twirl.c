@@ -128,16 +128,18 @@ static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD", "
  * here, and costs no time. A track's own sound is kept in the song as its wave, its slide and its shape (song.wav,
  * song.sld, song.shp), and song.snd is only where it came from: one of these, or one saved (MY 1..8, further down).
  *   var, by engine:  BEEP  the part of the cycle the pulse is up, in 1/256 (0: half, a square)
- *                    BUZZ  not 0: a second saw beside the first, a little sharp
+ *                    BUZZ  1: a second saw beside the first, a little sharp; 2: the filter opens (LO to HI)
+ *                          instead of closing, as a reed blown
  *                    BELL  the second sine's pitch, in halves of the first's (7: 3.5 times); + FM_HELD: it does not
- *                          die away by itself, it is held as the others are
+ *                          die away by itself, it is held as the others are; + FM_DEEP: bent four times as far
  *   a slide: a pitch that slides into the note. bend is where it starts, in 1/256 of the note's pitch above it (768:
  *            two octaves up; -128: an octave down); it gets there by 1/2^glide of what is left a block */
 enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX };
 enum { SH_START, SH_RING, SH_BRIGHT, SH_WOBBLE };
 #define FM_HELD 128u
+#define FM_DEEP 64u                             /* BELL: bent four times as far (many harmonics, as a brass's) */
 typedef struct { const char *name; uint8_t eng, var; int16_t peak; } wave_t;
-enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX };
+enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX, WV_MUTE, WV_REED };
 static const wave_t WAVE[] = {                  /* (SELECT picks one on the sound's screen, in this order) */
     {"SQUARE", S_BEEP,  0,           3200},     /* a square, its edge rounded */
     {"PULSE",  S_BEEP,  64,          3000},     /* a quarter pulse: an old game console */
@@ -153,6 +155,8 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"BASS",   S_BASS,  0,           9000},     /* a dull triangle with a little square */
     {"VOX",    S_VOX,   2,           5200},     /* a saw with a little breath in it, through a voice's resonances: a
                                                  * vowel (BRIGHT picks it, OO to EE) */
+    {"MUTE",   S_BEEP,  16,          4500},     /* a sixteenth pulse: its first harmonics all alike, as a muted trumpet's */
+    {"REED",   S_BUZZ,  3,           5000},     /* two saws, the filter opening as if blown: a reed */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -169,6 +173,8 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246",   /* ORGAN */
     "34456677899abbcda99877665443221034456677899abbcda998776654432210",   /* BASS */
     "8abba99889aaa98765433344433344568abba99889aaa9876543334443334456",   /* VOX */
+    "dd000000000000000000000000000000dd000000000000000000000000000000",   /* MUTE */
+    "3444555666777888999555666777888944455566677788899455566677788899",   /* REED */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide; } slide_t;
@@ -198,11 +204,11 @@ static const sound_t SOUND[] = {
     {"JUMP",  WV_SQUARE, 2, {0, 1, 5, 0}},      /* from an octave down, up at once: a jump in a game */
     {"BOMB",  WV_SOFT,   3, {0, 3, 4, 0}},      /* from two octaves up, falling slowly: a whistle coming down */
     {"SLIDE", WV_SOFT,   4, {2, 3, 4, 3}},      /* from an octave down, rising slowly: a slide whistle */
-    {"CHOP",  WV_VOX,    0, {4, 1, 1, 0}},      /* a sung OH, quick in and cut short: the vocal stab of mid-80s dance
-                                                 * records (fitted to one by its attack, its fall and its first eight
-                                                 * harmonics, 2026-12-06) */
-    {"BRASS", WV_SAWS,   0, {4, 3, 4, 1}},      /* two saws, mellow, swelling in over 34 ms and falling in a tenth of a
-                                                 * second: the synth horn of early-90s pop (fitted the same way) */
+    {"SEAL",  WV_MUTE,   0, {4, 1, 3, 0}},      /* a muted trumpet, quick in and cut short: the "barking seal" stab of a
+                                                 * mid-80s dance remix (fitted to the sampler's own muted trumpet by its
+                                                 * first sixteen harmonics, 2026-12-06) */
+    {"SAX",   WV_REED,   0, {4, 3, 4, 1}},      /* two saws, the filter opening as blown, a little vibrato: a toy horn's
+                                                 * saxophone (as a late-80s digital horn's, in early-90s pop) */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
 
@@ -436,7 +442,7 @@ static int32_t trk_gain(uint32_t trk, int32_t peak, uint32_t live)
 static int fm_rings(const voice_t *v) { return v->snd == S_BELL && !(v->var & FM_HELD); }   /* it dies away by itself */
 static uint32_t voice_inc2(const voice_t *v, uint32_t inc)      /* the second wave's step, from the first's */
 {
-    if (v->snd == S_BELL) return (inc >> 1) * (v->var & 127u);  /* the bell's second sine */
+    if (v->snd == S_BELL) return (inc >> 1) * (v->var & 63u);   /* the bell's second sine */
     return inc + (inc >> 7);                    /* the buzz's second saw: 13 cents sharp */
 }
 static void voice_release(voice_t *v)
@@ -480,7 +486,11 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     switch (snd) {
     case S_BEEP: p->tone = BR_BEEP[br]; break;
     case S_FLUTE: p->tone = BR_FLUTE[br]; p->tone2 = br > 4u ? (int32_t)(br - 4u) * 20 : 0; break;   /* (the square in it, of 256) */
-    case S_BUZZ: p->tone = BR_BUZZ_LO[br]; p->env = BR_BUZZ_HI[br]; break;
+    case S_BUZZ:                                /* the filter closes from HI to LO; a reed's (var & 2) opens, LO to HI, as
+                                                 * if blown harder: voice_block moves env towards tone either way */
+        if (p->var & 2u) { p->tone = BR_BUZZ_HI[br]; p->env = BR_BUZZ_LO[br]; }
+        else { p->tone = BR_BUZZ_LO[br]; p->env = BR_BUZZ_HI[br]; }
+        break;
     case S_VOX: {                               /* a vowel's two resonances (Hz: OO 300/870, OH 430/820, AW 570/840,
                                                  * UH 640/1190, AH 730/1090, A 660/1720, EH 530/1840, AY 400/2100, EE
                                                  * 270/2290), as 2 sin(pi f / 44100) in Q15 */
@@ -492,7 +502,7 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     }
     case S_BELL:                                /* (the second sine starts in step with the first: a sound whose
                                                  * second is a whole number of times the first is the same every time) */
-        p->tone = BR_BELL[br]; p->env = 32767; p->ph2 = (p->ph >> 1) * (sd->var & 127u); break;
+        p->tone = BR_BELL[br] * (sd->var & FM_DEEP ? 4 : 1); p->env = 32767; p->ph2 = (p->ph >> 1) * (sd->var & 63u); break;
     default: p->tone = BR_BASS[br]; break;
     }
     p->on = 1;
@@ -568,8 +578,9 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
             }
         }
         break;
-    case S_BUZZ:                                /* a saw through a filter that closes; or two saws a little apart */
-        if (!v->var) {
+    case S_BUZZ:                                /* a saw through a filter that closes (or opens: a reed); or two saws a
+                                                 * little apart */
+        if (!(v->var & 1u)) {
             for (; i < n; i++) {
                 ENV(); ph += inc;
                 s = (((int32_t)ph >> 16) * amp) >> 15;
@@ -588,7 +599,7 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
     case S_BELL:                                /* two sines, one bending the other: the first taste of FM */
         for (; i < n; i++) {
             ENV(); ph += inc; ph2 += inc2;
-            x = ((sine(ph2) * k) >> 15) * tone;
+            x = (int32_t)((uint32_t)((sine(ph2) * k) >> 15) * (uint32_t)tone);   /* (a deep one wraps round: it is a phase) */
             s = (sine(ph + (uint32_t)x) * amp) >> 15;
             MIX(s);
         }
