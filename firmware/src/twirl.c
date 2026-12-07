@@ -46,6 +46,31 @@ static void clock_rt(uint32_t st);
 #define BACKUP_TAG1 'W'
 #include "platform.c"
 
+/* ---- the audio routine's time, on the hint line (TWIRL_TIMING 1: a test build, to measure what the chip has left).
+ * app_audio is timed from its start to its end with the 24 MHz TIMER4 (docs/RULES.md: 5.8 ms a block, under half of it
+ * leaves room); the time between two starts is the block itself. The ISR keeps the sums; every half second the main
+ * loop asks (at_req) and the ISR hands over what it has (at_ack): one writer each */
+#ifndef TWIRL_TIMING
+#define TWIRL_TIMING 1
+#endif
+#if defined(DINGHY_HOST)
+#undef TWIRL_TIMING
+#define TWIRL_TIMING 0                          /* (the host's screens are compared with the design: no readout there) */
+#endif
+#if TWIRL_TIMING
+static uint32_t at_sum, at_n, at_max, at_last, at_per;          /* the ISR's own */
+static volatile uint32_t at_req, at_ack;                        /* main asks, the ISR answers */
+static volatile uint32_t at_avg, at_wmax, at_block;             /* the answer, in ticks (24 a microsecond) */
+static uint32_t at_top, at_seen, at_asked;                      /* main's own: the highest MAX until it is quiet */
+#define AT_BEGIN() uint32_t at_t0 = fm1_ticks(); at_per = at_t0 - at_last; at_last = at_t0
+#define AT_END() do { uint32_t d = fm1_ticks() - at_t0; at_sum += d; at_n++; if (d > at_max) at_max = d; \
+        if (at_req != at_ack) { at_avg = at_n ? at_sum / at_n : 0; at_wmax = at_max; at_block = at_per; \
+            at_sum = at_n = at_max = 0; at_ack = at_req; } } while (0)
+#else
+#define AT_BEGIN() do { } while (0)
+#define AT_END() do { } while (0)
+#endif
+
 /* ---- the song */
 #define NTRK 6u                                 /* 0 the drums, 1..5 pitched */
 #define NPAT 8u
@@ -895,6 +920,7 @@ static void app_audio(int32_t *out, uint32_t n)
 {
     static uint32_t was_run;
     uint32_t v;
+    AT_BEGIN();
     ev_take();
     clock_audio(n);                             /* the transport first: its ticks for this block */
     if (was_run && !clk_run) {                  /* stopped: what the sequencer started ends */
@@ -909,6 +935,7 @@ static void app_audio(int32_t *out, uint32_t n)
     for (v = 0; v < NDRUM; v++)
         if (drum[v].on) drum_render(v, out, n);
     if (click.a) click_render(out, n);
+    AT_END();
 }
 static int quiet(void)                          /* nothing sounds, not even a release */
 {
@@ -2033,10 +2060,33 @@ static void d_hint(const char *a, uint32_t ka, const char *b)   /* one line: the
 {
     g_text(&TW_SMALL, g_text(&TW_SMALL, 4, 224, a, ka), 224, b, K_TEXT_2);
 }
+#if TWIRL_TIMING
+static char *put_ms(char *p, uint32_t ticks)    /* ticks as milliseconds, two places: 1.42 */
+{
+    uint32_t us = ticks / FM1_TICKS_PER_US;
+    p = put_u(p, us / 1000u);
+    *p++ = '.'; *p++ = (char)('0' + us / 100u % 10u); *p++ = (char)('0' + us / 10u % 10u); *p = 0;
+    return p;
+}
+#endif
 static void draw_hint(void)
 {
     const pat_t *q = &song.p[ui.pat];
     char s[24];
+#if TWIRL_TIMING
+    {                                           /* the test build: the audio routine's time instead of the hint */
+        char t[12];
+        uint32_t k = at_top * 2u > at_block ? K_RECORD : K_TEXT;   /* red: over half the block */
+        int32_t x = 4;
+        if (!at_top) { put_ms(t, at_block); x = g_text(&TW_TINY, x, 228, "QUIET  BLOCK ", K_TEXT_2); g_text(&TW_SMALL, x, 224, t, K_TEXT); }
+        else {
+            put_ms(t, at_avg); x = g_text(&TW_SMALL, g_text(&TW_TINY, x, 228, "AVG ", K_TEXT_2), 224, t, k);
+            put_ms(t, at_wmax); x = g_text(&TW_SMALL, g_text(&TW_TINY, x + 8, 228, "MAX ", K_TEXT_2), 224, t, k);
+            put_ms(t, at_top); g_text(&TW_SMALL, g_text(&TW_TINY, x + 8, 228, "TOP ", K_TEXT_2), 224, t, k);
+        }
+        return;
+    }
+#endif
     if (ui.view == V_GAME) {
         if (!gm_run) d_hint("PLAY", K_TEXT, " STARTS IT");
         else if (gm_beat) d_hint("GET READY", K_TEXT, "");
@@ -2725,6 +2775,15 @@ static void app_main(void)
             if (gm_judge && fm1_ms - gm_judge_t > 500u) { gm_judge = 0; redraw = 1; }
             if (f != gm_drawn) { gm_drawn = f; redraw = 1; }
         }
+#if TWIRL_TIMING
+        if (fm1_ms - at_asked >= 500u) { at_asked = fm1_ms; at_req++; }   /* every half second: the ISR's figures */
+        if (at_ack != at_seen) {
+            at_seen = at_ack;
+            if (quiet()) at_top = 0;            /* between two tries: TOP starts again */
+            else if (at_wmax > at_top) at_top = at_wmax;
+            redraw = 1;
+        }
+#endif
         if (redraw) { redraw = 0; drawn = sig; render(); }
 
         /* the flash: an erase stalls the sound and the clock, so only when it is quiet */
