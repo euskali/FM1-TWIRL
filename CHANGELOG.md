@@ -21,6 +21,8 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 - **A new sound: BOT.** A fuzzy, talking synth riff sound, from a new wave, SYNC: a saw made to start again with
   every cycle of the note while its own pitch sweeps up and settles (oscillator sync), with a square under it, through
   a fuzz. BRIGHT sets how far the sweep goes. PRESETS finds it after SAX.
+- **Swing.** On the song screen KNOB 3 swings the song: SWING 1 (a little), 2 (a shuffle) or 3 (hard). The second
+  eighth of each beat comes late, so hats on the eighths bounce; it shows under the tempo. Songs from before have none.
 - Songs are kept as version 6. Songs from 0.1 and before open as they were, with PAD empty; songs kept with six
   tracks open without BELL; songs kept before BOT keep their own sounds (MY 1 to 8) by name.
 

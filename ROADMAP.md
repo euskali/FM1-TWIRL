@@ -3,7 +3,7 @@
 What comes next, in the order it should happen. Each step ends with something that can be checked. Sizes are rough:
 S is an evening, M a few, L a week or more.
 
-Last updated 2026-12-03 (Twirl for MustacheOS).
+Last updated 2026-12-14 (the first hardware run and the voice test done; swing).
 
 ## Where Twirl stands
 
@@ -18,25 +18,29 @@ Last updated 2026-12-03 (Twirl for MustacheOS).
 - Back to new: ARP held while switching on.
 - It wears its own look, from its design system, and the tests hold the firmware's still screens to that design
   dot for dot.
-- **It has never run on an FM-1.** Everything so far is the base's host mode on a computer. That is the first
-  thing to change, and until it has, nothing below it is certain.
+- It runs on a real FM-1 (Eric's, the newer flash chip, from the official V15) since 2026-12-06, released as 0.1 on
+  the Firmware Hub; the voice test on that unit set how many voices the tracks share (2026-12-14).
 
-## 1. First run on an FM-1 (next)
+## 1. First run on an FM-1 (done 2026-12-06)
 
 The aim: Twirl boots, plays and saves on a real unit, and comes off again.
 
-- [ ] Note which FM-1 it is: the newer units (an M-VAVE logo under the display) have the other flash chip and
+- [x] Note which FM-1 it is (Eric's: the newer flash chip, from the official V15): the newer units (an M-VAVE logo under the display) have the other flash chip and
       screen. The base handles both; this is where that is proved for Twirl. (S)
-- [ ] Have the way back ready first: the [Firmware Hub](https://thefirmwarehub.com)'s return to the official
+- [x] Have the way back ready first: the [Firmware Hub](https://thefirmwarehub.com)'s return to the official
       firmware, and the USB rescue (hold OCT- while switching on). (S)
-- [ ] Boot the development package in an FM-1 emulator before the hardware, if one runs it. The hub's knowledge
+- [x] Boot the development package in an FM-1 emulator before the hardware, if one runs it (skipped: the hardware
+      came first). The hub's knowledge
       base names one that takes a `.fwsc`. (S)
-- [ ] Install the development package (`twirl-fwsc` from a workflow run; over USB with
+- [x] Install the development package (2026-12-06: it works as expected; the keys are very soft and count only
+      when pressed all the way down) (`twirl-fwsc` from a workflow run; over USB with
       `python3 tools/fm1_install.py twirl.fwsc`, which needs `mido` and `python-rtmidi`) and go through the
       screens. Look for:
       the opening screen and colours right way up and the right colours; every key, button and knob doing what the
       screen says, the knobs turning the right way. (S)
-- [ ] **Sound:** ten voices and the drums at once without crackle or dropouts. If the audio interrupt runs out of
+- [x] **Sound** (the voice test, 2026-12-14): ten PIPES 1.09 ms of a block of 5.80, with the drums 1.25 ms, ten BEES
+      0.38, SEAL 0.34, SAX 0.38, against a line of 2.9 ms. So the tracks now share 16 voices (`NV_USE`, about 1.9 ms
+      of PIPES with the drums). Ten voices and the drums at once without crackle or dropouts. If the audio interrupt runs out of
       time, fewer voices or cheaper ones. Try it with PIPES, the dearest sound: ten keys held, then PLAY. On a
       computer that case counts 770 instructions a sample, where the base says about 1000 to 1500 fit (below), so
       it should; the FM-1 has the last word. (S to M)
@@ -51,6 +55,7 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       while switching on shows LIKE NEW. Neither can be seen on a computer. (S)
 
 Done when: a pattern can be made, played, saved and found again after a power cycle, on the unit it is meant for.
+Done on 2026-12-06 as far as anyone has looked; the open boxes above are still worth a look on the unit.
 
 ## 2. Sounds worth playing
 
@@ -106,7 +111,9 @@ Roughly in order of how much they add for how much they cost.
       can say. (S)
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
-- [ ] Swing. (S)
+- [x] Swing: KNOB 3 on the song's screen, SWING 1 to 3; the second eighth of each beat comes late (58, 67 or 75 %),
+      the sixteenths either side of it half as much, so eighths swing and sixteenths stay in order. The song's
+      screen says SWING 2 under the tempo. (2026-12-14)
 - [x] Long patterns: 1, 2 or 4 bars, an advanced option (OCT- and OCT+ together); five tracks (PAD; a sixth, BELL, taken out again 2026-12-14 as six looked squished).
       (2026-12-06)
 - [ ] **Fuller FM voices.** Five of the twenty sounds are two sines, one bending the other. The FM-1 is an FM

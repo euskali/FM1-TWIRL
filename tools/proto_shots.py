@@ -13,6 +13,7 @@ The states are the ones the scripts tests/look_test.py names bring the firmware 
 """
 import base64
 import io
+import os
 from pathlib import Path
 
 from PIL import Image
@@ -165,6 +166,8 @@ SET = """(name) => {
     if (name === 'scale-song') ui.view = 'song';
     else { Object.assign(ui, {view:'edit', tr:2, pat:7, cur:0}); f.frame({}); f.keyDown(8); f.keyUp(8); f.keyDown(13); f.keyUp(13); }
   }
+  // swing (tests/scripts/swing.txt): KNOB 3 two on, on the song's screen: SWING 2 under the tempo
+  if (name === 'swing-song') { song.swing = 2; ui.view = 'song'; }
   // beats (tests/scripts/grooves.txt): the drums of pattern A; KNOB 4 one on: ROCK; two more: FUNK; FX: as they were
   if (name === 'groove-rock' || name === 'groove-funk' || name === 'groove-undo') {
     Object.assign(ui, {view:'edit', tr:0, pat:0, cur:0});
@@ -209,7 +212,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "groove-rock", "groove-funk", "groove-undo",
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "groove-rock", "groove-funk", "groove-undo",
          "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done",
          "long-song", "long-edit", "long-tracks", "long-playing"]
 
@@ -217,7 +220,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(**({"executable_path": os.environ["PW_CHROMIUM"]} if os.environ.get("PW_CHROMIUM") else {}))   # (PW_CHROMIUM: a Chromium of your own)
         ctx = browser.new_context()
         ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())   # (the page's fonts: not needed)
         page = ctx.new_page()

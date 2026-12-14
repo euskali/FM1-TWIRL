@@ -1,0 +1,48 @@
+# Swing. GLO ends the first lesson; SEQ; KNOB 3 two on: SWING 2 (the song's screen says it under the tempo). Then
+# pattern H (empty, PRESETS back one), EDIT, ALGORITHM to the drums, a hat on each of the 16 steps; HOME, PLAY: the
+# hats swung, alone, for tests/swing_test.py to time (build/host/twirl.wav). The still is compared dot for dot by
+# tests/look_test.py swing.
+# (buttons: 6 EDIT, 7 GLO, 8 HOME, 11 SEQ, 12 PLAY; encoders: 1 ALGORITHM, 4 KNOB 3, 6 PRESETS; keys: bit 7 = C4 the hat)
+300 btn 7
+400 btn 11
+500 enc 4 2
+1900 shot
+2000 enc 6 -1
+2100 btn 6
+2200 enc 1 -2
+2300 keys 0x80
+2350 keys 0
+2400 keys 0x80
+2450 keys 0
+2500 keys 0x80
+2550 keys 0
+2600 keys 0x80
+2650 keys 0
+2700 keys 0x80
+2750 keys 0
+2800 keys 0x80
+2850 keys 0
+2900 keys 0x80
+2950 keys 0
+3000 keys 0x80
+3050 keys 0
+3100 keys 0x80
+3150 keys 0
+3200 keys 0x80
+3250 keys 0
+3300 keys 0x80
+3350 keys 0
+3400 keys 0x80
+3450 keys 0
+3500 keys 0x80
+3550 keys 0
+3600 keys 0x80
+3650 keys 0
+3700 keys 0x80
+3750 keys 0
+3800 keys 0x80
+3850 keys 0
+4000 btn 8
+4100 btn 12
+7100 btn 12
+7400 end

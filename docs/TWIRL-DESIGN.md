@@ -78,7 +78,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | SELECT | Moves: the lane (tracks), the step (editor; it stops at 1 and 16), the slot (song), the lesson, the song (songs' screen) |
 | ALGORITHM | Changes the track; up and down the lessons and the songs' screen; in the song, as PRESETS |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot; on the sound's screen, picks a sound; on the lessons' and songs' screens, nothing |
-| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead, on the drums a ready-made beat (below); on the song's screen, the song's scale (below) |
+| KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead, on the drums a ready-made beat (below); on the song's screen, the song's scale (below), and KNOB 3 its swing (below) |
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | EDIT again | In the editor: the cursor stays put after a key (below); again: it moves on |
@@ -333,6 +333,16 @@ the screen.
 Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`, `L_REC`) and
 the same in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt`, `soundl.txt` and `recl.txt` go
 through them on the host and the tests compare what the screen shows on the way.
+
+## Swing
+
+On the song's screen KNOB 3 swings the song: NO SWING, SWING 1, SWING 2, SWING 3 (the toast says which, and while it
+is on the song's screen says SWING 2 under the tempo, in place of the scale or the bars: it is only heard, the scale
+shows in the editor and on the keys). The second eighth of each beat (step 3 of 1 to 4) comes 2, 4 or 6 ticks of its
+12 late (58, 67, 75 %), the sixteenths either side of it 1, 2 or 3 (`swing_late`), so the eighths swing and the
+sixteenths still fall in order. A swung note is as much shorter, so it ends where it would. It is the song's
+(`song.swing`, the other spare byte after the octaves: no new version). Playing along is not swung (the notes fall
+on the grid). `tests/scripts/swing.txt` puts a hat on every step and `tests/swing_test.py` times them.
 
 ## The song's scale
 

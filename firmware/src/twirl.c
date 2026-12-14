@@ -7,11 +7,11 @@
  * What it does is what prototype/index.html does (docs/TWIRL-DESIGN.md), and it looks as its design system has it
  * (design/, twirl_art.h):
  *
- *   4 tracks   DRUM, BASS, LEAD, KEYS; 8 patterns A..H of 16 steps; a song of up to 16 patterns in a row
+ *   5 tracks   DRUM, BASS, LEAD, KEYS, PAD; 8 patterns A..H of 16 steps; a song of up to 16 patterns in a row
  *   HOME       the tracks: time left to right, a lane a track, the notes drawn by their pitch
  *   EDIT       the selected track as piano-roll blocks: a key puts a note at the cursor (again: takes it away), the
  *              cursor moves on when the keys are let go
- *   SEQ        the song: PRESETS changes a slot, or adds one on the +
+ *   SEQ        the song: PRESETS changes a slot, or adds one on the +; KNOB 3 its swing, KNOB 4 its scale
  *   PLAY       loops the pattern; from the song, plays the chain          REC   while it plays, the keys record
  *              (PLAY with REC on: a bar is counted in first, and a click keeps the beat while it records)
  *   ARP        erases at the cursor, held: the whole track                SEL   copies the pattern to the next empty one
@@ -72,8 +72,9 @@ typedef struct {
     uint32_t ver;
     uint8_t tempo, chain_len, snd[NTRK], lvl[NTRK];
     int8_t oct[NTRK];
-    uint8_t scale, rsv;                         /* the song's scale (SCALE: 0, all notes); a byte that was spare, so
-                                                 * songs kept before have 0 here */
+    uint8_t scale, swing;                       /* the song's scale (SCALE: 0, all notes); its swing (0: none, up to
+                                                 * SWING_MAX: the ticks the in-between steps come late). Both bytes were
+                                                 * spare, so songs kept before have 0 here */
     uint8_t shp[NTRK][4];                       /* a pitched track's sound, shaped: how fast a note starts, how long it
                                                  * rings, how bright it is, how much it wobbles; each 0..8 */
     uint8_t chain[CHAIN_MAX];
@@ -91,7 +92,7 @@ typedef struct {
     uint32_t ver;
     uint8_t tempo, chain_len, snd[NTRK3], lvl[NTRK3];
     int8_t oct[NTRK3];
-    uint8_t scale, rsv, shp[NTRK3][4], chain[CHAIN_MAX];
+    uint8_t scale, swing, shp[NTRK3][4], chain[CHAIN_MAX];
     pat3_t p[NPAT];
     uint8_t wav[NTRK3], sld[NTRK3];
 } song3_t;
@@ -102,7 +103,7 @@ typedef struct {
     uint32_t ver;
     uint8_t tempo, chain_len, snd[NTRK5], lvl[NTRK5];
     int8_t oct[NTRK5];
-    uint8_t scale, rsv, shp[NTRK5][4], chain[CHAIN_MAX], bars[NPAT];
+    uint8_t scale, swing, shp[NTRK5][4], chain[CHAIN_MAX], bars[NPAT];
     pat5_t p[NPAT];
     uint8_t wav[NTRK5], sld[NTRK5];
 } song5_t;
@@ -118,6 +119,9 @@ static const struct { const char *name; uint16_t pcs; } SCALE[] = {
     {"SPOOKY", 0x5B3},                          /* C Db E F G Ab Bb: the Phrygian dominant */
 };
 #define NSCALE (sizeof SCALE / sizeof SCALE[0])
+#define SWING_MAX 3u                            /* swing: KNOB 3 on the song's screen. The second eighth of a beat comes
+                                                 * 2 ticks of its 12 late (1: a little, 58 %), 4 (2: a shuffle, 67 %,
+                                                 * triplets) or 6 (3: a hard one, 75 %): swing_late */
 static uint32_t scale_in(uint32_t n) { return SCALE[song.scale % NSCALE].pcs >> (n % 12u) & 1u; }
 static uint32_t scale_snap(uint32_t n) { while (!scale_in(n)) n--; return n; }   /* (C is in every one) */
 
@@ -361,7 +365,7 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
     for (i = 0; i < NPAT; i++)
         if (g->bars[i] != 1u && g->bars[i] != 2u && g->bars[i] != 4u) return 0;
     for (t = 0; t < NTRK; t++)
-        if (g->scale >= NSCALE || g->snd[t] >= NSND + NMY || g->wav[t] >= NWAVE || g->sld[t] >= NSLIDE || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
+        if (g->scale >= NSCALE || g->swing > SWING_MAX || g->snd[t] >= NSND + NMY || g->wav[t] >= NWAVE || g->sld[t] >= NSLIDE || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
     for (t = 0; t < NTRK; t++)
         for (i = 0; i < 4u; i++)
             if (g->shp[t][i] > 8u) return 0;
@@ -387,6 +391,7 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
     song5_t *v = &old_song.o5;
     if (!slot_load(j, g, sizeof *g)) {
         if (g->scale >= NSCALE) g->scale = 0;
+        if (g->swing > SWING_MAX) g->swing = 0;
         return g->ver == SONG_VER && song_ok(g) ? 0 : -1;
     }
     if (!slot_load(j, v, sizeof *v)) {           /* six tracks: all but BELL, as they were */
@@ -1001,10 +1006,33 @@ static volatile uint32_t sq_tick;
  * is not counting); the ticks left of it. And the click: on while REC is */
 static volatile uint8_t sq_lead_req, sq_lead, sq_beat, sq_left, sq_click;
 
+static void seq_notes(uint32_t step, uint32_t ofs, uint32_t late)   /* the notes of the step that sounds; late: the
+                                                 * ticks it was put off by (swing), taken off its length */
+{
+    uint32_t t, i, cnt;
+    const pat_t *p = &song.p[sq_pat];
+    for (t = 0; t < NTRK; t++) {
+        if (!song.lvl[t]) continue;
+        cnt = p->cnt[t] > MAXN ? MAXN : p->cnt[t];
+        for (i = 0; i < cnt; i++) {
+            note_t q = p->n[t][i];
+            if (q.s != step) continue;
+            if (q.x) { song.p[sq_pat].n[t][i].x = 0; continue; }
+            if (!t) drum_trig(q.n, ofs, 0); else voice_start(t, q.n, ofs, (uint32_t)q.l * 6u - 1u - (late < q.l * 6u - 2u ? late : 0u), 0);
+        }
+    }
+}
+static uint8_t sq_due = 0xFF, sq_due_t;          /* swing: a step put off, and the pattern's tick it sounds on */
+static uint32_t swing_late(uint32_t step)       /* swing: the ticks a step comes late. The second eighth of each beat
+                                                 * (step 3 of 1..4) by twice the swing, the sixteenths either side of it
+                                                 * by the swing: so eighths swing, and sixteenths still fall in order */
+{
+    uint32_t sw = song.swing > SWING_MAX ? SWING_MAX : song.swing;
+    return step & 1u ? sw : (step & 3u) == 2u ? 2u * sw : 0u;
+}
 static void seq_tick(uint32_t tick, uint32_t ofs)           /* 24 times a quarter while the transport runs */
 {
-    uint32_t v, t, i, step, cnt, slot;
-    const pat_t *p;
+    uint32_t v, step, slot, late;
     for (v = 0; v < NV; v++)                    /* the notes that are over */
         if (voice[v].on && voice[v].ticks && !--voice[v].ticks) voice_release(&voice[v]);
     if (gm_run) {                               /* playing along: its own music, from its own tick 0 */
@@ -1012,12 +1040,16 @@ static void seq_tick(uint32_t tick, uint32_t ofs)           /* 24 times a quarte
         if (gm_go) gm_tick(tick, ofs);
         return;
     }
-    if (!tick) { sq_lead = sq_lead_req; sq_lead_req = 0; }
+    if (!tick) { sq_lead = sq_lead_req; sq_lead_req = 0; sq_due = 0xFF; }
     if (sq_click && !(tick % 24u)) click_trig(!(tick % 96u), ofs);
     if (tick < sq_lead) { sq_beat = (uint8_t)(tick / 24u + 1u); sq_left = (uint8_t)(sq_lead - tick); return; }
     tick -= sq_lead;                            /* (the pattern's own ticks, from where it starts) */
     sq_beat = 0; sq_left = 0;
     sq_tick = tick;
+    if (sq_due != 0xFF && (tick % 96u) == sq_due_t) {   /* a step put off by the swing: now (never past its bar's end) */
+        seq_notes(sq_due, ofs, swing_late(sq_due));
+        sq_due = 0xFF;
+    }
     if (tick % 6u) return;
     step = !tick ? 0u : sq_step + 1u;           /* (the step in the pattern: a pattern is 1, 2 or 4 bars) */
     if (tick && step >= pat_steps(sq_pat)) step = 0;
@@ -1029,17 +1061,8 @@ static void seq_tick(uint32_t tick, uint32_t ofs)           /* 24 times a quarte
         sq_pat = sq_song ? song.chain[slot] % NPAT : sq_pat_req % NPAT;
     }
     sq_step = (uint8_t)step;
-    p = &song.p[sq_pat];
-    for (t = 0; t < NTRK; t++) {
-        if (!song.lvl[t]) continue;
-        cnt = p->cnt[t] > MAXN ? MAXN : p->cnt[t];
-        for (i = 0; i < cnt; i++) {
-            note_t q = p->n[t][i];
-            if (q.s != step) continue;
-            if (q.x) { song.p[sq_pat].n[t][i].x = 0; continue; }
-            if (!t) drum_trig(q.n, ofs, 0); else voice_start(t, q.n, ofs, (uint32_t)q.l * 6u - 1u, 0);
-        }
-    }
+    if (!(late = swing_late(step))) seq_notes(step, ofs, 0);
+    else { sq_due = (uint8_t)step; sq_due_t = (uint8_t)((tick + late) % 96u); }
 }
 #define CLOCK_TICK(tick, ofs) seq_tick(tick, ofs)
 #include "kit_clock.h"
@@ -2033,6 +2056,13 @@ static void enc_turn(uint32_t enc, int32_t d)
         say_u("TEMPO ", song.tempo);
         break;
     case ENC_KNOB3:
+        if (ui.view == V_SONG) {                /* on the song's screen: its swing */
+            static const char *const SW[SWING_MAX + 1u] = {"NO SWING", "SWING 1", "SWING 2", "SWING 3"};
+            v = clampi((int32_t)song.swing + d, 0, (int32_t)SWING_MAX);
+            if ((uint32_t)v != song.swing) { song.swing = (uint8_t)v; edited(); }
+            say(SW[song.swing], TK_INFO);
+            break;
+        }
         if (!t) { say("ONE KIT FOR NOW", TK_WARN); break; }
         snd_pick(t, snd_next(song.snd[t], d));
         edited();
@@ -2434,6 +2464,9 @@ static void draw_song(void)
         put_u(put(put_u(s, sq_slot + 1u), "/"), n);
         g_text_r(&TW_TINY, 202 - g_text_w(&TW_SMALL, s) - 3, 23, "BAR", K_TEXT_2);
         g_text_r(&TW_SMALL, 202, 16, s, K_TEXT);
+    } else if (song.swing) {                    /* (the swing: only heard, so it is said here; the scale shows in the
+                                                 * editor and on the keys) */
+        put_u(put(s, "SWING "), song.swing); g_text_r(&TW_SMALL, 202, 16, s, K_TEXT);
     } else if (song.scale) g_text_r(&TW_SMALL, 202, 16, SCALE[song.scale % NSCALE].name, K_TEXT);   /* (the scale; the
                                                  * bars are there to count) */
     else {                                      /* (its bars: a long pattern counts as two or four) */
