@@ -133,7 +133,7 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the bar; on the sound's screen, pick a sound (the twenty, then the ones you kept, MY 1 to 8)</td></tr>
           <tr><td>EDIT again</td><td>In the note editor: the cursor stays on its step after a key (STAY shows at the bottom left), and a new key there replaces the note, to try notes out. Again: it moves on as before</td></tr>
 <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (23 of them), track level. On the song screen (SEQ), knob 4 is the song's scale: ALL, HAPPY, SAD or SPOOKY; with one, every key plays a note in it (the keys that are in it glow), so anything played fits. In the note editor, on BASS, LEAD or KEYS, knob 4 is chords: a key puts in a whole chord on that note (happy, sad, power, dreamy, spooky; all the way down for single notes)</td></tr>
-          <tr><td>ENV</td><td>The track's sound, to shape: SELECT picks its wave (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass, vox, sync, mute, reed); knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound. SAVE keeps it as MY 1 to 8, for every song; hold ARP to erase a kept one. A sound whose wave you changed and haven't kept is NEW</td></tr>
+          <tr><td>ENV</td><td>The track's sound, to shape: SELECT picks its wave (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass, vox, sync, mute, reed, aah); knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound. SAVE keeps it as MY 1 to 8, for every song; hold ARP to erase a kept one. A sound whose wave you changed and haven't kept is NEW</td></tr>
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one. On the songs' screen: copy the song into the next free place</td></tr>
           <tr><td>FX</td><td>Undo</td></tr>
@@ -198,9 +198,9 @@ const WAVE = [
   ['SQUARE', S_BEEP, 0, 3200], ['PULSE', S_BEEP, 64, 3000], ['THIN', S_BEEP, 32, 3600], ['SOFT', S_FLUTE, 0, 8000],
   ['SAW', S_BUZZ, 0, 3600], ['SAWS', S_BUZZ, 1, 5000], ['BELL', S_BELL, 7, 6000], ['GLASS', S_BELL, 14, 5000],
   ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000], ['VOX', S_VOX, 2, 5200], ['SYNC', S_SYNC, 0, 3000],
-  ['MUTE', S_TAB, 0, 10500], ['REED', S_TAB, 1, 9200]
+  ['MUTE', S_TAB, 0, 10500], ['REED', S_TAB, 1, 9200], ['AAH', S_TAB, 2, 12500]
 ];
-const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5]];
+const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5], [-15, 2]];
 const WPIC = [                     /* (tools/wave_pics.py) */
   'dddddddddddddddd0000000000000000dddddddddddddddd0000000000000000',   /* SQUARE */
   'dddddddd000000000000000000000000dddddddd000000000000000000000000',   /* PULSE */
@@ -218,10 +218,12 @@ const WPIC = [                     /* (tools/wave_pics.py) */
   '34679abcccdd345712245689b001112334679abcccdd345712245689b0011123',   /* SYNC */
   '8767777777666677776757748b6236888767777777666677776757748b623688',   /* MUTE */
   '8899888777777777766667645642357788998887777777777666676456423577',   /* REED */
+  '8998888777777676675856746643456789988887777776766758567466434567',   /* AAH */
 ];
 const TAB_HARM = {               /* (tools/tab_waves.py) the table waves' overtones, C4..B4: [start, on] */
   MUTE: [[0.6441, 0.5902, 0.5623, 0.6193, 0.5862, 0.7731, 0.5294, 0.3622, 0.2700, 0.1927, 0.1199, 0.0778, 0.0687, 0.0662, 0.0639, 0.0553, 0.0447, 0.0366, 0.0303, 0.0261, 0.0232, 0.0206, 0.0185, 0.0166, 0.0144, 0.0120, 0.0102, 0.0086, 0.0074, 0.0063, 0.0055, 0.0046, 0.0040, 0.0034, 0.0029, 0.0025, 0.0022, 0.0019, 0.0017], [0.2163, 0.3981, 0.3220, 0.8093, 0.8913, 0.8913, 0.7276, 0.6310, 0.6310, 0.5350, 0.3176, 0.1973, 0.1623, 0.1453, 0.1310, 0.1124, 0.0938, 0.0790, 0.0672, 0.0535, 0.0410, 0.0318, 0.0249, 0.0197, 0.0158, 0.0127, 0.0103, 0.0085, 0.0070, 0.0058, 0.0049, 0.0042, 0.0036, 0.0031, 0.0027, 0.0024, 0.0021, 0.0018, 0.0016]],
   REED: [[1.0000, 0.8097, 0.4523, 0.1873, 0.1234, 0.0891, 0.0794, 0.0471, 0.0335, 0.0304, 0.0275, 0.0177, 0.0058, 0.0058, 0.0037, 0.0015, 0.0027, 0.0014, 0.0011, 0.0009, 0.0007, 0.0009, 0.0008, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002], [1.0000, 0.8097, 0.4849, 0.2346, 0.1832, 0.2635, 0.3162, 0.1875, 0.1335, 0.1209, 0.1095, 0.0705, 0.0231, 0.0233, 0.0147, 0.0060, 0.0109, 0.0057, 0.0045, 0.0036, 0.0027, 0.0036, 0.0034, 0.0017, 0.0015, 0.0017, 0.0016, 0.0015, 0.0014, 0.0013, 0.0012, 0.0011, 0.0010, 0.0010, 0.0009, 0.0009, 0.0008, 0.0008, 0.0007]],
+  AAH: [[1.0000, 0.5921, 0.2964, 0.1411, 0.0777, 0.0498, 0.0351, 0.0259, 0.0297, 0.0351, 0.0387, 0.0333, 0.0291, 0.0256, 0.0228, 0.0204, 0.0172, 0.0144, 0.0122, 0.0104, 0.0089, 0.0077, 0.0067, 0.0059, 0.0050, 0.0043, 0.0037, 0.0032, 0.0028, 0.0024, 0.0021, 0.0019, 0.0017, 0.0015, 0.0013, 0.0012, 0.0010, 0.0009, 0.0009], [1.0000, 0.7695, 0.4774, 0.2574, 0.1505, 0.1069, 0.0757, 0.0737, 0.1045, 0.1736, 0.2173, 0.2045, 0.1830, 0.1586, 0.1404, 0.1343, 0.1288, 0.1211, 0.1110, 0.1022, 0.0836, 0.0661, 0.0528, 0.0426, 0.0349, 0.0289, 0.0241, 0.0203, 0.0171, 0.0145, 0.0124, 0.0107, 0.0090, 0.0075, 0.0063, 0.0053, 0.0045, 0.0039, 0.0033]],
 };
 const SOUND = [
   ['BEEP',  0, 0, [2, 2, 4, 0]], ['FLUTE', 3, 0, [4, 3, 4, 4]], ['BUZZ',  4, 0, [2, 2, 4, 0]], ['BELL',  6, 0, [2, 4, 4, 0]],
@@ -229,7 +231,7 @@ const SOUND = [
   ['UFO',   3, 0, [5, 5, 4, 7]], ['HORN',  4, 0, [4, 3, 6, 3]], ['BEES',  5, 0, [3, 4, 5, 0]], ['STAR',  7, 0, [0, 6, 3, 0]],
   ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
   ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]],
-  ['SEAL',  14, 0, [3, 2, 4, 1]], ['SAX',   15, 0, [2, 3, 4, 0]],   /* a muted trumpet's OH; a saxophone (both drawn from measured overtones) */
+  ['SEAL',  16, 5, [3, 2, 4, 2]], ['SAX',   15, 0, [2, 3, 4, 0]],   /* a ghostly AH, scooped into; a saxophone (both drawn from measured overtones) */
   ['BOT',   13, 0, [1, 2, 4, 0]]   /* the sync saw, fuzzed: a robot's guitar */
 ];
 const NMY = 8;
@@ -637,13 +639,20 @@ function voiceOn(tr, midi, t, lvl){
   } else if (eng === S_TAB) {       /* a table wave: its overtones (TAB_HARM, of C4..B4), how a note starts fading into how
                                        * it goes on (the firmware: 1/2^up of what is left a block; with some breath), then
                                        * a filter */
-    const H = TAB_HARM[vr ? 'REED' : 'MUTE'], tc = (vr ? 2 : 4) * 256 / 44100, lp = onePole(BR_TAB[br]);
+    const H = TAB_HARM[['MUTE', 'REED', 'AAH'][vr]], tc = (vr === 1 ? 2 : 4) * 256 / 44100, lp = onePole(BR_TAB[br]);
     const pw = h => { const re = new Float32Array(h.length + 1), im = new Float32Array(h.length + 1); h.forEach((a, k) => { im[k + 1] = a; }); return ac.createPeriodicWave(re, im, {disableNormalization: true}); };
     const n = Math.sqrt(H[1].reduce((a, v) => a + v * v, 0) / 2), ga = gain(0), gb = gain(0);
     ga.gain.setValueAtTime(1 / n / 3, t); ga.gain.setTargetAtTime(0, t, tc);
     gb.gain.setValueAtTime(0, t); gb.gain.setTargetAtTime(1 / n / 3, t, tc);
     const a = mk(null, 1), b = mk(null, 1); a.setPeriodicWave(pw(H[0])); b.setPeriodicWave(pw(H[1]));
     a.connect(ga); b.connect(gb); ga.connect(lp); gb.connect(lp); lp.connect(out);
+    if (vr === 2) {                 /* a choir: the second timbre again, 7 cents sharp, and air (2.5 to 9 kHz) */
+      const b2 = mk(null, 1 + 1 / 256); b2.setPeriodicWave(pw(H[1])); b2.connect(gb);
+      const nz = ac.createBufferSource(), buf = ac.createBuffer(1, 44100, 44100), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      nz.buffer = buf; nz.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 4700; bp.Q.value = 0.7;
+      const ng = gain(0.06); nz.connect(bp); bp.connect(ng); ng.connect(lp); oscs.push(nz);
+    }
   } else if (eng === S_SYNC) {      /* a saw synced to the note, its pitch swept, a square under it, fuzzed. (Web Audio
                                        * has no sync: a resonance swept as the synced saw's pitch is stands in for it) */
     const pk = ac.createBiquadFilter(); pk.type = 'peaking'; pk.Q.value = 4; pk.gain.value = 14;
