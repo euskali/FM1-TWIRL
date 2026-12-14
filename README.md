@@ -29,7 +29,8 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Tracks view:** time runs left to right over 16 steps, one lane per track. Pitched lanes draw notes as bars
   placed by relative pitch; the drum lane draws each hit as a picture of its drum, low drums at the bottom.
 - **Note editor:** the selected track as piano-roll blocks. A key drops a note at the cursor, and the cursor moves on
-  when the keys are let go, so a chord lands on one step. On the drum track the rows are the ten drums, each
+  when the keys are let go, so a chord lands on one step. Hold a key on for half a second and the note is LOUD (an
+  accent: half as loud again, marked with a stroke). On the drum track the rows are the ten drums, each
   named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
 - **Twenty-four sounds and a ten-piece drum kit** (kick, three toms, snare, clap, two hats, crash, ride): BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same

@@ -112,7 +112,8 @@ Roughly in order of how much they add for how much they cost.
       can say: the slide says it, LFO on the sound's screen turns it on, and SIREN is a sound with it. (2026-12-14)
 - [x] A bigger kit: high and low tom, crash and ride; the drum editor shows ten rows of 16 with the small pictures,
       and a beat, FILL, uses them. (2026-12-14)
-- [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
+- [x] Louder notes (an accent): a key held on for half a second in the editor makes its note LOUD, half as loud
+      again, marked with a stroke. (Softer notes, and velocity from a keyboard that has it, are still to come.)
 - [x] Swing: KNOB 3 on the song's screen, SWING 1 to 3; the second eighth of each beat comes late (58, 67 or 75 %),
       the sixteenths either side of it half as much, so eighths swing and sixteenths stay in order. The song's
       screen says SWING 2 under the tempo. (2026-12-14)

@@ -67,6 +67,8 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "bassl": {2000: "bassl-1", 3200: "bassl-2", 5600: "bassl-4", 6600: "bassl-8", 8800: "lessons-bassl"},
     # A TUNE ON TOP: started; the song's screen; HAPPY, LEAD to pick; four notes on LEAD; the lessons, DONE on it
     "tunel": {2000: "tunel-1", 3200: "tunel-2", 4600: "tunel-4", 5700: "tunel-6", 8300: "lessons-tunel"},
+    # accents: a LOUD kick and a plain one on the drums; a LOUD C4 on LEAD
+    "accent": {2900: "accent-drums", 5200: "accent-lead"},
     "along": {1600: "lessons-along", 1900: "tunes", 2300: "along-count", 5700: "along-caught", 6900: "along-3",
               7400: "along-miss", 7700: "tunes-twinkle", 49000: "tunes-done"},
     # six tracks and long patterns: A two bars; PAD's second bar, a note put in; the tracks on that bar; playing it;

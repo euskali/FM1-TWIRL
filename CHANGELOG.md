@@ -5,6 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Accents.** In the editor, hold a key on for half a second and the note is LOUD: it plays half as loud again and
+  shows a stroke. Drums and pitched tracks alike; kept with the song (older songs load as they were).
+
 - **Three more lessons.** MY SONGS: the songs' screen, a new song in a free place, a note in it, then back to the
   one before. BASS AND BEAT: a ready-made beat with KNOB 4, then a bass note on 1 2 3 4 (boxes show where; the cursor
   moves on a beat each time). A TUNE ON TOP: HAPPY notes on the song's screen, LEAD, four keys, hear it all, SAVE.

@@ -1,0 +1,23 @@
+# Accents. GLO ends the first lesson; PRESETS back to H (empty), EDIT, ALGORITHM to the drums. A kick held on (0.7 s)
+# on step 1: LOUD; a kick tapped on step 5. ALGORITHM to LEAD, SELECT to step 9, C4 held on: LOUD. PLAY: the loud kick
+# is louder than the other (tests/accent_test.py hears build/host/twirl.wav). The stills are compared dot for dot by
+# tests/look_test.py accent.
+# (buttons: 6 EDIT, 7 GLO, 12 PLAY; encoders: 0 SELECT, 1 ALGORITHM, 6 PRESETS; keys: bit 0 = F3 (the kick), bit 7 = C4)
+300 btn 7
+500 enc 6 -1
+600 btn 6
+700 enc 1 -2
+1000 keys 0x1
+1700 keys 0
+1900 enc 0 3
+2000 keys 0x1
+2100 keys 0
+2900 shot
+3000 enc 1 2
+3100 enc 0 3
+3200 keys 0x80
+3900 keys 0
+5200 shot
+5300 btn 12
+7000 btn 12
+7200 end
