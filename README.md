@@ -78,6 +78,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 | LFO | The songs; again: opens the one under the cursor. There: ARP held erases a song, FX brings it back |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it. Its last row, PLAY ALONG: the tunes, where PLAY starts the one under the cursor (KNOB 2: a tune's tempo) and GLO goes back |
 | ARP held while switching on | Back to new |
+| FX held while switching on | The voice test: how many voices the FM-1 plays at once before the sound breaks up (switch off to leave) |
 
 The full design is in [docs/TWIRL-DESIGN.md](docs/TWIRL-DESIGN.md).
 

@@ -40,6 +40,9 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       time, fewer voices or cheaper ones. Try it with PIPES, the dearest sound: ten keys held, then PLAY. On a
       computer that case counts 770 instructions a sample, where the base says about 1000 to 1500 fit (below), so
       it should; the FM-1 has the last word. (S to M)
+      **The voice test** does it with numbers: FX held while switching on, then KNOB 1 for how many voices (up to
+      24), KNOB 2 for the sound, PLAY for the drums on top. Find, for the dearest sound with the drums, the most
+      voices whose WORST stays under 50 and BROKE UP at 0; that is how many the six tracks can share (`NV_USE`).
 - [ ] **Screen speed:** a view is drawn whole and sent on every step. At 200 BPM that is a full screen every 75 ms.
       If it lags or the keys feel slow, redraw only what moved: the playhead's column, the lane that changed. (M)
 - [ ] Saving: make a song, switch off, switch on. Then the same after an install of another firmware and back. (S)

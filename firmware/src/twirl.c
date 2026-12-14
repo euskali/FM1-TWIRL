@@ -415,7 +415,9 @@ static const uint32_t INC_C9[12] = {            /* MIDI 120..131 (C9..B9); lower
     1153098554u, 1221665363u, 1294309365u, 1371273005u, 1452813141u, 1539201906u};
 #define HZ(f) ((uint32_t)(f) * 97392u)          /* a phase step: f * 2^32 / 44100 */
 
-#define NV 10u                                  /* pitched voices, shared by the tracks */
+#define NV 24u                                  /* room for this many pitched voices; nv_use of them are played */
+#define NV_USE 16u                              /* the pitched voices the tracks share: 16 of PIPES and the drums timed at
+                                                 * about 1.9 ms of the 5.8 a block has (10 of them: 1.25 ms, on the FM-1) */
 typedef struct {
     uint32_t ph, ph2, inc, inc2, wait, age, ea; /* ea: the part of a step of the level not yet taken (Q16) */
     int32_t amp, gate, lp, lp2, env, atk, rel;  /* amp glides to gate by atk, rel (Q16 a frame); env: the bell's FM
@@ -427,6 +429,7 @@ typedef struct {
     uint8_t on, snd, var, note, trk, live, rls, wob, ring, bk;  /* snd: the engine; var: the sound's turn of it; bk: the slide's speed */
 } voice_t;
 static voice_t voice[NV];
+static uint32_t nv_use = NV_USE;
 static uint32_t v_ages, lfo_ph;
 static const uint16_t LVL_Q15[9] = {0, 1783, 4705, 8300, 12416, 16970, 21904, 27181, 32767};   /* (level / 8) ^ 1.4 */
 /* the shape, 0..8, as numbers. START and RING: the frames the level takes to rise and to fall (1 ms .. 0.6 s, 10 ms ..
@@ -476,7 +479,7 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     if (rg > 8u) rg = 8;
     if (br > 8u) br = 8;
     if (wb > 8u) wb = 8;
-    for (v = 0; v < NV; v++) {                  /* the same note again, else a free voice, else a released one, else the oldest */
+    for (v = 0; v < nv_use; v++) {              /* the same note again, else a free voice, else a released one, else the oldest */
         const voice_t *q = &voice[v];
         uint32_t score = !q->on ? 1u : (q->trk == trk && q->note == note) ? 0u
                        : !q->gate ? 2u + (uint32_t)q->amp : 0x40000000u + (q->age & 0x3FFFFFFFu);
@@ -923,10 +926,20 @@ static void seq_tick(uint32_t tick, uint32_t ofs)           /* 24 times a quarte
 #define CLOCK_TICK(tick, ofs) seq_tick(tick, ofs)
 #include "kit_clock.h"
 
+/* how long the sound takes to work out, for the voice test: the interrupt adds up each block's time and keeps the
+ * longest; the main loop reads them and asks for the longest to start again (au_reset) */
+#ifdef DINGHY_HOST
+#include <time.h>
+static uint32_t au_now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint32_t)(t.tv_sec * 24000000u + t.tv_nsec / 42u); }
+#else
+#define au_now fm1_ticks
+#endif
+#define AU_TICKS_PER_US 24u
+static volatile uint32_t au_sum, au_blocks, au_max, au_over, au_reset;
 static void app_audio(int32_t *out, uint32_t n)
 {
     static uint32_t was_run;
-    uint32_t v;
+    uint32_t v, t0 = au_now(), dt;
     ev_take();
     clock_audio(n);                             /* the transport first: its ticks for this block */
     if (was_run && !clk_run) {                  /* stopped: what the sequencer started ends */
@@ -941,6 +954,11 @@ static void app_audio(int32_t *out, uint32_t n)
     for (v = 0; v < NDRUM; v++)
         if (drum[v].on) drum_render(v, out, n);
     if (click.a) click_render(out, n);
+    dt = au_now() - t0;
+    if (au_reset) { au_reset = 0; au_max = 0; }
+    au_sum += dt; au_blocks++;
+    if (dt > au_max) au_max = dt;
+    if (dt * 441u > n * 240000u) au_over++;     /* longer than the block lasts (n / 44100 s): the sound broke up */
 }
 static int quiet(void)                          /* nothing sounds, not even a release */
 {
@@ -2661,11 +2679,102 @@ static void job_do(void)                        /* (all is silent: the flash may
     job = JOB_NONE;
 }
 
+/* ---- the voice test: FX held while switching on. How many voices the chip works out at once before the sound breaks
+ * up: KNOB 1 how many (0..NV, held as one chord on LEAD and struck again every two seconds), KNOB 2 which of the
+ * sounds, PLAY all six drums on every eighth note as well. The screen says how much of the time it has the sound
+ * takes: NOW (the last quarter second on the whole), MOST (its longest block) and WORST since the last change, out of
+ * 100; at 100 a block is late and is heard as a crackle (BROKE UP counts them). Nothing is saved; switch off to
+ * leave. (The time after app_audio, the MASTER knob and the USB audio, is not counted: a few in 100 more) */
+static uint32_t au_pct(uint32_t t) { return t * 441u / (HALF_FRAMES * 240u); }   /* ticks of a block -> of 100 */
+static uint32_t vt_ink(uint32_t pc) { return pc < 50u ? K_PLAY : pc < 90u ? K_WARN : K_RECORD; }
+static void vt_meter(int32_t y, const char *what, uint32_t pc)
+{
+    char s[16];
+    uint32_t w = pc > 100u ? 200u : pc * 2u;
+    g_text(&TW_SMALL, 20, y, what, K_TEXT_2);
+    put(put_u(s, pc), "/100");
+    g_text_r(&TW_SMALL, 220, y, s, vt_ink(pc));
+    g_rect(20, y + 20, 200, 10, K_SURFACE);
+    g_rect(20, y + 20, (int32_t)w, 10, vt_ink(pc));
+    g_rect(119, y + 17, 2, 16, K_TEXT_2);      /* the half: what the sound should stay under */
+}
+static void vt_draw(uint32_t n, uint32_t snd, uint32_t drums, uint32_t avg, uint32_t peak, uint32_t worst, uint32_t broke)
+{
+    char s[24];
+    cv_begin(240, 240, TW_PAL[K_GROUND]);
+    g_text_c(&TW_SMALL, 120, 6, "VOICE TEST", K_TEXT_2);
+    put_u(s, n);
+    g_text_c(&TW_DISPLAY, 120, 26, s, K_TEXT);
+    put(put(s, SOUND[snd].name), drums ? " + DRUMS" : "");
+    g_text_c(&TW_SMALL, 120, 62, s, K_PLAY);
+    vt_meter(88, "NOW", au_pct(avg));
+    vt_meter(126, "MOST", au_pct(peak));
+    vt_meter(164, "WORST", au_pct(worst));
+    put_u(put(s, "BROKE UP "), broke);
+    g_text_c(&TW_SMALL, 120, 202, s, broke ? K_RECORD : K_TEXT_2);
+    g_text_c(&TW_TINY, 120, 226, "K1 VOICES  K2 SOUND  PLAY DRUMS", K_TEXT_2);
+    cv_blit(0, 0);
+}
+static void voice_test(void)
+{
+    static const uint8_t OTHER[5] = {ENC_SELECT, ENC_ALGORITHM, ENC_PRESETS, ENC_KNOB3, ENC_KNOB4};
+    uint32_t n = NV_USE, snd = 14, drums = 0, want = 1, k, b, rel, d;   /* (14: PIPES, the dearest when it was counted) */
+    uint32_t t_hit = fm1_ms, t_chord = fm1_ms, t_read = fm1_ms, sum0 = au_sum, blk0 = au_blocks, over0 = au_over;
+    uint32_t avg = 0, peak = 0, worst = 0;
+    int32_t e;
+    ev_put(EV_HUSH, 0, 0);
+    song_new();                                 /* (in memory only: nothing here is ever saved) */
+    song.lvl[0] = 4; song.lvl[1] = 2;           /* quiet enough that 24 voices and the drums do not clip */
+    nv_use = NV;
+    for (k = 0; k < 27u; k++) { fm1_led_key(KEY_LED(k), 0); fm1_led_key_glow(KEY_LED(k), 0); }
+    fm1_led_key(BTN_HOME, 0); fm1_led_key(BTN_EDIT, 0); fm1_led_key(BTN_SEQ, 0); fm1_led_key(BTN_REC, 0);
+    fm1_led_key(BTN_GLO, 0); fm1_led_key(BTN_ENV, 0); fm1_led_key(BTN_LFO, 0);
+    for (;;) {
+        platform_poll();                        /* (the installer still finds it: an update can be sent from here) */
+        b = fm1_input_edges(&rel);
+        (void)fm1_input_note_edges();
+        if (b >> BTN_PLAY & 1u) { drums ^= 1u; worst = 0; over0 = au_over; t_chord = fm1_ms; }
+        if ((e = fm1_enc_take(ENC_KNOB1)) != 0) {
+            int32_t m = (int32_t)n + e;
+            n = m < 0 ? 0u : m > (int32_t)NV ? NV : (uint32_t)m;
+            want = 1;
+        }
+        if ((e = fm1_enc_take(ENC_KNOB2)) != 0) { snd = (uint32_t)((int32_t)snd + NSND + e % (int32_t)NSND) % NSND; want = 1; }
+        for (k = 0; k < 5u; k++) (void)fm1_enc_take(OTHER[k]);
+        fm1_led_key(BTN_PLAY, (int)drums);
+        if (want && ev_r == ev_w) {             /* the chord again, of n voices of the sound */
+            want = 0;
+            ev_put(EV_HUSH, 0, 0);
+            song.snd[1] = (uint8_t)snd; song.wav[1] = SOUND[snd].wave; song.sld[1] = SOUND[snd].slide;
+            for (k = 0; k < 4u; k++) song.shp[1][k] = SOUND[snd].shp[k];
+            for (k = 0; k < n; k++) ev_put(EV_ON, 1, 36u + 2u * k);
+            t_chord = fm1_ms; worst = 0; over0 = au_over;
+        } else if (fm1_ms - t_chord >= 2000u && ev_w - ev_r + n <= 32u) {   /* struck again: a bell has rung out by now */
+            for (k = 0; k < n; k++) ev_put(EV_ON, 1, 36u + 2u * k);
+            t_chord = fm1_ms;
+        }
+        if (drums && fm1_ms - t_hit >= 250u) {   /* eighth notes at 120 */
+            t_hit = fm1_ms;
+            for (d = 0; d < NDRUM; d++) ev_put(EV_ON, 0, d);
+        } else if (!drums) t_hit = fm1_ms;
+        if (fm1_ms - t_read >= 250u) {          /* a reading, four times a second */
+            uint32_t blk = au_blocks - blk0;
+            t_read = fm1_ms;
+            avg = blk ? (au_sum - sum0) / blk : 0u;
+            peak = au_max; au_reset = 1;
+            sum0 = au_sum; blk0 = au_blocks;
+            if (peak > worst) worst = peak;
+            vt_draw(n, snd, drums, avg, peak, worst, au_over - over0);
+        }
+    }
+}
+
 static void app_main(void)
 {
     static const uint8_t ENCS[7] = {ENC_SELECT, ENC_ALGORITHM, ENC_PRESETS, ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4};
     uint32_t prev = 0, k, sig, drawn = ~0u, gm_drawn = 0, arp_down = 0, arp_done = 0, arp_t0 = 0, boot_t0 = fm1_ms;
     uint32_t wipe = 1;                          /* ARP held from switching on through the opening screen: back to new */
+    uint32_t vt_arm = 1;                        /* FX held from switching on for a second: the voice test */
 
     uint32_t any = 0;
 
@@ -2727,6 +2836,13 @@ static void app_main(void)
             b &= ~(1u << BTN_ARP);
             if (!held && t > 500u) wipe = 0;
             else if (held && t >= 1500u) { wipe = 0; boot_on = 0; job_ask(JOB_LIKE_NEW, 0); }
+        }
+        if (vt_arm) {                           /* FX down within half a second of switching on and held a second: the
+                                                 * voice test, until switched off */
+            uint32_t held = fm1_in.buttons >> BTN_FX & 1u, t = fm1_ms - boot_t0;
+            b &= ~(1u << BTN_FX);               /* (until then FX does nothing else) */
+            if (!held && t > 500u) vt_arm = 0;
+            else if (held && t >= 1000u) voice_test();
         }
         if (job) b = 0;                         /* (a job waits for silence, a moment: nothing new is started meanwhile) */
         if (b) boot_on = 0;
