@@ -1,4 +1,4 @@
-# Playing along. GLO ends the first lesson; GLO: the lessons; ALGORITHM five down: PLAY ALONG; GLO: the tunes.
+# Playing along. GLO ends the first lesson; GLO: the lessons; ALGORITHM eight down: PLAY ALONG; GLO: the tunes.
 # SELECT one on: TWINKLE; PLAY: a bar counted in (90 BPM: a tick is 27.8 ms, the bar 2.67 s), then the notes fall.
 # Caught: C4, C4, G4 (keys 7, 7, 14); the next G4 is let go by (MISS). PLAY stops it: the tunes again, no score.
 # Then YOUR SONG (the demo: its LEAD falls, the rest plays), to its end with nothing caught: KEEP GOING, 0 of them.
@@ -6,7 +6,7 @@
 # (buttons: 7 GLO, 12 PLAY; encoders: 0 SELECT, 1 ALGORITHM)
 300 btn 7
 400 btn 7
-500 enc 1 5
+500 enc 1 8
 1600 shot
 1700 btn 7
 1900 shot

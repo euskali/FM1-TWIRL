@@ -413,7 +413,14 @@ const LE = {PLAY:0, STOP:1, TRACK:2, EDIT:3, NOTE:4, MOVE:5, UNDO:6, HOME:7, SON
             RECNOTE:18,                       /* a key was recorded */
             WAVE:28, KEEP:29,                 /* on the sound's screen: a wave picked; the sound kept (SAVE) */
             TAKE:30,                          /* a take kept (SAVE, asked KEEP IT) */
-            DRUMS:19, KICKS:20, SNARES:21, HATS:22, EDITOPEN:23, PLUS:24, SOUNDOPEN:25, RECON:26, RECOFF:27};  /* from DRUMS on: how things stand */
+            NEWSONG:31, OPENED:32,            /* from the songs' screen: a new song made; a kept one opened */
+            BEAT:33,                          /* a ready-made beat put in (KNOB 4 on the drums) */
+            TUNE:34,                          /* four keys played into LEAD (NOTE, counted) */
+            DRUMS:19, KICKS:20, SNARES:21, HATS:22, EDITOPEN:23, PLUS:24, SOUNDOPEN:25, RECON:26, RECOFF:27,  /* from DRUMS on: how things stand */
+            SONGSOPEN:40, FREE:41, OTHER:42,  /* the songs' screen open; its cursor on a free place; on another song */
+            BASS:43, BASS4:44,                /* the bass open in the editor; a bass note on 1 2 3 4 */
+            HAPPY:45, LEAD:46};               /* the HAPPY scale; LEAD picked */
+const isState = ev => ev >= LE.DRUMS && ev <= LE.RECOFF || ev >= LE.SONGSOPEN;
 const L_FIRST = [                   /* what the controls are: ten of them, once each */
   ['PLAY', ' STARTS IT', 'PLAY', null, LE.PLAY],
   ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
@@ -478,14 +485,51 @@ const L_REC = [                     /* recording: REC, PLAY counts in, the keys 
   ['PLAY', ' PLAYS IT BACK', 'PLAY', null, LE.PLAY],
   ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP]
 ];
-const LESSONS = [['FIRST STEPS', L_FIRST], ['MAKE A BEAT', L_BEAT], ['MAKE A SONG', L_SONG], ['MAKE A SOUND', L_SOUND], ['RECORD A TUNE', L_REC]];
-const lesson = {on:false, which:0, step:0};
+const L_MINE = [                    /* the songs' screen: a new song, then back to the one before */
+  ['LFO', ' SHOWS YOUR SONGS', 'LFO', null, LE.SONGSOPEN],
+  ['SELECT', ' TO A SPACE', 'SELECT', 'songs', LE.FREE],
+  ['LFO', ' MAKES A NEW ONE', 'LFO', 'songs', LE.NEWSONG],
+  ['KEYS', ' ADD NOTES', 'KEYS', 'edit', LE.NOTE],
+  ['LFO', ' SHOWS YOUR SONGS', 'LFO', null, LE.SONGSOPEN],
+  ['SELECT', ' TO THE OLD ONE', 'SELECT', 'songs', LE.OTHER],
+  ['LFO', ' OPENS IT', 'LFO', 'songs', LE.OPENED],
+  ['PLAY', ' STARTS IT', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP]
+];
+const L_BASS = [                    /* a beat ready-made, and a bass line under it, a note a beat */
+  ['EDIT', ' OPENS THE DRUMS', 'EDIT', null, LE.DRUMS],
+  ['KNOB 4', ' PICKS A BEAT', 'K4', 'edit', LE.BEAT],
+  ['PLAY', ' HEARS THE BEAT', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
+  ['ALGORITHM', ' TO BASS', 'ALGORITHM', 'edit', LE.BASS],
+  ['KEYS', ' ON 1 2 3 4', 'KEYS', 'edit', LE.BASS4],
+  ['PLAY', ' HEARS THEM BOTH', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP]
+];
+const L_TUNE = [                    /* a tune over the beat and the bass, in notes that go together */
+  ['SEQ', ' SHOWS THE SONG', 'SEQ', null, LE.SONG],
+  ['KNOB 4', ' PICKS HAPPY', 'K4', 'song', LE.HAPPY],
+  ['HOME', ' GOES BACK', 'HOME', null, LE.HOME],
+  ['SELECT', ' PICKS LEAD', 'SELECT', 'tracks', LE.LEAD],
+  ['KEYS', ' ADD A TUNE', 'KEYS', 'edit', LE.TUNE],
+  ['PLAY', ' HEARS IT ALL', 'PLAY', null, LE.PLAY],
+  ['PLAY', ' STOPS IT', 'PLAY', null, LE.STOP],
+  ['SAVE', ' KEEPS IT', 'SAVE', null, LE.TAKE]
+];
+const LESSONS = [['FIRST STEPS', L_FIRST], ['MAKE A BEAT', L_BEAT], ['MAKE A SONG', L_SONG], ['MAKE A SOUND', L_SOUND], ['RECORD A TUNE', L_REC],
+                 ['MY SONGS', L_MINE], ['BASS AND BEAT', L_BASS], ['A TUNE ON TOP', L_TUNE]];   /* (a bit each in learnt: eight at most) */
+const lesson = {on:false, which:0, step:0, cnt:0};   /* (cnt: A TUNE ON TOP, the keys played into LEAD so far) */
+const placeFree = i => !shelf.songs[i] && i !== shelf.cur;
 const patEmpty = i => song.p[i].t.every(l => !l.length);
 const learnt = i => ((shelf.learnt | 0) >> i & 1) === 1;
 function lessonStart(which){
   let j = -1;
   ui.stay = false;                   /* (the lessons count on the cursor moving on) */
-  if (which === 1 || which === 2) { /* a beat is made in an empty pattern, a part is copied into one */
+  if (which === 5) {                 /* MY SONGS: a free place for the new one; the open one is kept first */
+    if (!shelf.songs.some((x, i) => placeFree(i))) { say('No free place', 'warn'); return; }
+    dirty = true;
+  }
+  if (which === 1 || which === 2 || which === 6) {   /* a beat is made in an empty pattern, a part is copied into one */
     for (let i = which === 2 ? 1 : 0; i < NPAT && j < 0; i++) if (patEmpty((ui.pat + i) % NPAT)) j = (ui.pat + i) % NPAT;
     if (j < 0 || (which === 2 && song.chain.length >= CHAIN_MAX)) {   /* no room in this song: a new one, in a free place */
       let k = -1;
@@ -495,7 +539,14 @@ function lessonStart(which){
     }
   }
   stopPlay();
-  if (which === 1) { ui.pat = j; ui.tr = 0; ui.cur = 0; }   /* MAKE A BEAT: that pattern, the drums, step 1 */
+  if (which === 1 || which === 6) { ui.pat = j; ui.tr = 0; ui.cur = 0; }   /* MAKE A BEAT: that pattern, the drums, step 1 */
+  if (which === 6) ui.len = 4;       /* BASS AND BEAT: a note a beat, and the cursor on to the next beat */
+  if (which === 7)                   /* A TUNE ON TOP: a pattern with a beat or a bass in it and no tune yet, if there is one */
+    for (let i = 0; i < NPAT; i++) {
+      const t = song.p[(ui.pat + i) % NPAT].t;
+      if (!t[2].length && (t[0].length || t[1].length)) { ui.pat = (ui.pat + i) % NPAT; break; }
+    }
+  lesson.cnt = 0;
   if (which === 3 && !ui.tr) ui.tr = 2;                     /* MAKE A SOUND: a track with a sound to shape */
   ui.view = 'tracks'; lesson.which = which; lesson.step = 0; lesson.on = true;
 }
@@ -509,6 +560,7 @@ function lessonNext(){              /* this step is done: the next, or the lesso
 function lessonDid(what){           /* she did this: if it is what the lesson asked for, on to the next */
   if (!lesson.on) return;
   const ev = LESSONS[lesson.which][1][lesson.step][4];
+  if (ev === LE.TUNE && what === LE.NOTE && ui.tr === 2 && ++lesson.cnt >= 4) { lesson.cnt = 0; lessonNext(); return; }
   if (ev === what || (ev === LE.PLAY && what === LE.PLAYSONG)) lessonNext();    /* (the song started is music started, too) */
 }
 function lessonState(ev){           /* how things stand, for the steps that are done by that */
@@ -522,16 +574,27 @@ function lessonState(ev){           /* how things stand, for the steps that are 
   if (ev === LE.SOUNDOPEN) return ui.view === 'sound';
   if (ev === LE.RECON) return ui.rec;
   if (ev === LE.RECOFF) return !ui.rec;
+  if (ev === LE.SONGSOPEN) return ui.view === 'songs';
+  if (ev === LE.FREE) return ui.view === 'songs' && placeFree(ui.sng);
+  if (ev === LE.OTHER) return ui.view === 'songs' && !!shelf.songs[ui.sng] && ui.sng !== shelf.cur;
+  if (ev === LE.BASS) return ui.view === 'edit' && ui.tr === 1;
+  if (ev === LE.BASS4) return song.p[ui.pat].t[1].length > 0 && !lessonBoxes()[1].length;
+  if (ev === LE.HAPPY) return song.scale === 1;
+  if (ev === LE.LEAD) return ui.tr === 2;
   return false;
 }
 function lessonPoll(){              /* every frame */
   if (!lesson.on) return;
   const ev = LESSONS[lesson.which][1][lesson.step][4];
-  if (ev >= LE.DRUMS && lessonState(ev)) lessonNext();
+  if (isState(ev) && lessonState(ev)) lessonNext();
 }
-function lessonBoxes(){             /* MAKE A BEAT, on the drums: [the drum, the steps where it still goes] (empty boxes) */
-  if (!lesson.on || ui.view !== 'edit' || ui.tr !== 0) return null;
-  const k = [LE.KICKS, LE.SNARES, LE.HATS].indexOf(LESSONS[lesson.which][1][lesson.step][4]);
+function lessonBoxes(){             /* MAKE A BEAT, on the drums: [the drum, the steps where it still goes] (empty boxes).
+                                       BASS AND BEAT, on the bass: [null, the beats with no note starting on them yet] */
+  if (!lesson.on) return null;
+  const ev = LESSONS[lesson.which][1][lesson.step][4];
+  if (ev === LE.BASS4) return [null, [0, 4, 8, 12].filter(s => !song.p[ui.pat].t[1].some(x => x.s === s))];   /* (looked at from anywhere) */
+  if (ui.view !== 'edit' || ui.tr !== 0) return null;
+  const k = [LE.KICKS, LE.SNARES, LE.HATS].indexOf(ev);
   if (k < 0) return null;
   const dr = [0, 2, 4][k], d = song.p[ui.pat].t[0];   /* kick on 1 2 3 4, snare on 2 and 4, hats between */
   return [dr, [[0, 4, 8, 12], [4, 12], [2, 6, 10, 14]][k].filter(s => !d.some(x => x.s === s && x.n === dr))];
@@ -540,8 +603,20 @@ function lessonAsk(){               /* what it asks for now: [the control, the w
   const S = LESSONS[lesson.which][1][lesson.step], drums = S[4] === LE.DRUMS || S[2].indexOf('DRUM') === 0;
   if (S[3] && S[3] !== ui.view)     /* not on the screen where the step is done: first the way there */
     return S[3] === 'tracks' ? ['HOME', ' GOES BACK', 'HOME'] : S[3] === 'edit' ? ['EDIT', ' OPENS IT', 'EDIT']
-         : S[3] === 'sound' ? ['ENV', ' OPENS THE SOUND', 'ENV'] : ['SEQ', ' SHOWS THE SONG', 'SEQ'];
+         : S[3] === 'sound' ? ['ENV', ' OPENS THE SOUND', 'ENV']
+         : S[3] === 'songs' ? (ui.view === 'sound' ? ['HOME', ' GOES BACK', 'HOME'] : ['LFO', ' SHOWS YOUR SONGS', 'LFO'])   /* (LFO is the siren there) */
+         : S[3] === 'edit' && S[4] === LE.BASS && ui.view === 'tracks' && ui.tr === 1 ? ['EDIT', ' OPENS IT', 'EDIT']
+         : ['SEQ', ' SHOWS THE SONG', 'SEQ'];
   if (drums && ui.tr && ui.view === 'edit') return ['ALGORITHM', ' TO DRUM', 'ALGORITHM'];    /* another track is open */
+  if ((S[4] === LE.BASS4 || S[4] === LE.TUNE) && ui.view === 'edit' && ui.tr !== (S[4] === LE.BASS4 ? 1 : 2))
+    return ['ALGORITHM', S[4] === LE.BASS4 ? ' TO BASS' : ' TO LEAD', 'ALGORITHM'];
+  if (S[4] === LE.LEAD && ui.view === 'edit') return ['ALGORITHM', ' TO LEAD', 'ALGORITHM'];
+  if (S[4] === LE.BASS4 && ui.view === 'edit') {   /* the cursor not on a box: move */
+    const b = lessonBoxes();
+    if (b[1].length && b[1].indexOf(ui.cur) < 0) return ['SELECT', ' TO A BOX', 'SELECT'];
+  }
+  if (S[4] === LE.NEWSONG && !placeFree(ui.sng)) return ['SELECT', ' TO A SPACE', 'SELECT'];
+  if (S[4] === LE.OPENED && !(shelf.songs[ui.sng] && ui.sng !== shelf.cur)) return ['SELECT', ' TO THE OLD ONE', 'SELECT'];
   if (S[2].indexOf('DRUM') === 0 && ui.view === 'edit') {   /* the cursor not on a box: move */
     const b = lessonBoxes();
     if (b && b[1].length && b[1].indexOf(ui.cur) < 0) return ['SELECT', ' TO A BOX', 'SELECT'];
@@ -1106,7 +1181,9 @@ function openSong(j){               /* the open one is kept first, if anything w
   const there = shelf.songs[j];
   song = there ? copyOf(there) : newSong();
   shelf.cur = j; persist();
+  const mine = lesson.on && LESSONS[lesson.which][1] === L_MINE;   /* (MY SONGS goes on in the next) */
   songOpened(); ui.view = 'tracks';
+  if (mine) { lesson.on = true; lessonDid(there ? LE.OPENED : LE.NEWSONG); }
   if (there) say('Song ' + (j + 1)); else say('New song', 'ok');
 }
 function eraseSong(j){              /* FX brings it back */
@@ -1303,6 +1380,7 @@ function turn(e, d){
     if (v !== beat.i) {
       if (!beat.on) { edit(() => {}); beat.was = pat().t[0].map(x => ({s:x.s, l:x.l, n:x.n})); beat.on = true; }   /* (first: kept, and on the undo list) */
       beat.i = v; beatPut(v); saveSoon();
+      if (v) lessonDid(LE.BEAT);
     }
     say(BEATS[beat.i][0] + ' beat');
   } else if (e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind !== 'drum') {   /* in the editor: a note or a chord */
@@ -1537,7 +1615,12 @@ function drawNotes(){
   }
   rect(stepX(c16), GY, 10, GH - 1, 'outline');
   for (let i = 0; i <= 4; i++) rect(lineX(4 * i), GY, 1, GH - 1, 'outline');
-  if (drum && !s0) { const b = lessonBoxes(); if (b) for (const s of b[1]) frame(stepX(s), GY + DROW[b[0]] * rh + 2, 10, rh - 4, col, 1, 0); }   /* MAKE A BEAT: where the hits go */
+  if (ui.tr <= 1 && !s0) {           /* MAKE A BEAT: where the hits go; BASS AND BEAT: the beats with no bass note yet */
+    const b = lessonBoxes();
+    if (b) for (const s of b[1])
+      if (drum && b[0] !== null) frame(stepX(s), GY + DROW[b[0]] * rh + 2, 10, rh - 4, col, 1, 0);
+      else if (!drum && b[0] === null) frame(stepX(s), GY + 1, 10, GH - 3, col, 1, 0);
+  }
   for (const n of list) {             /* (the notes of the bar shown; one from the bar before, cut at its edge) */
     let ns = n.s - s0, ne = ns + n.l;
     if (ne <= 0 || ns >= STEPS) continue;
@@ -1597,19 +1680,14 @@ function drawSongs(){               /* the songs, a tile each: its number, and i
 }
 function drawLessons(){             /* the lessons, a row each as a track has: a green bar and DONE once it has been gone through */
   text('display', 0, 0, 'LESSONS', 'text');
-  for (let i = 0; i < LESSONS.length; i++) {
-    const y = 36 + 31 * i, done = learnt(i);      /* (rows of 29 on a pitch of 31: six fit above the hint line) */
-    rect(0, y, 240, 29, 'surface');
-    rect(0, y, 6, 29, done ? 'play' : 'outline');
-    text('small', 10, y + 6, LESSONS[i][0], i === ui.lsn ? 'text' : 'text-2');
-    if (done) textR('small', 232, y + 6, 'DONE', 'play');
-    if (i === ui.lsn) cursor(0, y, 240, 29);
+  for (let i = 0; i <= LESSONS.length; i++) {   /* (rows of 18 on a pitch of 20: nine fit above the hint line; the last is playing along) */
+    const y = 34 + 20 * i, along = i === LESSONS.length, done = !along && learnt(i);
+    rect(0, y, 240, 18, 'surface');
+    rect(0, y, 6, 18, along ? 'pink' : done ? 'play' : 'outline');
+    text('small', 10, y + 1, along ? 'PLAY ALONG' : LESSONS[i][0], i === ui.lsn ? 'text' : 'text-2');
+    if (done) textR('small', 232, y + 1, 'DONE', 'play');
+    if (i === ui.lsn) cursor(0, y, 240, 18);
   }
-  const y = 36 + 31 * LESSONS.length;  /* and under them, playing along */
-  rect(0, y, 240, 29, 'surface');
-  rect(0, y, 6, 29, 'pink');
-  text('small', 10, y + 6, 'PLAY ALONG', ui.lsn === LESSONS.length ? 'text' : 'text-2');
-  if (ui.lsn === LESSONS.length) cursor(0, y, 240, 29);
 }
 /* playing along: the tunes, a row each (the last go at each: caught of how many); and while one plays, the notes
    falling onto the keyboard, the FM-1's own 27 keys across the bottom (a white key 14 dots of every 15) */

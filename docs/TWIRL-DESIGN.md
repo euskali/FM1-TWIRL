@@ -227,7 +227,7 @@ lasts, how it ends, how its pitch moves and its first eight harmonics, so that n
 ## The lessons
 
 Walks through Twirl for someone who has never seen it, and through making music with it. GLO shows the lessons (a
-row each, 29 dots on a pitch of 31 so that six fit, the first one not yet done under the cursor; a lesson gone through has a green bar and DONE; SELECT or ALGORITHM move along it), GLO again
+row each, 18 dots on a pitch of 20 so that all eight and PLAY ALONG fit, the first one not yet done under the cursor; a lesson gone through has a green bar and DONE; SELECT or ALGORITHM move along it), GLO again
 starts the one under the cursor (its name on a white tile for a moment), and GLO while one runs ends it for now. FIRST STEPS starts each time the FM-1 is
 switched on until it has been gone through to its end once (that is saved with the song).
 
@@ -332,8 +332,49 @@ the screen.
 | 7 | PLAY PLAYS IT BACK | the music starts |
 | 8 | PLAY STOPS IT | it stops |
 
-Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`, `L_REC`) and
-the same in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt`, `soundl.txt` and `recl.txt` go
+**MY SONGS**: the songs' screen. The open song is kept first (it counts as changed), so there is an old one to go
+back to; it needs a free place (else NO FREE PLACE and it does not start). The lesson goes on across the new song
+opening (any other lesson ends when another song opens).
+
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | LFO SHOWS YOUR SONGS | the songs' screen is open (from the sound's screen, where LFO is the siren, HOME GOES BACK first) |
+| 2 | SELECT TO A SPACE | the cursor is on a free place |
+| 3 | LFO MAKES A NEW ONE | a new song is made there (on a kept one: SELECT TO A SPACE) |
+| 4 | KEYS ADD NOTES | a note goes in (EDIT OPENS IT first) |
+| 5 | LFO SHOWS YOUR SONGS | the songs' screen is open |
+| 6 | SELECT TO THE OLD ONE | the cursor is on a kept song that is not the open one |
+| 7 | LFO OPENS IT | a kept song is opened |
+| 8, 9 | PLAY STARTS IT, PLAY STOPS IT | the music starts, stops |
+
+**BASS AND BEAT**: in an empty pattern, as MAKE A BEAT; the note length is set to 4, so the cursor goes on a beat
+each time.
+
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | EDIT OPENS THE DRUMS | the drums are open in the editor |
+| 2 | KNOB 4 PICKS A BEAT | a ready-made beat is put in |
+| 3, 4 | PLAY HEARS THE BEAT, PLAY STOPS IT | the music starts, stops |
+| 5 | ALGORITHM TO BASS | BASS is open in the editor |
+| 6 | KEYS ON 1 2 3 4 | a bass note starts on each beat: the beats still empty are boxes the height of the grid (SELECT TO A BOX when the cursor is off them) |
+| 7, 8 | PLAY HEARS THEM BOTH, PLAY STOPS IT | the music starts, stops |
+
+**A TUNE ON TOP**: in a pattern with a beat or a bass and no LEAD yet, if there is one (as BASS AND BEAT leaves it),
+else the one on the screen.
+
+| | The hint | Done when |
+| --- | --- | --- |
+| 1 | SEQ SHOWS THE SONG | the song's screen opens |
+| 2 | KNOB 4 PICKS HAPPY | the song's scale is HAPPY |
+| 3 | HOME GOES BACK | the tracks |
+| 4 | SELECT PICKS LEAD | LEAD is selected (in the editor: ALGORITHM TO LEAD) |
+| 5 | KEYS ADD A TUNE | four keys played into LEAD in the editor |
+| 6, 7 | PLAY HEARS IT ALL, PLAY STOPS IT | the music starts, stops |
+| 8 | SAVE KEEPS IT | SAVE is pressed |
+
+Each ends with WELL DONE. A lesson is a table in `twirl.c` (`L_FIRST`, `L_BEAT`, `L_SONG`, `L_SOUND`, `L_REC`,
+`L_MINE`, `L_BASS`, `L_TUNE`) and the same in the prototype; `tests/scripts/lesson.txt`, `beat.txt`, `songl.txt`,
+`soundl.txt`, `recl.txt`, `mine.txt`, `bassl.txt` and `tunel.txt` go
 through them on the host and the tests compare what the screen shows on the way.
 
 ## Swing
@@ -459,7 +500,7 @@ prototype. KNOB 4 was the drums' level in the editor; their level is still KNOB 
 ## Playing along
 
 A game for the keys, asked for by Eric (2026-12-06: "a play along game guitar hero style"): her own songs and built-in
-tunes, the notes falling onto a keyboard, the music keeping time. The lessons' screen has a sixth row under the five
+tunes, the notes falling onto a keyboard, the music keeping time. The lessons' screen has a last row under the eight
 lessons, PLAY ALONG (a pink bar); GLO on it opens TUNES, six rows: YOUR SONG (the open song) and five tunes old enough
 to be anyone's, each with a beat (kick, snare and hat masks in `TUNE`): TWINKLE (90 BPM), ODE TO JOY, JINGLE BELLS
 (the chorus), MARY'S LAMB, FRERE JACQUES. SELECT or ALGORITHM picks one, PLAY starts it, GLO goes back to the

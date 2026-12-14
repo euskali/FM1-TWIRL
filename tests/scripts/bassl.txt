@@ -1,0 +1,31 @@
+# The lesson BASS AND BEAT, start to end: GLO ends the first lesson, GLO shows the lessons, SELECT to the seventh, GLO
+# starts it in an empty pattern. EDIT opens the drums; KNOB 4 puts in a ready-made beat; PLAY, PLAY; ALGORITHM to
+# BASS: boxes on 1 2 3 4; a key four times (C4; the cursor goes on a beat each time); PLAY, PLAY: WELL DONE. The
+# stills on the way are compared dot for dot by tests/look_test.py bassl.
+# (buttons: 6 EDIT, 7 GLO, 12 PLAY; encoders: 0 SELECT, 1 ALGORITHM, 5 KNOB 4; keys: bit 7 = C4)
+300 btn 7
+1600 btn 7
+1700 enc 0 6
+1800 btn 7
+2000 shot
+3100 btn 6
+3200 shot
+3300 enc 5 1
+4600 btn 12
+5400 btn 12
+5500 enc 1 1
+5600 shot
+5700 keys 0x80
+5800 keys 0
+5900 keys 0x80
+6000 keys 0
+6100 keys 0x80
+6200 keys 0
+6300 keys 0x80
+6400 keys 0
+6600 shot
+6700 btn 12
+7500 btn 12
+7600 btn 7
+8800 shot
+9000 end

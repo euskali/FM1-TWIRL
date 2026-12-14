@@ -53,7 +53,8 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   song. MAKE A BEAT builds a drum beat from nothing: kick, snare, hats, with a listen after each. MAKE A SONG shows what a song is made of:
   hear it, copy a part, change the copy, add it to the end. MAKE A SOUND goes through the four knobs of a sound,
   one at a time, with a key after each to hear it. RECORD A TUNE is REC, the count-in, the keys along with the
-  music, keeping the take, and hearing it back. The line at the bottom says each step, its button
+  music, keeping the take, and hearing it back. MY SONGS makes a new song and goes back to the old one. BASS AND BEAT
+  puts in a ready-made beat and a bass note on every beat. A TUNE ON TOP picks HAPPY notes and adds a tune on LEAD. The line at the bottom says each step, its button
   blinks (or the keys that are meant glow), and a bar shows how far along she is. Nothing is locked while a lesson
   runs. FIRST STEPS starts with the FM-1 until it has been finished once; GLO shows all the lessons.
 - **Play along:** the last row of the lessons' screen. Notes fall onto a keyboard drawn like the FM-1's own, and she

@@ -1242,11 +1242,17 @@ enum { LE_PLAY, LE_STOP, LE_TRACK, LE_EDIT, LE_NOTE, LE_MOVE, LE_UNDO, LE_HOME, 
        LE_RECNOTE,                              /* a key was recorded */
        LE_WAVE, LE_KEEP,                        /* on the sound's screen: a wave picked; the sound kept (SAVE) */
        LE_TAKE,                                 /* a take kept (SAVE, asked KEEP IT) */
+       LE_NEWSONG, LE_OPENED,                   /* from the songs' screen: a new song made; a kept one opened */
+       LE_BEAT,                                 /* a ready-made beat put in (KNOB 4 on the drums) */
+       LE_TUNE,                                 /* four keys played into LEAD (LE_NOTE, counted) */
        LS_DRUMS,                                /* from here on: how things stand. The drums are open in the editor; */
        LS_KICKS, LS_SNARES, LS_HATS,            /* a kick on every beat; a snare on 2 and on 4; four hats; */
        LS_EDITOPEN, LS_PLUS,                    /* the editor is open; the song's cursor is on the +; */
        LS_SOUNDOPEN,                            /* the sound's screen is open; */
-       LS_RECON, LS_RECOFF };                   /* REC is on; REC is off */
+       LS_RECON, LS_RECOFF,                     /* REC is on; REC is off; */
+       LS_SONGSOPEN, LS_FREE, LS_OTHER,         /* the songs' screen open; its cursor on a free place; on another song; */
+       LS_BASS, LS_BASS4,                       /* the bass open in the editor; a bass note on 1 2 3 4; */
+       LS_HAPPY, LS_LEAD };                     /* the HAPPY scale; LEAD picked */
 #define L_NOBTN 255u                            /* a step done with a knob: nothing to light */
 #define L_KEYS 254u                             /* a step done on the keys: they all glow */
 #define L_DRUMKEYS 240u                         /* + a drum: the keys that play that drum glow */
@@ -1317,23 +1323,64 @@ static const lstep_t L_REC[] = {                /* recording: REC, PLAY counts i
     {"PLAY", " PLAYS IT BACK", BTN_PLAY, L_ANYVIEW, LE_PLAY},
     {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
 };
-#define NLESSON 5u
+static const lstep_t L_MINE[] = {               /* the songs' screen: a new song, then back to the one before */
+    {"LFO", " SHOWS YOUR SONGS", BTN_LFO, L_ANYVIEW, LS_SONGSOPEN},
+    {"SELECT", " TO A SPACE", L_NOBTN, V_SONGS, LS_FREE},
+    {"LFO", " MAKES A NEW ONE", BTN_LFO, V_SONGS, LE_NEWSONG},
+    {"KEYS", " ADD NOTES", L_KEYS, V_EDIT, LE_NOTE},
+    {"LFO", " SHOWS YOUR SONGS", BTN_LFO, L_ANYVIEW, LS_SONGSOPEN},
+    {"SELECT", " TO THE OLD ONE", L_NOBTN, V_SONGS, LS_OTHER},
+    {"LFO", " OPENS IT", BTN_LFO, V_SONGS, LE_OPENED},
+    {"PLAY", " STARTS IT", BTN_PLAY, L_ANYVIEW, LE_PLAY},
+    {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
+};
+static const lstep_t L_BASS[] = {               /* a beat ready-made, and a bass line under it, a note a beat */
+    {"EDIT", " OPENS THE DRUMS", BTN_EDIT, L_ANYVIEW, LS_DRUMS},
+    {"KNOB 4", " PICKS A BEAT", L_NOBTN, V_EDIT, LE_BEAT},
+    {"PLAY", " HEARS THE BEAT", BTN_PLAY, L_ANYVIEW, LE_PLAY},
+    {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
+    {"ALGORITHM", " TO BASS", L_NOBTN, V_EDIT, LS_BASS},
+    {"KEYS", " ON 1 2 3 4", L_KEYS, V_EDIT, LS_BASS4},
+    {"PLAY", " HEARS THEM BOTH", BTN_PLAY, L_ANYVIEW, LE_PLAY},
+    {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
+};
+static const lstep_t L_TUNE[] = {               /* a tune over the beat and the bass, in notes that go together */
+    {"SEQ", " SHOWS THE SONG", BTN_SEQ, L_ANYVIEW, LE_SONG},
+    {"KNOB 4", " PICKS HAPPY", L_NOBTN, V_SONG, LS_HAPPY},
+    {"HOME", " GOES BACK", BTN_HOME, L_ANYVIEW, LE_HOME},
+    {"SELECT", " PICKS LEAD", L_NOBTN, V_TRACKS, LS_LEAD},
+    {"KEYS", " ADD A TUNE", L_KEYS, V_EDIT, LE_TUNE},
+    {"PLAY", " HEARS IT ALL", BTN_PLAY, L_ANYVIEW, LE_PLAY},
+    {"PLAY", " STOPS IT", BTN_PLAY, L_ANYVIEW, LE_STOP},
+    {"SAVE", " KEEPS IT", BTN_SAVE, L_ANYVIEW, LE_TAKE},
+};
+#define NLESSON 8u                              /* (a bit each in prefs.learnt: eight at most) */
 static const struct { const char *name; const lstep_t *step; uint8_t n; } LESSONS[NLESSON] = {
     {"FIRST STEPS", L_FIRST, sizeof L_FIRST / sizeof L_FIRST[0]},
     {"MAKE A BEAT", L_BEAT, sizeof L_BEAT / sizeof L_BEAT[0]},
     {"MAKE A SONG", L_SONG, sizeof L_SONG / sizeof L_SONG[0]},
     {"MAKE A SOUND", L_SOUND, sizeof L_SOUND / sizeof L_SOUND[0]},
     {"RECORD A TUNE", L_REC, sizeof L_REC / sizeof L_REC[0]},
+    {"MY SONGS", L_MINE, sizeof L_MINE / sizeof L_MINE[0]},
+    {"BASS AND BEAT", L_BASS, sizeof L_BASS / sizeof L_BASS[0]},
+    {"A TUNE ON TOP", L_TUNE, sizeof L_TUNE / sizeof L_TUNE[0]},
 };
 static uint8_t lesson_on, lesson_which, lesson_step, lesson_after;   /* (lesson_after: 1 + the lesson to start once a new
                                                                        * song is open) */
+static uint8_t lesson_cnt;                      /* A TUNE ON TOP: the keys played into LEAD so far */
+static int place_free(uint32_t i) { return !shelf[i].used && i != prefs.cur; }
 static int pat_empty(uint32_t i) { return !(song.p[i].cnt[0] | song.p[i].cnt[1] | song.p[i].cnt[2] | song.p[i].cnt[3]); }
 static void lesson_start(uint32_t which)
 {
     uint32_t i, j = NPAT;
     if (which >= NLESSON) return;
     ui.stay = 0;                                /* (the lessons count on the cursor moving on) */
-    if (which == 1u || which == 2u) {           /* a beat is made in an empty pattern, a part is copied into one */
+    if (which == 5u) {                          /* MY SONGS: a free place for the new one; the open one is kept first */
+        for (i = 0; i < NSONG && !place_free(i); i++) {}
+        if (i == NSONG) { say("NO FREE PLACE", TK_WARN); return; }
+        dirty = 1;
+    }
+    if (which == 1u || which == 2u || which == 6u) {   /* a beat is made in an empty pattern, a part is copied into one */
         for (i = which == 2u; i < NPAT && j == NPAT; i++)
             if (pat_empty((ui.pat + i) % NPAT)) j = (ui.pat + i) % NPAT;
         if (j == NPAT || (which == 2u && song.chain_len >= CHAIN_MAX)) {   /* no room in this song: a new one, in a free place */
@@ -1344,7 +1391,15 @@ static void lesson_start(uint32_t which)
         }
     }
     if (clk_run) clock_stop();
-    if (which == 1u) { ui.pat = (uint8_t)j; ui.trk = 0; ui.cur = 0; }   /* MAKE A BEAT: that pattern, the drums, step 1 */
+    if (which == 1u || which == 6u) { ui.pat = (uint8_t)j; ui.trk = 0; ui.cur = 0; }   /* MAKE A BEAT: that pattern, the drums, step 1 */
+    if (which == 6u) ui.len = 4;                /* BASS AND BEAT: a note a beat, and the cursor on to the next beat */
+    if (which == 7u)                            /* A TUNE ON TOP: a pattern with a beat or a bass in it and no tune yet,
+                                                 * if there is one (as BASS AND BEAT leaves it) */
+        for (i = 0; i < NPAT; i++) {
+            const pat_t *p = &song.p[(ui.pat + i) % NPAT];
+            if (!p->cnt[2] && (p->cnt[0] || p->cnt[1])) { ui.pat = (uint8_t)((ui.pat + i) % NPAT); break; }
+        }
+    lesson_cnt = 0;
     if (which == 3u && !ui.trk) ui.trk = 2;     /* MAKE A SOUND: a track with a sound to shape */
     ui.view = V_TRACKS;
     lesson_which = (uint8_t)which;
@@ -1366,8 +1421,10 @@ static void lesson_did(uint32_t what)           /* she did this: if it is what t
     uint32_t ev;
     if (!lesson_on) return;
     ev = LESSONS[lesson_which].step[lesson_step].ev;
+    if (ev == LE_TUNE && what == LE_NOTE && ui.trk == 2u && ++lesson_cnt >= 4u) { lesson_cnt = 0; lesson_next(); return; }
     if (ev == what || (ev == LE_PLAY && what == LE_PLAYSONG)) lesson_next();   /* (the song started is music started, too) */
 }
+static uint32_t lesson_boxes(uint32_t *drum);
 static int lesson_state(uint32_t ev)            /* how things stand, for the steps that are done by that */
 {
     const pat_t *p = &song.p[ui.pat];
@@ -1382,6 +1439,13 @@ static int lesson_state(uint32_t ev)            /* how things stand, for the ste
     case LS_SOUNDOPEN: return ui.view == V_SOUND;
     case LS_RECON: return ui.rec != 0u;
     case LS_RECOFF: return !ui.rec;
+    case LS_SONGSOPEN: return ui.view == V_SONGS;
+    case LS_FREE: return ui.view == V_SONGS && place_free(ui.sng);
+    case LS_OTHER: return ui.view == V_SONGS && shelf[ui.sng].used && ui.sng != prefs.cur;
+    case LS_BASS: return ui.view == V_EDIT && ui.trk == 1u;
+    case LS_BASS4: return lesson_boxes(&i) == 0u && p->cnt[1] != 0u;
+    case LS_HAPPY: return song.scale == 1u;
+    case LS_LEAD: return ui.trk == 2u;
     default: return 0;
     }
 }
@@ -1393,17 +1457,26 @@ static void lesson_poll(void)                   /* every pass */
     if (ev >= LS_DRUMS && lesson_state(ev)) lesson_next();
 }
 static uint32_t lesson_boxes(uint32_t *drum)    /* MAKE A BEAT, on the drums: the steps where the drum asked for still
-                                                 * goes (a bit a step), drawn as empty boxes in its row */
+                                                 * goes (a bit a step), drawn as empty boxes in its row. BASS AND BEAT,
+                                                 * on the bass: the beats with no note starting on them yet (*drum 255:
+                                                 * boxes the height of the grid) */
 {
     static const uint16_t AT[3] = {0x1111u, 0x1010u, 0x4444u};   /* kick on 1 2 3 4, snare on 2 and 4, hats between */
     static const uint8_t DR[3] = {0, 2, 4};
-    uint32_t ev, k, m, s;
-    if (!lesson_on || ui.view != V_EDIT || ui.trk) return 0;
+    const pat_t *p = &song.p[ui.pat];
+    uint32_t ev, k, m, s, i;
+    if (!lesson_on) return 0;
     ev = LESSONS[lesson_which].step[lesson_step].ev;
+    if (ev == LS_BASS4) {                       /* (looked at from anywhere: whether it is done) */
+        *drum = 255; m = 0x1111u;
+        for (i = 0; i < p->cnt[1]; i++) if (p->n[1][i].s < NSTEP) m &= ~(1u << p->n[1][i].s);
+        return m;
+    }
+    if (ui.view != V_EDIT || ui.trk) return 0;
     if (ev < LS_KICKS || ev > LS_HATS) return 0;
     k = ev - LS_KICKS; *drum = DR[k]; m = AT[k];
     for (s = 0; s < NSTEP; s++)
-        if ((m >> s & 1u) && note_find(&song.p[ui.pat], 0, s, DR[k]) >= 0) m &= ~(1u << s);
+        if ((m >> s & 1u) && note_find(p, 0, s, DR[k]) >= 0) m &= ~(1u << s);
     return m;
 }
 static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it asks for now -> what to light: a button, L_KEYS,
@@ -1415,9 +1488,22 @@ static uint32_t lesson_ask(const char **ctl, const char **words)   /* what it as
         if (q->view == V_TRACKS) { *ctl = "HOME"; *words = " GOES BACK"; return BTN_HOME; }
         if (q->view == V_EDIT) { *ctl = "EDIT"; *words = " OPENS IT"; return BTN_EDIT; }
         if (q->view == V_SOUND) { *ctl = "ENV"; *words = " OPENS THE SOUND"; return BTN_ENV; }
+        if (q->view == V_SONGS && ui.view == V_SOUND) { *ctl = "HOME"; *words = " GOES BACK"; return BTN_HOME; }   /* (LFO is the siren there) */
+        if (q->view == V_SONGS) { *ctl = "LFO"; *words = " SHOWS YOUR SONGS"; return BTN_LFO; }
+        if (q->view == V_EDIT && q->ev == LS_BASS && ui.view == V_TRACKS && ui.trk == 1u) { *ctl = "EDIT"; *words = " OPENS IT"; return BTN_EDIT; }
         *ctl = "SEQ"; *words = " SHOWS THE SONG"; return BTN_SEQ;
     }
     if (drums && ui.trk && ui.view == V_EDIT) { *ctl = "ALGORITHM"; *words = " TO DRUM"; return L_NOBTN; }   /* another track is open */
+    if ((q->ev == LS_BASS4 || q->ev == LE_TUNE) && ui.view == V_EDIT && ui.trk != (q->ev == LS_BASS4 ? 1u : 2u)) {
+        *ctl = "ALGORITHM"; *words = q->ev == LS_BASS4 ? " TO BASS" : " TO LEAD"; return L_NOBTN;
+    }
+    if (q->ev == LS_LEAD && ui.view == V_EDIT) { *ctl = "ALGORITHM"; *words = " TO LEAD"; return L_NOBTN; }
+    if (q->ev == LS_BASS4 && ui.view == V_EDIT) {   /* the cursor not on a box: move */
+        uint32_t d, m = lesson_boxes(&d);
+        if (m && !(m >> ui.cur & 1u)) { *ctl = "SELECT"; *words = " TO A BOX"; return L_NOBTN; }
+    }
+    if (q->ev == LE_NEWSONG && !place_free(ui.sng)) { *ctl = "SELECT"; *words = " TO A SPACE"; return L_NOBTN; }
+    if (q->ev == LE_OPENED && !(shelf[ui.sng].used && ui.sng != prefs.cur)) { *ctl = "SELECT"; *words = " TO THE OLD ONE"; return L_NOBTN; }
     if (q->btn >= L_DRUMKEYS && q->btn < L_DRUMKEYS + NDRUM && ui.view == V_EDIT) {   /* the cursor not on a box: move */
         uint32_t d, m = lesson_boxes(&d);
         if (m && !(m >> ui.cur & 1u)) { *ctl = "SELECT"; *words = " TO A BOX"; return L_NOBTN; }
@@ -2141,6 +2227,7 @@ static void enc_turn(uint32_t enc, int32_t d)
                 beat_i = (uint8_t)v;
                 beat_put(beat_i);
                 edited();
+                if (beat_i) lesson_did(LE_BEAT);
             }
             say_s(BEATS[beat_i].name, " BEAT", TK_INFO);
             break;
@@ -2487,10 +2574,13 @@ static void draw_edit(void)
     }
     g_rect(step_x(c16), gy, 10, gh - 1, K_OUTLINE);
     for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), gy, 1, gh - 1, K_OUTLINE);
-    if (!t && !s0) {                            /* MAKE A BEAT: where the hits go, as empty boxes */
+    if (t <= 1u && !s0 && ui.view == V_EDIT) {  /* MAKE A BEAT: where the hits go, as empty boxes; BASS AND BEAT:
+                                                 * the beats with no bass note yet, a box the height of the grid */
         uint32_t d = 0, m = lesson_boxes(&d);
         for (i = 0; i < NSTEP; i++)
-            if (m >> i & 1u) g_frame(step_x(i), gy + (int32_t)DROW[d % NDRUM] * rh + 2, 10, rh - 4, col, 1, 0);
+            if (!(m >> i & 1u)) continue;
+            else if (!t && d < NDRUM) g_frame(step_x(i), gy + (int32_t)DROW[d] * rh + 2, 10, rh - 4, col, 1, 0);
+            else if (t && d == 255u) g_frame(step_x(i), gy + 1, 10, gh - 3, col, 1, 0);
     }
     for (i = 0; i < q->cnt[t]; i++) {           /* (the notes of the bar shown; one from the bar before, cut at its edge) */
         int32_t ns = (int32_t)q->n[t][i].s - (int32_t)s0, ne = ns + q->n[t][i].l, x, n = q->n[t][i].n;
@@ -2581,21 +2671,15 @@ static void draw_lessons(void)                  /* the lessons, a row each as a 
 {
     uint32_t i;
     g_text(&TW_DISPLAY, 0, 0, "LESSONS", K_TEXT);
-    for (i = 0; i < NLESSON; i++) {             /* (rows of 29 on a pitch of 31: six fit above the hint line) */
-        int32_t y = 36 + 31 * (int32_t)i;
-        uint32_t done = prefs.learnt >> i & 1u;
-        g_rect(0, y, 240, 29, K_SURFACE);
-        g_rect(0, y, 6, 29, done ? K_PLAY : K_OUTLINE);
-        g_text(&TW_SMALL, 10, y + 6, LESSONS[i].name, i == ui.lsn ? K_TEXT : K_TEXT_2);
-        if (done) g_text_r(&TW_SMALL, 232, y + 6, "DONE", K_PLAY);
-        if (i == ui.lsn) d_cursor(0, y, 240, 29);
-    }
-    {                                           /* and under them, playing along */
-        int32_t y = 36 + 31 * (int32_t)NLESSON;
-        g_rect(0, y, 240, 29, K_SURFACE);
-        g_rect(0, y, 6, 29, K_PINK);
-        g_text(&TW_SMALL, 10, y + 6, "PLAY ALONG", ui.lsn == NLESSON ? K_TEXT : K_TEXT_2);
-        if (ui.lsn == NLESSON) d_cursor(0, y, 240, 29);
+    for (i = 0; i <= NLESSON; i++) {            /* (rows of 18 on a pitch of 20: nine fit above the hint line; the last
+                                                 * is playing along) */
+        int32_t y = 34 + 20 * (int32_t)i;
+        uint32_t done = i < NLESSON && (prefs.learnt >> i & 1u);
+        g_rect(0, y, 240, 18, K_SURFACE);
+        g_rect(0, y, 6, 18, i == NLESSON ? K_PINK : done ? K_PLAY : K_OUTLINE);
+        g_text(&TW_SMALL, 10, y + 1, i < NLESSON ? LESSONS[i].name : "PLAY ALONG", i == ui.lsn ? K_TEXT : K_TEXT_2);
+        if (done) g_text_r(&TW_SMALL, 232, y + 1, "DONE", K_PLAY);
+        if (i == ui.lsn) d_cursor(0, y, 240, 18);
     }
 }
 
@@ -2829,13 +2913,18 @@ static void job_do(void)                        /* (all is silent: the flash may
     char s[24];
     switch (job) {
     case JOB_OPEN:                              /* another song: the open one is kept first, if anything was done to it */
-        if (dirty || save_req) song_store();
-        if (shelf[j].used && !song_read(j, &song)) { put_u(put(s, "SONG "), j + 1u); say(s, TK_INFO); }
-        else { shelf[j].used = 0; song_new(); say("NEW SONG", TK_OK); }
-        prefs.cur = (uint8_t)j;
-        settings_save(&prefs, sizeof prefs); set_dirty = 0;
-        song_opened();
-        ui.view = V_TRACKS;
+        {
+            uint32_t mine = lesson_on && LESSONS[lesson_which].step == L_MINE, got;   /* (MY SONGS goes on in the next) */
+            if (dirty || save_req) song_store();
+            got = shelf[j].used && !song_read(j, &song);
+            if (got) { put_u(put(s, "SONG "), j + 1u); say(s, TK_INFO); }
+            else { shelf[j].used = 0; song_new(); say("NEW SONG", TK_OK); }
+            prefs.cur = (uint8_t)j;
+            settings_save(&prefs, sizeof prefs); set_dirty = 0;
+            song_opened();
+            ui.view = V_TRACKS;
+            if (mine) { lesson_on = 1; lesson_did(got ? LE_OPENED : LE_NEWSONG); }
+        }
         if (lesson_after) {                     /* a lesson that needed a new song: it starts now */
             i = lesson_after - 1u; lesson_after = 0;
             lesson_start(i);

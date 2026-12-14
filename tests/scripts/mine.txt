@@ -1,0 +1,28 @@
+# The lesson MY SONGS, start to end: GLO ends the first lesson, GLO shows the lessons, SELECT to the sixth, GLO starts
+# it. LFO shows the songs; SELECT to 3, a free place; LFO makes a new song there; EDIT and a key (C4) put a note in
+# it; LFO, the songs again; SELECT back to 1, LFO opens it (song 3 is kept first); PLAY, PLAY: WELL DONE. The stills on
+# the way are compared dot for dot by tests/look_test.py mine.
+# (buttons: 5 LFO, 6 EDIT, 7 GLO, 12 PLAY; encoders: 0 SELECT; keys: bit 7 = C4)
+300 btn 7
+1600 btn 7
+1700 enc 0 5
+1800 btn 7
+2000 shot
+3100 btn 5
+3200 enc 0 2
+3300 shot
+3400 btn 5
+4800 btn 6
+4900 keys 0x80
+5100 keys 0
+5200 shot
+5300 btn 5
+5400 enc 0 -2
+5500 shot
+5600 btn 5
+7000 shot
+7100 btn 12
+7700 btn 12
+7900 btn 7
+9000 shot
+9200 end
