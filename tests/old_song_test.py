@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Songs kept by earlier builds are read as they were: version 4 (before ROBOT, MY 1..8 one lower), version 3 (four tracks, every pattern a bar) and version 2 (also
+"""Songs kept by earlier builds are read as they were: version 4 (before BOT, MY 1..8 one lower), version 3 (four tracks, every pattern a bar) and version 2 (also
 before a track had a wave and a slide of its own, 8 bytes shorter).
 
     python3 tests/old_song_test.py <store>

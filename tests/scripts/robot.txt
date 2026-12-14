@@ -1,5 +1,5 @@
-# ROBOT, to listen to: LEAD's sound open (ENV), PRESETS on to ROBOT, an octave down, then a riff of our own
-# (A minor, 112 bpm) twice as it comes, twice with BRIGHT down 3, twice with BRIGHT up 3; then the demo song with ROBOT
+# BOT, to listen to: LEAD's sound open (ENV), PRESETS on to BOT, an octave down, then a riff of our own
+# (A minor, 112 bpm) twice as it comes, twice with BRIGHT down 3, twice with BRIGHT up 3; then the demo song with BOT
 # on its LEAD. (buttons: 0 OCT-, 1 OCT+, 4 ENV, 7 GLO, 12 PLAY; encoders: 4 KNOB 3, 6 PRESETS)
 300 btn 7
 400 btn 4
