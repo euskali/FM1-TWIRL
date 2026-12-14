@@ -21,7 +21,7 @@ in one of them.
   pattern slots.
 - Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
   apart from the songs (in the settings).
-- Twenty-two pitched sounds on thirteen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
+- Twenty-three pitched sounds on fourteen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
   Up to eight sounds of one's own (MY 1 to 8), kept apart from the songs.
 
 ## Screens (240 x 240)
@@ -116,6 +116,7 @@ floating point:
 | BELL | two sine waves, the second bending the first (FM); it dies away by itself, or is held | how far the second bends the first |
 | BASS | a triangle with a little square, through a filter | opens the filter |
 | VOX | a saw through two resonances (two state-variable filters), as a mouth shapes a vowel | picks the vowel: OO, OH, AW, UH, AH (the middle), A, EH, AY, EE |
+| SYNC | a saw synced to the note (restarted every cycle) while its own pitch sweeps up and settles, a square under it, a soft-clip fuzz, two filters at 3 kHz | how far the sweep goes: its top and where it settles |
 
 A **wave** is an engine with a turn to it and a level: twelve of them, the table `WAVE` in `twirl.c` (and the same
 in the prototype). SELECT picks one on the sound's screen, in this order:
@@ -514,3 +515,23 @@ are made, not copied: what they share with those records is the kind of sound.
 - MY 1 to 8 are now sounds 22 to 29 (were 20 to 27): a song from before is read with its MY sounds moved along.
 - `tests/sound_test.py` measures both (sound.txt and sounds.txt play 22). Nobody has heard them yet: the names,
   vowels and shapes are Claude's first guesses, to be tuned by ear.
+
+## ROBOT
+
+Asked for by Eric (2026-12-14): a preset like the synth hook of a mid-2000s French robot-rock single he named. That
+riff is itself a sample of a late-70s funk record's keyboard line; what is known of the sound (the single's own
+credits and press, and how synth players rebuild it): an **oscillator-sync** lead, a saw synced to a second oscillator
+and swept by an envelope, played through **guitar pedals** (distortion, a phaser). Made from that recipe, not from
+the record: no audio was measured or copied.
+
+- **SYNC:** a new engine and wave. The synced saw's phase is the note's phase times the sweep ratio (Q8): the 32-bit
+  multiply wraps it round, so it starts again with every cycle of the note at no cost. A square at the note sits
+  under it (the patch's second oscillator), then a soft clip (3x/2 - x^3/2, driven 1.5 times: the fuzz) and two
+  one-pole filters at about 3 kHz (the guitar speaker; it also takes most of the sync's aliasing away).
+- **The sweep:** from the note's own pitch up to BR_SYNC_HI in about 50 ms, then down to BR_SYNC_LO over about
+  0.2 s (once a block, `voice_block`). BRIGHT 4: 2.6 times the note, settling at 1.7.
+- **ROBOT:** SYNC, START 1, RING 2, BRIGHT 4, WOBBLE 0. Ten voices of it cost 486 instructions a sample under
+  valgrind (BEES 284, measured on the FM-1 at 0.38 ms of 5.8): about 0.65 ms, far under the 2.9 ms line.
+- `tests/scripts/robot.txt` plays a riff of our own with it (and the demo song with ROBOT on LEAD) to listen to;
+  `tests/scripts/perf-robot.txt` is ten held. MY 1 to 8 are now sounds 23 to 30: a version 4 song is read with its MY
+  sounds moved along (version 5).

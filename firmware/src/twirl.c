@@ -55,10 +55,11 @@ static void clock_rt(uint32_t st);
 #define MAXN 64u                                /* notes a track in a pattern */
 #define CHAIN_MAX 16u
 #define NDRUM 6u
-#define NSND 22u
+#define NSND 23u
 #define KEY0 53u                                /* key 0 = F3 */
-#define SONG_VER 0x54570004u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
-                                                 * a pattern of 1, 2 or 4 bars) */
+#define SONG_VER 0x54570005u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
+                                                 * a pattern of 1, 2 or 4 bars; 5: ROBOT, so MY 1..8 are 23..30) */
+#define SONG_VER4 0x54570004u
 #define SONG_VER3 0x54570003u
 #define SONG_VER2 0x54570002u
 
@@ -133,11 +134,11 @@ static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD", "
  *                          die away by itself, it is held as the others are
  *   a slide: a pitch that slides into the note. bend is where it starts, in 1/256 of the note's pitch above it (768:
  *            two octaves up; -128: an octave down); it gets there by 1/2^glide of what is left a block */
-enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX };
+enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX, S_SYNC };
 enum { SH_START, SH_RING, SH_BRIGHT, SH_WOBBLE };
 #define FM_HELD 128u
 typedef struct { const char *name; uint8_t eng, var; int16_t peak; } wave_t;
-enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX };
+enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX, WV_SYNC };
 static const wave_t WAVE[] = {                  /* (SELECT picks one on the sound's screen, in this order) */
     {"SQUARE", S_BEEP,  0,           3200},     /* a square, its edge rounded */
     {"PULSE",  S_BEEP,  64,          3000},     /* a quarter pulse: an old game console */
@@ -153,6 +154,9 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"BASS",   S_BASS,  0,           9000},     /* a dull triangle with a little square */
     {"VOX",    S_VOX,   2,           5200},     /* a saw with a little breath in it, through a voice's resonances: a
                                                  * vowel (BRIGHT picks it, OO to EE) */
+    {"SYNC",   S_SYNC,  0,           3000},     /* a saw made to start again with every cycle of the note while its own
+                                                 * pitch sweeps up and settles (oscillator sync), with a square under
+                                                 * it, through a fuzz pedal: a robot's guitar */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -169,6 +173,7 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "79bcdddccbaa9877665433211000124679bcdddccbaa98776654332110001246",   /* ORGAN */
     "34456677899abbcda99877665443221034456677899abbcda998776654432210",   /* BASS */
     "8abba99889aaa98765433344433344568abba99889aaa9876543334443334456",   /* VOX */
+    "34679abcccdd345712245689b001112334679abcccdd345712245689b0011123",   /* SYNC */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide; } slide_t;
@@ -203,6 +208,9 @@ static const sound_t SOUND[] = {
                                                  * harmonics, 2026-12-06) */
     {"BRASS", WV_SAWS,   0, {4, 3, 4, 1}},      /* two saws, mellow, swelling in over 34 ms and falling in a tenth of a
                                                  * second: the synth horn of early-90s pop (fitted the same way) */
+    {"ROBOT", WV_SYNC,   0, {1, 2, 4, 0}},      /* the sync saw, quick in: the fuzzy, talking synth riff of mid-2000s
+                                                 * French robot rock (built from how that kind of patch is made:
+                                                 * oscillator sync swept by an envelope, then distortion, 2026-12-14) */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
 
@@ -352,7 +360,14 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
 {
     uint32_t t, i, k;
     song3_t *o = &song3;
-    if (!slot_load(j, g, sizeof *g)) { if (g->scale >= NSCALE) g->scale = 0; return g->ver == SONG_VER && song_ok(g) ? 0 : -1; }
+    if (!slot_load(j, g, sizeof *g)) {
+        if (g->scale >= NSCALE) g->scale = 0;
+        if (g->ver == SONG_VER4) {              /* (the same, but kept when MY 1..8 were 22..29) */
+            for (t = 0; t < NTRK; t++) if (g->snd[t] >= 22u && g->snd[t] < 22u + NMY) g->snd[t]++;
+            g->ver = SONG_VER;
+        }
+        return g->ver == SONG_VER && song_ok(g) ? 0 : -1;
+    }
     if (!slot_load(j, o, sizeof *o)) { if (o->ver != SONG_VER3) return -1; }
     else {
         if (slot_load(j, o, __builtin_offsetof(song3_t, wav)) || o->ver != SONG_VER2) return -1;
@@ -429,6 +444,9 @@ static const uint16_t BR_FLUTE[9] = {2500, 4500, 8000, 14000, 32767, 32767, 3276
 static const uint16_t BR_BUZZ_HI[9] = {3000, 4500, 6500, 9000, 12000, 16000, 21000, 27000, 32767};
 static const uint16_t BR_BUZZ_LO[9] = {700, 1000, 1500, 2200, 3110, 4500, 6500, 9500, 14000};
 static const uint16_t BR_BELL[9] = {1500, 3500, 6000, 9500, 13107, 18000, 24000, 30000, 36000};
+static const uint16_t BR_SYNC_HI[9] = {420, 500, 580, 670, 760, 860, 980, 1120, 1300};   /* the sync saw's pitch, at the
+                                                 * top of its sweep and where it settles, in 1/256 of the note's */
+static const uint16_t BR_SYNC_LO[9] = {300, 340, 390, 440, 500, 570, 650, 740, 850};
 
 static int32_t trk_gain(uint32_t trk, int32_t peak, uint32_t live)
 {
@@ -496,6 +514,8 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     case S_BELL:                                /* (the second sine starts in step with the first: a sound whose
                                                  * second is a whole number of times the first is the same every time) */
         p->tone = BR_BELL[br]; p->env = 32767; p->ph2 = (p->ph >> 1) * (sd->var & 127u); break;
+    case S_SYNC:                                /* the sweep: from the note's own pitch up to HI, then down to LO */
+        p->tone = BR_SYNC_HI[br]; p->tone2 = BR_SYNC_LO[br]; p->env = 256; p->bp = 0; break;
     default: p->tone = BR_BASS[br]; break;
     }
     p->on = 1;
@@ -512,10 +532,17 @@ static void voice_block(voice_t *v)             /* once a block: what moves slow
         if (v->gate) { v->gate -= (v->gate >> (v->rls ? (sh > 4u ? sh - 3u : 1u) : sh)) + 1; if (v->gate < 0) v->gate = 0; }
     } else if (v->snd == S_BUZZ)
         v->env -= (v->env - v->tone) >> 3;      /* the filter closes (as it comes: 3.2 kHz to 700 Hz) */
+    else if (v->snd == S_SYNC) {                /* the sync saw's sweep: up in about 50 ms, settling over 0.2 s */
+        if (!v->bp) { v->env += ((v->tone - v->env) >> 2) + 1; if (v->env >= v->tone - 8) v->bp = 1; }
+        else v->env -= (v->env - v->tone2) >> 5;
+    }
 }
 #define ENV() do { if (amp < g) { ea += (uint32_t)atk; amp += (int32_t)(ea >> 16); ea &= 0xFFFFu; if (amp > g) amp = g; } \
                    else if (amp > g) { ea += (uint32_t)rel; amp -= (int32_t)(ea >> 16); ea &= 0xFFFFu; if (amp < g) amp = g; } } while (0)
 #define MIX(s) do { out[2u * i] += (s); out[2u * i + 1u] += (s); } while (0)
+#define SYNC_SQ 16384
+#define SYNC_DRIVE 384
+#define SYNC_LP 12000
 static void voice_render(voice_t *v, int32_t *out, uint32_t n)
 {
     uint32_t i = 0, ph = v->ph, ph2 = v->ph2, inc = v->inc, inc2 = v->inc2, ea = v->ea;
@@ -612,6 +639,22 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
                 MIX((bp * 4 + bp2 * 3 + bp3) >> 4);
             }
             v->bp = bp; v->bp2 = bp2; v->bp3 = bp3; v->lp3 = lp3; ph2 = nz;
+        }
+        break;
+    case S_SYNC:                                /* a saw, started again at every cycle of the note (its phase is the
+                                                 * note's times the sweep: the multiply wraps it round), and a square at
+                                                 * the note under it; then a fuzz (a soft clip: 3x/2 - x^3/2) and a
+                                                 * filter at 5 kHz to take the edge off */
+        for (; i < n; i++) {
+            ENV(); ph += inc;
+            ph2 = (ph >> 8) * (uint32_t)k;
+            x = ((int32_t)ph2 >> 16) + (ph & 0x80000000u ? -SYNC_SQ : SYNC_SQ);
+            x = (x * SYNC_DRIVE) >> 8;
+            x = x > 32767 ? 32767 : x < -32767 ? -32767 : x;
+            x = (x * ((98304 - ((x * x) >> 15)) >> 1)) >> 15;
+            lp += ((x - lp) * SYNC_LP) >> 15; lp2 += ((lp - lp2) * SYNC_LP) >> 15;
+            s = (lp2 * amp) >> 15;
+            MIX(s);
         }
         break;
     default:                                    /* S_BASS: a triangle with a little square, dull */

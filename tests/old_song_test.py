@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Songs kept by earlier builds are read as they were: version 3 (four tracks, every pattern a bar) and version 2 (also
+"""Songs kept by earlier builds are read as they were: version 4 (before ROBOT, MY 1..8 one lower), version 3 (four tracks, every pattern a bar) and version 2 (also
 before a track had a wave and a slide of its own, 8 bytes shorter).
 
     python3 tests/old_song_test.py <store>
 
 From a host store (DINGHY_STORE) that holds the song MAKE A SOUND left in place 1 (version 4), three copies are made
-with that song open, its LEAD set to the flute: as it is (version 4), as version 3 (its first four tracks, the flute's
+with that song open, its LEAD set to the flute: as it is (version 5), as version 3 (its first four tracks, the flute's
 wave and slide written out) and as version 2 (version 3 cut short). tests/scripts/oldsong.txt runs on each; the screens
 and the sound must be the same, dot for dot and sample for sample. (Were one not read, a new song would be open and
 LEAD would be the beep.) The song's PAD and BELL are empty and as a new song has them, and its patterns a bar each: so
-the older versions hold all of it."""
+the older versions hold all of it.
+And that song as it was left, its LEAD on MY 1, as it is and as version 4 (MY 1 one lower), the same way."""
 import shutil, subprocess, sys, os
 from pathlib import Path
 
@@ -18,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SECTOR_MAX, SLOT_MAX, NBLOB = 4084, 16372, 8
 SET0 = 0
 SLOT0 = (SECTOR_MAX + 4) * (1 + NBLOB)
-V4, V3, V2 = 0x54570004, 0x54570003, 0x54570002
+V5, V4, V3, V2 = 0x54570005, 0x54570004, 0x54570003, 0x54570002
 NPAT, MAXN, CHAIN = 8, 64, 16
 LEAD, FLUTE, SOFT = 2, 1, 3
 
@@ -66,15 +67,18 @@ def le(b, o):
 def main():
     src = bytearray(Path(sys.argv[1]).read_bytes())
     slot = SLOT0                                    # place 1: the song MAKE A SOUND was made in
-    assert src[slot] and (src[slot + 1] | src[slot + 2] << 8 | src[slot + 3] << 16) == SIZE4, "a version 4 song in place 1"
+    assert src[slot] and (src[slot + 1] | src[slot + 2] << 8 | src[slot + 3] << 16) == SIZE4, "a version 5 song in place 1"
     song = bytearray(src[slot + 4: slot + 4 + SIZE4])
-    assert le(song, 0) == V4
+    assert le(song, 0) == V5
+    mine = bytearray(song)                          # (its LEAD on MY 1, as MAKE A SOUND left it)
+    assert mine[L4["snd"] + LEAD] == 23, "LEAD on MY 1 (23)"
+    mine4 = bytearray(mine); mine4[0:4] = V4.to_bytes(4, "little"); mine4[L4["snd"] + LEAD] = 22   # (MY 1 was 22)
     song[L4["snd"] + LEAD], song[L4["wav"] + LEAD], song[L4["sld"] + LEAD] = FLUTE, SOFT, 0
     src[SET0 + 4 + 4] = 0                           # (settings: the open song is the first)
     v3 = to_v3(song)
     v2 = bytearray(v3[:SIZE2]); v2[0:4] = V2.to_bytes(4, "little")
     out = {}
-    for name, d in (("v4", song), ("v3", v3), ("v2", v2)):
+    for name, d in (("v5", song), ("v3", v3), ("v2", v2), ("my5", mine), ("my4", mine4)):
         st = bytearray(src)
         st[slot + 1: slot + 4] = len(d).to_bytes(3, "little")
         st[slot + 4: slot + 4 + SIZE4] = bytes(SIZE4)
@@ -90,12 +94,12 @@ def main():
         for p in host.glob("twirl-*.png"):
             shutil.copy(p, ROOT / "build" / (name + "-" + p.name))
     ok = True
-    for old in ("v3", "v2"):
-        same_screens = out[old][0] == out["v4"][0] and len(out["v4"][0]) > 0
-        same_sound = out[old][1] == out["v4"][1]
+    for old, new in (("v3", "v5"), ("v2", "v5"), ("my4", "my5")):
+        same_screens = out[old][0] == out[new][0] and len(out[new][0]) > 0
+        same_sound = out[old][1] == out[new][1]
         ok = ok and same_screens and same_sound
-        print("  %s  the screens of a %s song are those of the same song as version 4 (%d)" % ("ok " if same_screens else "NOT", old, len(out["v4"][0])))
-        print("  %s  and so is its sound (%d bytes)" % ("ok " if same_sound else "NOT", len(out["v4"][1])))
+        print("  %s  the screens of a %s song are those of the same song as version 5 (%d)" % ("ok " if same_screens else "NOT", old, len(out[new][0])))
+        print("  %s  and so is its sound (%d bytes)" % ("ok " if same_sound else "NOT", len(out[new][1])))
     sys.exit(0 if ok else 1)
 
 
