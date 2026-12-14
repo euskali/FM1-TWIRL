@@ -41,6 +41,7 @@ run "Twirl kept, 3: off and on: that song is open, the first beside it (keep2.tx
 run "Twirl kept, 3: its screen against design/screens, dot for dot" python3 tests/look_test.py keep2
 run "Twirl kept: songs kept by earlier builds (versions 3 and 2) read as they were, screens and sound alike (old_song_test.py)" python3 tests/old_song_test.py "$OUT/store.bin"
 rm -f "$OUT/store.bin"
+run "Twirl's voice test: FX held while switching on; 24 voices, the drums, another sound (tests/scripts/voicetest.txt)" sh tests/run_host.sh tests/scripts/voicetest.txt
 run "Twirl's sounds, played: a note at each end of each knob, then every sound (tests/scripts/sound.txt)" sh tests/run_host.sh tests/scripts/sound.txt
 run "Twirl's sounds, measured: the knobs do what they are called, every sound sounds, no two are alike" python3 tests/sound_test.py
 run "MIDI clock sync: locked to a master for 5 minutes, no drift (kit_clock.h)" python3 tests/clock_sync_test.py
