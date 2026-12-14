@@ -14,7 +14,11 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
   shaped by a voice's resonances (on the sound's screen, BRIGHT picks the vowel, OO to EE). BRASS is two saws, mellow,
   swelling in quickly and falling fast: a horn section's stab. PRESETS finds them after SLIDE; your own sounds (MY 1
   to 8) come after them.
-- Songs are kept as version 4. Songs from 0.1 and before open as they were, with PAD and BELL empty.
+- **A new sound: ROBOT.** A fuzzy, talking synth riff sound, from a new wave, SYNC: a saw made to start again with
+  every cycle of the note while its own pitch sweeps up and settles (oscillator sync), with a square under it, through
+  a fuzz. BRIGHT sets how far the sweep goes. PRESETS finds it after BRASS.
+- Songs are kept as version 5. Songs from 0.1 and before open as they were, with PAD and BELL empty; songs kept
+  before ROBOT keep their own sounds (MY 1 to 8) by name.
 
 ## 0.1
 
