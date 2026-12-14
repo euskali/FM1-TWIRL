@@ -1,0 +1,7 @@
+# What the sound costs at its dearest: ten voices at once (ten keys held from before the count starts to the end)
+# of SEAL (KNOB 3 on by 20): a muted trumpet's two tables, read between their points and faded, a breath and a filter a voice.
+#   DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-seal.txt
+# (encoders: 4 KNOB 3; keys: bits 0..9)
+100 enc 4 20
+200 keys 0x3FF
+5000 end

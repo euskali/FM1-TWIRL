@@ -1,0 +1,7 @@
+# What the sound costs at its dearest: ten voices at once (ten keys held from before the count starts to the end)
+# of SAX (KNOB 3 on by 21): the saxophone's two tables, the same way.
+#   DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-sax.txt
+# (encoders: 4 KNOB 3; keys: bits 0..9)
+100 enc 4 21
+200 keys 0x3FF
+5000 end

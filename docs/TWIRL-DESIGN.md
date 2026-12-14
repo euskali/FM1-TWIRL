@@ -21,7 +21,7 @@ in one of them.
   pattern slots.
 - Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
   apart from the songs (in the settings).
-- Twenty-three pitched sounds on fourteen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
+- Twenty-three pitched sounds on sixteen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
   Up to eight sounds of one's own (MY 1 to 8), kept apart from the songs.
 
 ## Screens (240 x 240)
@@ -117,6 +117,7 @@ floating point:
 | BASS | a triangle with a little square, through a filter | opens the filter |
 | VOX | a saw through two resonances (two state-variable filters), as a mouth shapes a vowel | picks the vowel: OO, OH, AW, UH, AH (the middle), A, EH, AY, EE |
 | SYNC | a saw synced to the note (restarted every cycle) while its own pitch sweeps up and settles, a square under it, a soft-clip fuzz, two filters at 3 kHz | how far the sweep goes: its top and where it settles |
+| TAB | two stored cycles (how a note starts, how it goes on) drawn from measured overtone levels, one for each octave, read between their points and faded one into the other; a breath while it starts; a filter | opens the filter (open from 7) |
 
 A **wave** is an engine with a turn to it and a level: twelve of them, the table `WAVE` in `twirl.c` (and the same
 in the prototype). SELECT picks one on the sound's screen, in this order:
@@ -135,6 +136,10 @@ in the prototype). SELECT picks one on the sound's screen, in this order:
 | PLUCK | BELL | the same pitch twice |
 | ORGAN | BELL | the same pitch twice, held |
 | BASS | BASS | the triangle with a little square |
+| VOX | VOX | a breathy saw through a vowel's resonances |
+| SYNC | SYNC | the synced saw, fuzzed |
+| MUTE | TAB | a trumpet with a straight mute: round as it starts, then a nasal OH |
+| REED | TAB | a saxophone: a breath, then its reed |
 
 A **sound** is a wave, a slide (none, or one of four, the table `SLIDE`) and where its four shapes start from: one
 line of the table `SOUND`. A new sound costs a few bytes and no time. A track's own sound is kept in the song as its
@@ -535,3 +540,30 @@ the record: no audio was measured or copied.
 - `tests/scripts/robot.txt` plays a riff of our own with it (and the demo song with BOT on LEAD) to listen to;
   `tests/scripts/perf-robot.txt` is ten held. MY 1 to 8 are now sounds 23 to 30: a version 4 song is read with its MY
   sounds moved along (version 5).
+
+## SEAL and SAX (in CHOP's and BRASS's places)
+
+Asked for by Eric (2026-12-14), a second go at the two hooks of 2026-12-06: the ethereal "oh oh oh" of a mid-80s
+dance hit (an E-mu Emulator II sample of a trumpet with a straight mute) and the e-sax of an early-90s Swedish pop
+single. CHOP (VOX) and BRASS (two saws) were each a recipe fitted by a few numbers; these are drawn from the sound's
+overtones, as measured. Still no samples: a table is a sum of sines, its levels the numbers in `tools/tab_waves.py`.
+
+- **Measured** (2026-12-14, Eric's own copies of the two records and of the Emulator II library, on his PC; none of
+  it is in the repository). MUTE: the library's strait-mute-trumpet sample, four notes, overtones as dB against Hz,
+  pooled in third-octave bands; that curve matches the record's hook (r 0.86 to 0.91 in 50 ms windows) more than any
+  other part of the song, and the record's stabs open the same way (dull for 10 ms, open by 30, the top going first
+  as they fall). REED: the e-sax in the record itself, six held notes of its riff (D#4 to G#4) where it is the
+  loudest thing, overtone by overtone (they agree to 2 dB); its first 10 ms have the top 12 dB lower.
+- **TAB:** a new engine. 256 points a cycle (and the first again), one table for each octave (C2 to B8 and over), each
+  drawn for its octave's middle with only the overtones that stay under 20 kHz at its top: the resonances stay where
+  they are in Hz, and nothing folds back. Two timbres, faded by the voice (`env`, moved along each block): to the
+  second by 1/2^up of what is left a block as a note starts, back by 1/2^down as it is let go, with noise (a
+  breath) in proportion to how much of the first is left. 14 KB of tables in all.
+- **SEAL:** MUTE, START 3, RING 2, BRIGHT 4, WOBBLE 1. **SAX:** REED, START 2, RING 3, BRIGHT 4, WOBBLE 0.
+- Ten voices cost about what PIPES does on a computer (635 instructions a sample under valgrind; PIPES 642, measured
+  on the FM-1 at 1.09 ms of 5.8). The tables are read from flash: worth the voice test on the unit.
+- `tests/scripts/seal.txt` and `sax.txt` play stabs and a line of our own with each (and the demo song with it on
+  LEAD) to listen to; `perf-seal.txt`, `perf-sax.txt` are ten held. CHOP and BRASS are gone from the list (a song that
+  had them keeps its own wave, VOX or SAWS, and shows NEW); VOX stays a wave to pick.
+- Also: the sound screen's picture of the wave's engine had no line for SYNC (it read past its table); each engine
+  has one now.
