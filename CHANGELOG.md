@@ -5,6 +5,10 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **A backup page for a computer.** `web/backup.html`: open it in Chrome or Edge with the FM-1 plugged in by USB, and
+  it saves all eight songs (and which one is open) to a `.twirl` file, or puts such a file back. The same file as Twirl
+  for MustacheOS. MY sounds are not in it. Not yet tried on a real FM-1.
+
 - **A picture for each sound.** All 24 preset sounds have their own picture on the sound's screen: a gamepad for
   GAME, a crescent for MOON, a flying saucer for UFO, a seal with a ball for SEAL, a robot head for BOT, a siren light
   for SIREN, and so on. A sound you have changed (NEW) or kept (MY) shows its engine's picture.

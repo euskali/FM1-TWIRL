@@ -23,7 +23,7 @@ object Store {
     const val SLOT_MAX = SLOT_BYTES - 12
     const val HEADER = 12
     const val SET_VER = 0x54570101               // set_t {ver, cur, learnt, rsv[2]} (twirl.c)
-    const val NLESSON = 5
+    const val NLESSON = 8
 
     fun crc32(b: ByteArray, off: Int = 0, len: Int = b.size - off): Int {
         val c = CRC32(); c.update(b, off, len); return c.value.toInt()

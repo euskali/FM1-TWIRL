@@ -105,6 +105,10 @@ the FM-1 in with a USB-C cable and the app copies all eight over USB MIDI, plays
 the sound, built for the player), saves them for Spotify, and can put a backup back on the FM-1. Not yet tried on
 an FM-1.
 
+**On a computer**, [web/backup.html](web/backup.html) does the backup in Chrome or Edge: download that one file, open
+it, plug the FM-1 in by USB, FIND IT, then BACK UP (a `.twirl` file, the same as the app's) or pick a file and PUT IT
+BACK. It talks to the FM-1 over Web MIDI and sends nothing anywhere else. Not yet tried on an FM-1.
+
 ## Build
 
 You need Linux on x86-64 (or macOS / Windows with Docker or WSL), Python 3 with Pillow, the JieLi toolchain and
@@ -145,6 +149,7 @@ design/                   <- the look: the design system's hand-over file, what 
 firmware/src/platform.c   <- the plumbing (boot, USB, MIDI, updates, audio, storage). Dinghy's; left as it is.
 firmware/src/kit_*.h      <- clock sync, MIDI basics, mirror, backup (from OberVave, through Dinghy)
 prototype/index.html      <- the playable browser prototype
+web/backup.html           <- the songs backed up from a computer, in Chrome (Web MIDI)
 android/                  <- Twirl for MustacheOS: the songs on an Android player (backup, play, Spotify, restore)
 docs/TWIRL-DESIGN.md      <- screens, controls, data model, the chip's budget
 ROADMAP.md                <- what comes next

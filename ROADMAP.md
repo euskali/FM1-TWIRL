@@ -90,7 +90,8 @@ Done when: the demo song sounds like something one would want to add to.
       does it have Android's MIDI service, does the lock let the app open by itself. (S)
 - [ ] Bring a backup file to the app another way (a tablet makes it, the player takes it), if the G7 cannot be a
       USB host. (S)
-- [ ] A backup page for a computer, in Chrome (Web MIDI), with the same file. (S)
+- [x] A backup page for a computer, in Chrome or Edge (Web MIDI): `web/backup.html`, one file to open; backs up and
+      puts back the same `.twirl` file as the app. Not yet tried on a real FM-1.
 
 ## 4. More to play with
 
