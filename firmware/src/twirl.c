@@ -69,8 +69,11 @@ static void clock_rt(uint32_t st);
 #define SONG_VER3 0x54570003u
 #define SONG_VER2 0x54570002u
 
-typedef struct { uint8_t s, l, n, x; } note_t;  /* step, length in steps, pitch (MIDI) or drum; x: just recorded, the
-                                                 * sequencer leaves it out once (it sounded under the finger) */
+typedef struct { uint8_t s, l, n, x; } note_t;  /* step, length in steps, pitch (MIDI) or drum; x: X_REC just recorded,
+                                                 * the sequencer leaves it out once (it sounded under the finger); X_LOUD
+                                                 * an accent (kept with the song) */
+#define X_REC 1u
+#define X_LOUD 2u
 typedef struct { uint8_t cnt[NTRK]; note_t n[NTRK][MAXN]; } pat_t;
 typedef struct {
     uint32_t ver;
@@ -388,7 +391,7 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
                 note_t *q = &g->p[i].n[t][k];
                 if (q->s >= g->bars[i] * NSTEP || !q->l || q->s + q->l > g->bars[i] * NSTEP) return 0;
                 if (t ? (q->n < 12u || q->n > 119u) : q->n >= NDRUM) return 0;
-                q->x = 0;
+                q->x &= X_LOUD;                 /* (songs before accents had only X_REC here, never kept) */
             }
         }
     return 1;
@@ -533,11 +536,14 @@ static const tabw_t TABW[] = {
 };
 static const uint16_t BR_TAB[9] = {2600, 4200, 6500, 9500, 14000, 19000, 25000, 32767, 32767};
 
+#define LOUD 2u                                 /* (with live: a note with an accent, half as loud again) */
 static int32_t trk_gain(uint32_t trk, int32_t peak, uint32_t live)
 {
     uint32_t l = song.lvl[trk] > 8u ? 8u : song.lvl[trk];
-    if (!l && live) l = 3;                      /* (a muted track is still heard under the fingers) */
-    return (peak * (int32_t)LVL_Q15[l]) >> 15;
+    int32_t g;
+    if (!l && (live & 1u)) l = 3;               /* (a muted track is still heard under the fingers) */
+    g = (peak * (int32_t)LVL_Q15[l]) >> 15;
+    return live & LOUD ? g + (g >> 1) : g;
 }
 static int fm_rings(const voice_t *v) { return v->snd == S_BELL && !(v->var & FM_HELD); }   /* it dies away by itself */
 static uint32_t voice_inc2(const voice_t *v, uint32_t inc)      /* the second wave's step, from the first's */
@@ -572,7 +578,7 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     }
     p = &voice[pick];
     if (!p->on) { p->ph = p->ph2 = 0; p->amp = 0; p->lp = p->lp2 = 0; }
-    p->snd = (uint8_t)snd; p->var = sd->var; p->note = (uint8_t)note; p->trk = (uint8_t)trk; p->live = (uint8_t)live; p->rls = 0;
+    p->snd = (uint8_t)snd; p->var = sd->var; p->note = (uint8_t)note; p->trk = (uint8_t)trk; p->live = (uint8_t)(live & 1u); p->rls = 0;
     p->ticks = (uint16_t)ticks; p->wait = wait; p->age = ++v_ages; p->ea = 0;
     p->inc = INC_C9[note % 12u] >> (10u - note / 12u);
     p->inc2 = voice_inc2(p, p->inc);
@@ -1029,7 +1035,7 @@ static void gm_tick(uint32_t tick, uint32_t ofs)   /* (the interrupt) the rest o
             for (i = 0; i < cnt; i++) {
                 note_t q = p->n[tr][i];
                 if (q.s != st) continue;
-                if (!tr) drum_trig(q.n, ofs, 0); else voice_start(tr, q.n, ofs, (uint32_t)q.l * 6u - 1u, 0);
+                if (!tr) drum_trig(q.n, ofs, q.x & X_LOUD); else voice_start(tr, q.n, ofs, (uint32_t)q.l * 6u - 1u, q.x & X_LOUD);
             }
         }
     } else if (song.lvl[0]) {                   /* a tune: its beat */
@@ -1059,8 +1065,9 @@ static void seq_notes(uint32_t step, uint32_t ofs, uint32_t late)   /* the notes
         for (i = 0; i < cnt; i++) {
             note_t q = p->n[t][i];
             if (q.s != step) continue;
-            if (q.x) { song.p[sq_pat].n[t][i].x = 0; continue; }
-            if (!t) drum_trig(q.n, ofs, 0); else voice_start(t, q.n, ofs, (uint32_t)q.l * 6u - 1u - (late < q.l * 6u - 2u ? late : 0u), 0);
+            if (q.x & X_REC) { song.p[sq_pat].n[t][i].x = (uint8_t)(q.x & ~X_REC); continue; }
+            if (!t) drum_trig(q.n, ofs, q.x & X_LOUD);
+            else voice_start(t, q.n, ofs, (uint32_t)q.l * 6u - 1u - (late < q.l * 6u - 2u ? late : 0u), q.x & X_LOUD);
         }
     }
 }
@@ -1650,7 +1657,9 @@ static uint32_t key_value(uint32_t k)           /* what key k plays on the selec
     if (!ui.trk) return WIDX[k] % NDRUM;
     return scale_snap((uint32_t)clampi((int32_t)(KEY0 + k) + 12 * song.oct[ui.trk], 12, 119));   /* (in the scale) */
 }
-static struct { uint8_t on, trk, n, ch, rec, rs, rpat; uint32_t t0; } held[27];   /* (ch: the chord it put in) */
+static struct { uint8_t on, trk, n, ch, rec, rs, rpat, ld; uint32_t t0, tdn; } held[27];   /* (ch: the chord it put in;
+                                                 * ld: 1 put in at the editor's cursor, an accent if held on, 2 it has one) */
+#define HOLD_LOUD 450u                          /* a key held this long in the editor: the notes it put in are LOUD */
 static uint32_t nheld, pending_adv;
 
 /* play along (the music and the tunes: further up, beside the sequencer) */
@@ -1788,7 +1797,7 @@ static void key_down(uint32_t k)
     if (ui.view == V_GAME) { gm_key_down(k); return; }   /* playing along */
     if (take_ask) take_clear();                 /* (playing on: the take is kept) */
     beat_end();
-    held[k].on = 1; held[k].trk = (uint8_t)t; held[k].n = (uint8_t)n; held[k].ch = (uint8_t)ch; held[k].rec = 0;
+    held[k].on = 1; held[k].trk = (uint8_t)t; held[k].n = (uint8_t)n; held[k].ch = (uint8_t)ch; held[k].rec = 0; held[k].ld = 0;
     nheld++;
     for (j = 0; j < CHORD[ch].n; j++) if ((m = chord_n(ch, n, j)) != 255u) ev_put(EV_ON, t, m);
     ui.last[t] = (uint8_t)n;
@@ -1829,12 +1838,30 @@ static void key_down(uint32_t k)
             else {
                 for (j = 0; j < CHORD[ch].n; j++)
                     if ((m = chord_n(ch, n, j)) != 255u && note_find(p, t, ui.cur, m) < 0) note_add(p, t, ui.cur, l, m, 0);
+                held[k].ld = 1; held[k].tdn = fm1_ms; held[k].rs = ui.cur; held[k].rpat = ui.pat;   /* (held on: LOUD) */
                 pending_adv = 1; lesson_did(LE_NOTE);
             }
         }
         edited();
     }
     redraw = 1;
+}
+static void keys_poll(void)                     /* every pass: a key held on in the editor makes what it put in LOUD */
+{
+    uint32_t k, j, m;
+    for (k = 0; k < 27u; k++) {
+        pat_t *p = &song.p[held[k].rpat % NPAT];
+        uint32_t ch = held[k].ch, t = held[k].trk;
+        if (!held[k].on || held[k].ld != 1u || fm1_ms - held[k].tdn < HOLD_LOUD) continue;
+        held[k].ld = 2;
+        for (j = 0; j < CHORD[ch].n; j++) {
+            int i = (m = chord_n(ch, held[k].n, j)) != 255u ? note_find(p, t, held[k].rs, m) : -1;
+            if (i >= 0) p->n[t][i].x |= X_LOUD;
+        }
+        say("LOUD", TK_INFO);
+        edited();
+        redraw = 1;
+    }
 }
 static void key_up(uint32_t k)
 {
@@ -2592,6 +2619,9 @@ static void draw_edit(void)
         else if (n > top) g_rect(x, gy, 10, 2, col);               /* above the window, below it: a mark at the edge */
         else if (n + 11 < top) g_rect(x, gy + gh - 3, 10, 2, col);
         else note_block(x, gy + (top - n) * rh, (ne - ns) * 11 - 1, rh - 1, col);
+        if ((q->n[t][i].x & X_LOUD) && ns == (int32_t)q->n[t][i].s - (int32_t)s0 && (!t || (n <= top && n + 11 >= top)))   /* LOUD: a
+                                                 * stroke cut into its first step, as an accent mark */
+            g_rect(x + 4, (t ? gy + (top - n) * rh : gy + (int32_t)DROW[n % NDRUM] * rh + 2) + 3, 2, (t ? rh - 1 : rh - 4) - 6, K_GROUND);
     }
     d_step_cursor(c16, gy, gh - 1, t ? (ui.len > pat_steps(ui.pat) - ui.cur ? pat_steps(ui.pat) - ui.cur : ui.len) : 1u);
     if (playing_here()) d_playhead(sq_step % NSTEP, gy, gh - 1, ui.rec);
@@ -3160,6 +3190,7 @@ static void app_main(void)
         midi_poll(0);
         if (take_mask && !take_ask && !(ui.rec && clk_run)) { take_ask = 1; redraw = 1; }   /* a take ended: KEEP IT */
         lesson_poll();
+        keys_poll();
         gm_poll();
         leds();
 

@@ -90,6 +90,11 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
   cursor moves on by the note length, so a chord lands on one step. At step 16 it stays: neither SELECT nor a note
   takes the cursor round to step 1.
+- Accents: a key held on for 450 ms in the editor makes the notes it put in LOUD (toast LOUD). A LOUD note plays half
+  as loud again (drums and pitched tracks alike) and has a stroke two dots wide cut into its first step. It is kept
+  with the song in the note's spare byte (`X_LOUD`), so no new song version. The FM-1's keys have no velocity, hence
+  the hold; pressing the key again takes the note away as ever, FX undoes it. `tests/scripts/accent.txt` and
+  `tests/accent_test.py` check it.
 - EDIT again, in the editor: the cursor stays on its step after a key (STAY shows at the bottom left; toast CURSOR
   STAYS), to try notes out. On BASS, LEAD or KEYS the first key down then takes the place of the notes that start on
   that step (keys held together still add, the same key again still takes its note away, FX undoes); on the drums
