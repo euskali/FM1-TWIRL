@@ -140,7 +140,7 @@ in the prototype). SELECT picks one on the sound's screen, in this order:
 | SYNC | SYNC | the synced saw, fuzzed |
 | MUTE | TAB | a trumpet with a straight mute: round as it starts, then a nasal OH |
 | REED | TAB | a saxophone: a breath, then its reed |
-| AAH | TAB | a ghostly sung AH: two of it 7 cents apart, beating slowly, and air from 2.5 to 9 kHz |
+| AAH | TAB | a ghostly sung AH: three of it, at the note and 7 cents either side (spread left and right), and air from 2.5 to 9 kHz |
 
 A **sound** is a wave, a slide (none, or one of four, the table `SLIDE`) and where its four shapes start from: one
 line of the table `SOUND`. A new sound costs a few bytes and no time. A track's own sound is kept in the song as its
@@ -564,7 +564,7 @@ overtones, as measured. Still no samples: a table is a sum of sines, its levels 
   record). That line, measured where its notes are held (A4 to D#5, 1:47 to 1:50): a strong first and second
   overtone (round, near a sine), little from 1.5 to 3 kHz, a bright airy hump from 3.5 to 7.5 kHz; and every note
   scooped up into from about a half step under, in about 40 ms (452 to 468 Hz for A#4). So a new wave, **AAH**
-  (TAB, a choir: the second timbre read twice, 7 cents apart, and air, noise between 2.5 and 9 kHz, all along) and
+  (TAB, a choir: the second timbre read three times, at the note, 7 cents sharp on the left and 7 cents flat on the right, and air, noise between 2.5 and 9 kHz, all along) and
   a new slide, the scoop (from 15/256 under, 1/4 of what is left a block). SEAL: AAH, the scoop, START 3, RING 2,
   BRIGHT 4, WOBBLE 2. Ten voices: 899 instructions a sample under valgrind (PIPES 642): about 1.5 ms on the FM-1,
   under the 2.9 ms line. MUTE stays a wave to pick.
@@ -576,3 +576,8 @@ overtones, as measured. Still no samples: a table is a sum of sines, its levels 
   had them keeps its own wave, VOX or SAWS, and shows NEW); VOX stays a wave to pick.
 - Also: the sound screen's picture of the wave's engine had no line for SYNC (it read past its table); each engine
   has one now.
+- **SEAL fuller** (Eric, 2026-12-14: "better but still thin"). More voices would not help: a voice is one note, and
+  the 16 are shared by the tracks for chords and overlaps. So each AAH note is fuller in itself: a third copy, 7
+  cents flat, the sharp copy on the left and the flat one on the right (a wide, steady chorus in stereo; in mono
+  the three still thicken), the two read at their nearest point (under the air, it is not heard) so ten voices cost
+  930 instructions a sample (899 before), and the middle overtones (1.3 to 3 kHz) 3 to 9 dB fuller.

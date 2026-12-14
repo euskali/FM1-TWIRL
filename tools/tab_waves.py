@@ -59,12 +59,13 @@ WAVES = {
     },
     "AAH": {
         # the ghostly "ah" line of a mid-80s dance hit, in the record (1:47 to 1:50, A4 to D#5, its notes where they
-        # are held), overtone by overtone: a strong first and second (a near-sine, round), little from 1.5 to 3 kHz,
-        # then a bright, airy hump from 3.5 to 7.5 kHz. A: the first of a note, rounder still
+        # are held), overtone by overtone: a strong first and second (a near-sine, round), the middle falling gently
+        # (there the notes differ, A#4's thin, D5's full: this is between them, as the thinner one sounded thin to
+        # Eric), then a bright, airy hump from 3.5 to 7.5 kHz. A: the first of a note, rounder still
         "A": [(400, 0), (900, -6), (1300, -14), (2000, -24), (3000, -32), (4000, -28), (6000, -34), (9000, -45),
               (16000, -65)],
-        "B": [(400, 0), (900, -3), (1300, -9), (1800, -16), (2300, -20), (2800, -24), (3300, -20), (3900, -13),
-              (4600, -14), (5500, -17), (6500, -18), (7500, -20), (9000, -28), (12000, -40), (16000, -55)],
+        "B": [(400, 0), (900, -3), (1300, -6), (1800, -9), (2300, -12), (2800, -15), (3300, -14), (3900, -12),
+              (4600, -13), (5500, -16), (6500, -18), (7500, -20), (9000, -28), (12000, -40), (16000, -55)],
     },
 }
 WAVES["REED"]["A"] = [(hz, db - (12 if hz > 2000 else 4 * max(0.0, (hz - 1000) / 1000))) for hz, db in WAVES["REED"]["B"]]
