@@ -19,7 +19,7 @@
  *   SELECT     moves (lane, step, slot)   ALGORITHM  the track   PRESETS  the pattern   OCT- OCT+  the track's octave
  *   KNOB 1-4   note length, tempo, sound, track level
  *   ENV        the selected track's sound, to shape: KNOB 1-4 are how it starts, how long it rings, how bright it
- *              is and how much it wobbles; PRESETS picks another sound
+ *              is and how much it wobbles; PRESETS picks another sound; LFO makes the wobble a siren's (and back)
  *   LFO        the songs, eight of them, a tile each; again: the one under the cursor is opened (a + : a new one).
  *              ARP held there erases a song, FX there brings the last one erased back, SEL there copies one
  *   GLO        the lessons: things to try one after the other, the hint line says each and its button blinks (the
@@ -55,11 +55,15 @@ static void clock_rt(uint32_t st);
 #define MAXN 64u                                /* notes a track in a pattern */
 #define CHAIN_MAX 16u
 #define NDRUM 6u
-#define NSND 23u
+#define NSND 24u
+#define MY0 40u                                 /* the sounds kept, MY 1..8, are 40..47 in song.snd: room for more
+                                                 * sounds before them without moving them again (from version 7) */
 #define KEY0 53u                                /* key 0 = F3 */
-#define SONG_VER 0x54570006u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
+#define SONG_VER 0x54570007u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
                                                  * a pattern of 1, 2 or 4 bars; 5: BOT, so MY 1..8 are 23..30; 6: five
-                                                 * tracks again, BELL gone, so each lane on the tracks is roomier) */
+                                                 * tracks again, BELL gone, so each lane on the tracks is roomier; 7:
+                                                 * SIREN, and MY 1..8 are MY0..: laid out as 6) */
+#define SONG_VER6 0x54570006u
 #define SONG_VER5 0x54570005u
 #define SONG_VER4 0x54570004u
 #define SONG_VER3 0x54570003u
@@ -201,12 +205,18 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "8888887777777676675756746742357888888877777776766757567467423578",   /* AAH */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
-typedef struct { int16_t bend; uint8_t glide; } slide_t;
-static const slide_t SLIDE[] = {{0, 0}, {768, 3}, {-128, 4}, {768, 6}, {-128, 5}, {-15, 2}};   /* none; from two octaves
-                                                 * up, down at once; from an octave down, up at once; down slowly; up
-                                                 * slowly; a scoop: from a half step under, up in about 40 ms (as a
-                                                 * voice finds its note) */
+typedef struct { int16_t bend; uint8_t glide, siren; } slide_t;
+static const slide_t SLIDE[] = {                /* none; from two octaves up, down at once; from an octave down, up at
+                                                 * once; down slowly; up slowly; a scoop: from a half step under, up in
+                                                 * about 40 ms (as a voice finds its note). Then the six again with the
+                                                 * siren: WOBBLE slow and wide (LFO on the sound's screen) */
+    {0, 0, 0}, {768, 3, 0}, {-128, 4, 0}, {768, 6, 0}, {-128, 5, 0}, {-15, 2, 0},
+    {0, 0, 1}, {768, 3, 1}, {-128, 4, 1}, {768, 6, 1}, {-128, 5, 1}, {-15, 2, 1},
+};
 #define NSLIDE (sizeof SLIDE / sizeof SLIDE[0])
+#define NSLIDE1 (NSLIDE / 2u)                   /* (the slides themselves; + NSLIDE1: with the siren) */
+typedef char siren_ok[NSLIDE1 == 6u ? 1 : -1];   /* (SIREN, below, is on 6) */
+#define SIREN_INC 24932000u                     /* the siren's wobble: once a second (a block is 256 frames) */
 typedef struct { const char *name; uint8_t wave, slide, shp[4]; } sound_t;
 static const sound_t SOUND[] = {
     /*                               start ring bright wobble */
@@ -238,6 +248,8 @@ static const sound_t SOUND[] = {
     {"BOT",   WV_SYNC,   0, {1, 2, 4, 0}},      /* the sync saw, quick in: the fuzzy, talking synth riff of mid-2000s
                                                  * French robot rock (built from how that kind of patch is made:
                                                  * oscillator sync swept by an envelope, then distortion, 2026-12-14) */
+    {"SIREN", WV_SOFT,   6, {1, 4, 6, 7}},      /* the flute, its pitch going up and down a quarter, once a second (6:
+                                                 * no slide, the siren's wobble) */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
 
@@ -252,7 +264,7 @@ static mysnd_t mysnd = {MY_VER, {{0}}};
 static uint8_t mysnd_dirty;
 static int snd_listed(uint32_t i)               /* in PRESETS' list: the twenty, and the kept ones */
 {
-    return i < NSND || (i < NSND + NMY && mysnd.s[i - NSND].used);
+    return i < NSND || (i >= MY0 && i < MY0 + NMY && mysnd.s[i - MY0].used);
 }
 static void snd_pick(uint32_t t, uint32_t i)    /* a sound chosen: its wave, its slide, its own shape */
 {
@@ -261,13 +273,13 @@ static void snd_pick(uint32_t t, uint32_t i)    /* a sound chosen: its wave, its
     song.snd[t] = (uint8_t)i;
     if (i < NSND) { song.wav[t] = SOUND[i].wave; song.sld[t] = SOUND[i].slide; for (k = 0; k < 4u; k++) song.shp[t][k] = SOUND[i].shp[k]; }
     else {
-        const mine_t *m = &mysnd.s[i - NSND];
+        const mine_t *m = &mysnd.s[i - MY0];
         song.wav[t] = m->wave; song.sld[t] = m->slide; for (k = 0; k < 4u; k++) song.shp[t][k] = m->shp[k];
     }
 }
 static uint32_t snd_next(uint32_t i, int32_t d) /* PRESETS' list, d on from i (round: from the last to the first) */
 {
-    uint32_t n = NSND + NMY, k;
+    uint32_t n = MY0 + NMY, k;
     for (; d; d += d > 0 ? -1 : 1)
         for (k = 0; k < n; k++) { i = d > 0 ? (i + 1u) % n : (i + n - 1u) % n; if (snd_listed(i)) break; }
     return i;
@@ -279,8 +291,8 @@ static const char *snd_name(uint32_t t)         /* what a track's sound is calle
     static char my[8] = "MY 1";
     uint32_t i = song.snd[t];
     if (i < NSND) return song.wav[t] == SOUND[i].wave && song.sld[t] == SOUND[i].slide ? SOUND[i].name : "NEW";
-    if (i < NSND + NMY && mysnd.s[i - NSND].used && song.wav[t] == mysnd.s[i - NSND].wave && song.sld[t] == mysnd.s[i - NSND].slide) {
-        my[3] = (char)('1' + (i - NSND));
+    if (i >= MY0 && i < MY0 + NMY && mysnd.s[i - MY0].used && song.wav[t] == mysnd.s[i - MY0].wave && song.sld[t] == mysnd.s[i - MY0].slide) {
+        my[3] = (char)('1' + (i - MY0));
         return my;
     }
     return "NEW";
@@ -365,7 +377,7 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
     for (i = 0; i < NPAT; i++)
         if (g->bars[i] != 1u && g->bars[i] != 2u && g->bars[i] != 4u) return 0;
     for (t = 0; t < NTRK; t++)
-        if (g->scale >= NSCALE || g->swing > SWING_MAX || g->snd[t] >= NSND + NMY || g->wav[t] >= NWAVE || g->sld[t] >= NSLIDE || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
+        if (g->scale >= NSCALE || g->swing > SWING_MAX || (g->snd[t] >= NSND && (g->snd[t] < MY0 || g->snd[t] >= MY0 + NMY)) || g->wav[t] >= NWAVE || g->sld[t] >= NSLIDE || g->lvl[t] > 8u || g->oct[t] < -3 || g->oct[t] > 2) return 0;
     for (t = 0; t < NTRK; t++)
         for (i = 0; i < 4u; i++)
             if (g->shp[t][i] > 8u) return 0;
@@ -381,10 +393,15 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
         }
     return 1;
 }
+static uint8_t my_now(uint32_t i, uint32_t my0)  /* a sound kept, MY 1..8, from where a song kept before had them */
+{
+    return (uint8_t)(i >= my0 && i < my0 + NMY ? MY0 + (i - my0) : i);
+}
 static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One kept before is made a song of now:
-                                                 * version 4 or 5 (six tracks) loses BELL, the sixth; version 3 (four
-                                                 * tracks, a bar a pattern; version 2: also before waves, given its
-                                                 * sounds' own wave and slide) gets PAD empty, as a new song has it */
+                                                 * version 6 has MY 1..8 at 23..30; version 4 or 5 (six tracks) loses
+                                                 * BELL, the sixth; version 3 (four tracks, a bar a pattern; version 2:
+                                                 * also before waves, given its sounds' own wave and slide) gets PAD
+                                                 * empty, as a new song has it */
 {
     uint32_t t, i, k;
     song3_t *o = &old_song.o3;
@@ -392,6 +409,10 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
     if (!slot_load(j, g, sizeof *g)) {
         if (g->scale >= NSCALE) g->scale = 0;
         if (g->swing > SWING_MAX) g->swing = 0;
+        if (g->ver == SONG_VER6) {              /* (laid out as now; kept before SIREN) */
+            for (t = 0; t < NTRK; t++) g->snd[t] = my_now(g->snd[t], 23u);
+            g->ver = SONG_VER;
+        }
         return g->ver == SONG_VER && song_ok(g) ? 0 : -1;
     }
     if (!slot_load(j, v, sizeof *v)) {           /* six tracks: all but BELL, as they were */
@@ -401,7 +422,7 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
         song_init(g);
         g->tempo = v->tempo; g->chain_len = v->chain_len; g->scale = v->scale >= NSCALE ? 0 : v->scale;
         for (t = 0; t < NTRK; t++) {
-            g->snd[t] = v->snd[t]; g->lvl[t] = v->lvl[t]; g->oct[t] = v->oct[t]; g->wav[t] = v->wav[t]; g->sld[t] = v->sld[t];
+            g->snd[t] = my_now(v->snd[t], 23u); g->lvl[t] = v->lvl[t]; g->oct[t] = v->oct[t]; g->wav[t] = v->wav[t]; g->sld[t] = v->sld[t];
             for (k = 0; k < 4u; k++) g->shp[t][k] = v->shp[t][k];
         }
         for (i = 0; i < CHAIN_MAX; i++) g->chain[i] = v->chain[i];
@@ -427,7 +448,7 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
     song_init(g);                               /* (the new tracks as a new song has them) */
     g->tempo = o->tempo; g->chain_len = o->chain_len; g->scale = o->scale >= NSCALE ? 0 : o->scale;
     for (t = 0; t < NTRK3; t++) {
-        g->snd[t] = o->snd[t] >= 20u ? (uint8_t)(o->snd[t] + NSND - 20u) : o->snd[t];   /* (MY 1..8 were 20..27) */ g->lvl[t] = o->lvl[t]; g->oct[t] = o->oct[t]; g->wav[t] = o->wav[t]; g->sld[t] = o->sld[t];
+        g->snd[t] = my_now(o->snd[t], 20u);     /* (MY 1..8 were 20..27) */ g->lvl[t] = o->lvl[t]; g->oct[t] = o->oct[t]; g->wav[t] = o->wav[t]; g->sld[t] = o->sld[t];
         for (k = 0; k < 4u; k++) g->shp[t][k] = o->shp[t][k];
     }
     for (i = 0; i < CHAIN_MAX; i++) g->chain[i] = o->chain[i];
@@ -476,6 +497,8 @@ typedef struct {
     uint8_t on, snd, var, note, trk, live, rls, wob, ring, bk;  /* snd: the engine; var: the sound's turn of it; bk: the slide's speed */
     uint8_t tb;                                 /* S_TAB: which octave's tables */
     uint32_t ph3;                               /* S_TAB's choir: its third copy's phase */
+    uint32_t lph;                               /* the siren: its own wobble's phase, from the note's start */
+    uint8_t siren;                              /* the wobble is the siren's: slow and wide */
 } voice_t;
 static voice_t voice[NV];
 static uint32_t nv_use = NV_USE;
@@ -559,6 +582,7 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
     p->ring = (uint8_t)rg;
     p->wob = (uint8_t)wb;
     p->bq = sl->bend; p->bk = sl->glide;
+    p->siren = sl->siren; p->lph = 0;
     p->tone2 = 0;
     switch (snd) {
     case S_BEEP: p->tone = BR_BEEP[br]; break;
@@ -596,6 +620,7 @@ static void voice_block(voice_t *v)             /* once a block: what moves slow
 {
     static const uint8_t BELL_SH[9] = {2, 3, 3, 4, 5, 5, 6, 6, 7};      /* the bell's ring: its level falls by 1/2^n a block */
     if (v->wait) return;
+    if (v->siren) v->lph += SIREN_INC;
     if (v->bq) v->bq -= (v->bq >> v->bk) + (v->bq > 0);    /* the slide: a part of what is left, and always at least 1 */
     if (v->snd == S_BELL) {
         uint32_t sh = BELL_SH[v->ring];
@@ -633,8 +658,11 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
         inc += (inc >> 8) * (uint32_t)v->bq;    /* (unsigned: a slide from below wraps to a subtraction) */
         inc2 = voice_inc2(v, inc);
     }
-    if (v->wob) {                               /* the wobble: the pitch up and down, 5.2 times a second, for this block */
-        inc += (uint32_t)(((int32_t)(inc >> 15) * sine(lfo_ph)) >> (12u - v->wob));   /* (4, the flute's own: 7 cents) */
+    if (v->wob) {                               /* the wobble: the pitch up and down, 5.2 times a second, for this block;
+                                                 * the siren's once a second, from the note's start, eight times as wide
+                                                 * (at 7, SIREN's: a quarter of the pitch either way) */
+        if (v->siren) inc += (uint32_t)(((int32_t)(inc >> 15) * sine(v->lph)) >> (9u - v->wob));
+        else inc += (uint32_t)(((int32_t)(inc >> 15) * sine(lfo_ph)) >> (12u - v->wob));   /* (4, the flute's own: 7 cents) */
         inc2 = voice_inc2(v, inc);
     }
     switch (v->snd) {
@@ -1734,7 +1762,7 @@ static void key_up(uint32_t k)
 static int snd_mine(uint32_t t)                 /* a track's sound is one kept, and called so: which (0..7), else -1 */
 {
     uint32_t i = song.snd[t];
-    return t && i >= NSND && snd_name(t)[0] == 'M' ? (int)(i - NSND) : -1;
+    return t && i >= MY0 && snd_name(t)[0] == 'M' ? (int)(i - MY0) : -1;
 }
 static void sound_keep(uint32_t t)              /* SAVE on the sound's screen: kept as one of MY 1..8 (in its own place
                                                  * again, if it is one of them), so any song can have it */
@@ -1743,13 +1771,13 @@ static void sound_keep(uint32_t t)              /* SAVE on the sound's screen: k
     uint32_t n, k;
     int m = snd_mine(t);
     if (m >= 0) n = (uint32_t)m;
-    else if (song.snd[t] >= NSND && song.snd[t] < NSND + NMY && !mysnd.s[song.snd[t] - NSND].used) n = song.snd[t] - NSND;
+    else if (song.snd[t] >= MY0 && song.snd[t] < MY0 + NMY && !mysnd.s[song.snd[t] - MY0].used) n = song.snd[t] - MY0;
     else for (n = 0; n < NMY && mysnd.s[n].used; n++) {}
     lesson_did(LE_KEEP);
     if (n >= NMY) { say("ERASE ONE FIRST", TK_WARN); return; }   /* (all eight kept: ARP held erases one) */
     mysnd.s[n].used = 1; mysnd.s[n].wave = song.wav[t]; mysnd.s[n].slide = song.sld[t];
     for (k = 0; k < 4u; k++) mysnd.s[n].shp[k] = song.shp[t][k];
-    song.snd[t] = (uint8_t)(NSND + n);
+    song.snd[t] = (uint8_t)(MY0 + n);
     mysnd_dirty = 1;
     edited();
     if (m >= 0) put(put_u(put(s, "MY "), n + 1u), " SAVED");
@@ -1914,7 +1942,15 @@ static void btn_press(uint32_t b)
         else if (gone_ok) job_ask(JOB_BACK, 0);
         else say("NOTHING TO UNDO", TK_WARN);
         break;
-    case BTN_LFO:                               /* the songs; again: the one under the cursor is opened */
+    case BTN_LFO:                               /* the songs; again: the one under the cursor is opened. On the sound's
+                                                 * screen: the wobble, quick or the siren's (slow and wide) */
+        if (ui.view == V_SOUND && ui.trk) {
+            uint32_t t = ui.trk, sl = song.sld[t] % NSLIDE;
+            song.sld[t] = (uint8_t)(sl >= NSLIDE1 ? sl - NSLIDE1 : sl + NSLIDE1);
+            edited();
+            say(song.sld[t] >= NSLIDE1 ? "SIREN WOBBLE" : "QUICK WOBBLE", TK_INFO);
+            break;
+        }
         if (ui.view != V_SONGS) { ui.view = V_SONGS; ui.sng = prefs.cur; }
         else if (ui.sng == prefs.cur) ui.view = V_TRACKS;
         else job_ask(JOB_OPEN, ui.sng);
@@ -2644,7 +2680,7 @@ static void draw_sound(void)                    /* a track's sound: its name and
         int32_t xc = 30 + 60 * (int32_t)c;
         for (i = 0; i < 8u; i++)
             g_block(xc - 18, 40 + 16 * (7 - (int32_t)i), 36, 14, i < song.shp[t][c] ? TCOL[t] : K_OUTLINE, 1);
-        g_text_c(&TW_TINY, xc, 172, SHNAME[c], K_TEXT_2);
+        g_text_c(&TW_TINY, xc, 172, c == SH_WOBBLE && song.sld[t] % NSLIDE >= NSLIDE1 ? "SIREN" : SHNAME[c], K_TEXT_2);   /* (LFO) */
         s[0] = (char)('1' + c);
         g_text_c(&TW_SMALL, xc, 184, s, K_TEXT);
     }
@@ -2726,7 +2762,7 @@ static void leds(void)
     fm1_led_key(BTN_PLAY, clk_run && fm1_ms - beat_t > 90u);
     fm1_led_key(BTN_GLO, lesson_on || ui.view == V_LESSONS || ui.view == V_GAME);
     fm1_led_key(BTN_ENV, ui.view == V_SOUND);
-    fm1_led_key(BTN_LFO, ui.view == V_SONGS);
+    fm1_led_key(BTN_LFO, ui.view == V_SONGS || (ui.view == V_SOUND && ui.trk && song.sld[ui.trk] % NSLIDE >= NSLIDE1));   /* (the siren) */
     if (lesson_on) {                            /* a lesson: the button it asks for blinks; for the keys, they glow: all
                                                  * of them, or the white ones that play the drum it asks for */
         const char *a, *b;

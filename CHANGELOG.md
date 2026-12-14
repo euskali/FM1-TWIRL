@@ -23,8 +23,11 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
   a fuzz. BRIGHT sets how far the sweep goes. PRESETS finds it after SAX.
 - **Swing.** On the song screen KNOB 3 swings the song: SWING 1 (a little), 2 (a shuffle) or 3 (hard). The second
   eighth of each beat comes late, so hats on the eighths bounce; it shows under the tempo. Songs from before have none.
-- Songs are kept as version 6. Songs from 0.1 and before open as they were, with PAD empty; songs kept with six
-  tracks open without BELL; songs kept before BOT keep their own sounds (MY 1 to 8) by name.
+- **A siren, and a job for LFO.** On the sound screen LFO turns the wobble into a siren: slow (once a second) and
+  wide (WOBBLE 7 swings a quarter of the pitch each way); LFO again turns it back. The WOBBLE column says SIREN while
+  it is on. A new sound, SIREN, has it ready. Elsewhere LFO still opens the songs.
+- Songs are kept as version 7. Songs from 0.1 and before open as they were, with PAD empty; songs kept with six
+  tracks open without BELL; songs kept before BOT or before SIREN keep their own sounds (MY 1 to 8) by name.
 
 ## 0.1
 

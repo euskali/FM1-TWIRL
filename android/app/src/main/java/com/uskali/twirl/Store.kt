@@ -81,7 +81,8 @@ class Song private constructor(val bytes: ByteArray, private val l: Layout) {
     }
 
     companion object {
-        const val VER = 0x54570006                  // (6: five tracks again, BELL gone)
+        const val VER = 0x54570007                  // (7: SIREN, MY 1..8 at 40..47; laid out as 6)
+        const val VER6 = 0x54570006                 // (6: five tracks again, BELL gone)
         const val VER5 = 0x54570005                 // (5: BOT, so MY 1..8 are 23..30; laid out as 4)
         const val VER4 = 0x54570004
         const val VER3 = 0x54570003
@@ -100,7 +101,7 @@ class Song private constructor(val bytes: ByteArray, private val l: Layout) {
             if (data == null) return null
             val ver = Store.le(data, 0)
             val l = when {
-                data.size == SIZE && ver == VER -> L6
+                data.size == SIZE && (ver == VER || ver == VER6) -> L6
                 data.size == SIZE4 && (ver == VER5 || ver == VER4) -> L4
                 data.size == SIZE3 && ver == VER3 -> L3
                 data.size == SIZE2 && ver == VER2 -> L3

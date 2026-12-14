@@ -1,7 +1,7 @@
 # Switched off and on, the second of three runs that share what is saved (DINGHY_STORE; tests/run_tests.sh): the
 # first is soundl.txt, which ends with MAKE A SOUND done and LEAD's sound a shaped flute. Here: GLO ends the first
 # lesson (it is not done, so it started), GLO shows the lessons: DONE is on MAKE A SOUND still. HOME, ENV: LEAD's
-# sound is the flute as it was left. Then LFO, SELECT to 3, LFO: a new song; EDIT and a key put a note in it, and
+# sound is the flute as it was left. Then HOME (on the sound's screen LFO is the siren), LFO, SELECT to 3, LFO: a new song; EDIT and a key put a note in it, and
 # it is left open, long enough to be kept. (buttons: 4 ENV, 5 LFO, 6 EDIT, 7 GLO, 8 HOME; encoders: 0 SELECT;
 # keys: bit 7 = C4)
 300 btn 7
@@ -10,6 +10,7 @@
 1900 btn 8
 2000 btn 4
 2200 shot
+2250 btn 8
 2300 btn 5
 2400 enc 0 2
 2500 btn 5

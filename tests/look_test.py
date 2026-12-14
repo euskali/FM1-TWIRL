@@ -44,6 +44,7 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "take": {5600: "take-ask", 7200: "take-toss"},
     "scale": {1900: "scale-song", 3900: "scale-edit"},
     "swing": {1900: "swing-song"},
+    "siren": {1900: "siren", 3400: "siren-quick"},
     "grooves": {2100: "groove-rock", 3700: "groove-funk", 5300: "groove-undo"},
     # a lesson with no room in the song: the lessons, MAKE A BEAT under the cursor (ALGORITHM); started in a new song;
     # the songs: the demo kept in place 1, the new one open in place 2
