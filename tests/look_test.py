@@ -10,7 +10,7 @@ in build/host/look for a look.
 
     python3 tests/look_test.py            after tests/scripts/look.txt: the screens that stand still
     python3 tests/look_test.py lesson     after tests/scripts/lesson.txt: the first lesson, gone through step by step
-    python3 tests/look_test.py beat       ... beat.txt, songl.txt, soundl.txt: the other three lessons; songs.txt: more
+    python3 tests/look_test.py beat       ... beat.txt, songl.txt, soundl.txt, recl, mine, bassl, tunel: the other lessons; songs.txt: more
                                           than one song; rec.txt: the count-in; new.txt: back to new
 """
 import sys
@@ -60,6 +60,13 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "keep2": {1800: "songs-two"},
     # playing along: PLAY ALONG under the lessons; the tunes; TWINKLE counted in; two caught; three; the fourth missed;
     # stopped; YOUR SONG gone through, none caught
+    # MY SONGS: started; the cursor on a free place; a note in the new song; the cursor back on the first; it open
+    # again; the lessons, DONE on it
+    "mine": {2000: "mine-1", 3300: "mine-3", 5200: "mine-5", 5500: "mine-7", 7000: "mine-8", 9000: "lessons-mine"},
+    # BASS AND BEAT: started; the drums open; a beat in, the bass open with its boxes; the four notes; the lessons
+    "bassl": {2000: "bassl-1", 3200: "bassl-2", 5600: "bassl-4", 6600: "bassl-8", 8800: "lessons-bassl"},
+    # A TUNE ON TOP: started; the song's screen; HAPPY, LEAD to pick; four notes on LEAD; the lessons, DONE on it
+    "tunel": {2000: "tunel-1", 3200: "tunel-2", 4600: "tunel-4", 5700: "tunel-6", 8300: "lessons-tunel"},
     "along": {1600: "lessons-along", 1900: "tunes", 2300: "along-count", 5700: "along-caught", 6900: "along-3",
               7400: "along-miss", 7700: "tunes-twinkle", 49000: "tunes-done"},
     # six tracks and long patterns: A two bars; PAD's second bar, a note put in; the tracks on that bar; playing it;

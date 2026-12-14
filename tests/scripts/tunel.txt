@@ -1,0 +1,32 @@
+# The lesson A TUNE ON TOP, start to end: GLO ends the first lesson, GLO shows the lessons, SELECT to the eighth, GLO
+# starts it; SELECT to BASS. SEQ; KNOB 4 to HAPPY; HOME; SELECT to LEAD; EDIT; four keys (C4 D4 E4 G4); PLAY, PLAY;
+# SAVE: WELL DONE. The stills on the way are compared dot for dot by tests/look_test.py tunel.
+# (buttons: 6 EDIT, 7 GLO, 8 HOME, 9 SAVE, 11 SEQ, 12 PLAY; encoders: 0 SELECT, 5 KNOB 4; keys: bits 7 9 11 14 = C4 D4 E4 G4)
+300 btn 7
+1600 btn 7
+1700 enc 0 7
+1800 btn 7
+1900 enc 0 -1
+2000 shot
+3100 btn 11
+3200 shot
+3300 enc 5 1
+3400 btn 8
+4600 shot
+4700 enc 0 1
+4800 btn 6
+4900 keys 0x80
+5000 keys 0
+5100 keys 0x200
+5200 keys 0
+5300 keys 0x800
+5400 keys 0
+5500 keys 0x4000
+5600 keys 0
+5700 shot
+5800 btn 12
+6600 btn 12
+6700 btn 9
+6900 btn 7
+8300 shot
+8500 end

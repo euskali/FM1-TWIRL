@@ -5,6 +5,11 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Three more lessons.** MY SONGS: the songs' screen, a new song in a free place, a note in it, then back to the
+  one before. BASS AND BEAT: a ready-made beat with KNOB 4, then a bass note on 1 2 3 4 (boxes show where; the cursor
+  moves on a beat each time). A TUNE ON TOP: HAPPY notes on the song's screen, LEAD, four keys, hear it all, SAVE.
+  The lessons' screen has narrower rows so all eight and PLAY ALONG fit.
+
 - **Five tracks.** PAD joins DRUM, BASS, LEAD and KEYS: one more pitched track with its own sound (MOON to start),
   chords, scales and level. ALGORITHM and SELECT go through all five. Each pitched lane on the tracks screen is 28 dots
   high, so pitches and chords read clearly. (A sixth, BELL, was tried and taken out: six looked squished.)

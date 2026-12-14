@@ -187,7 +187,7 @@ SET = """(name) => {
   }
   // playing along (tests/scripts/along.txt): PLAY ALONG under the lessons; the tunes; TWINKLE counted in; two caught;
   // three; the fourth missed; stopped (the tunes, TWINKLE under the cursor); YOUR SONG gone through, none caught
-  if (name === 'lessons-along') Object.assign(ui, {view:'lessons', lsn:5});
+  if (name === 'lessons-along') Object.assign(ui, {view:'lessons', lsn:8});
   if (name === 'tunes' || name === 'tunes-twinkle' || name === 'tunes-done') ui.view = 'game';
   if (name === 'tunes-twinkle') ui.gm = 1;
   if (name === 'tunes-done') { f.gm.of[0] = 28; }
@@ -211,6 +211,51 @@ SET = """(name) => {
       if (name === 'long-playing') Object.assign(f.play, {on:true, vStep:20, vPat:0});
     }
   }
+  // MY SONGS (tests/scripts/mine.txt): started; the songs, the cursor on 3; a new song in 3, C4 put in on LEAD; the
+  // songs, the cursor back on 1; song 1 open again; over: the lessons, DONE on it
+  if (name.indexOf('mine-') === 0 || name === 'lessons-mine') {
+    const three = f.newSong();
+    if (name !== 'mine-1' && name !== 'mine-3') shelf.songs[0] = f.demoSong();
+    if (name === 'mine-1') o.toast = ['MY SONGS', 'info'];
+    if (name === 'mine-3') Object.assign(ui, {view:'songs', sng:2});
+    if (name === 'mine-5') {
+      shelf.cur = 2; f.song = three; Object.assign(ui, {view:'edit', tr:2, cur:0});
+      f.frame({}); f.keyDown(7); f.keyUp(7);
+    }
+    if (name === 'mine-7' || name === 'mine-8') {
+      three.p[0].t[2].push({s:0, l:2, n:60});
+      if (name === 'mine-7') { shelf.cur = 2; f.song = three; Object.assign(ui, {view:'songs', sng:0}); }
+      else shelf.songs[2] = three;
+    }
+    song = f.song;
+    if (name === 'lessons-mine') { shelf.learnt = 32; ui.view = 'lessons'; }
+    else les(5, {'mine-1':0, 'mine-3':2, 'mine-5':4, 'mine-7':6, 'mine-8':7}[name]);
+  }
+  // BASS AND BEAT (tests/scripts/bassl.txt): started, in pattern C; its drums open; ROCK put in, the bass open: boxes on
+  // 1 2 3 4; C on each beat (C2: BASS is two octaves down); over: the lessons, DONE on it
+  if (name.indexOf('bassl-') === 0 || name === 'lessons-bassl') {
+    Object.assign(ui, {pat:2, tr:0, cur:0, len:4});
+    if (name === 'bassl-1') o.toast = ['BASS AND BEAT', 'info'];
+    if (name !== 'bassl-1') ui.view = 'edit';
+    if (name === 'bassl-4' || name === 'bassl-8') { f.turn('K4', 1); f.turn('ALGORITHM', 1); f.frame({}); }
+    if (name === 'bassl-8') for (let i = 0; i < 4; i++) { f.keyDown(7); f.keyUp(7); }
+    if (name === 'lessons-bassl') { shelf.learnt = 64; ui.view = 'lessons'; }
+    else les(6, {'bassl-1':0, 'bassl-2':1, 'bassl-4':5, 'bassl-8':6}[name]);
+  }
+  // A TUNE ON TOP (tests/scripts/tunel.txt): started, BASS picked; the song's screen; HAPPY, back to the tracks; LEAD's
+  // editor, C4 D4 E4 G4 played (in HAPPY's notes); over: the lessons, DONE on it
+  if (name.indexOf('tunel-') === 0 || name === 'lessons-tunel') {
+    ui.tr = 1;
+    if (name === 'tunel-1') o.toast = ['A TUNE ON TOP', 'info'];
+    if (name === 'tunel-2') ui.view = 'song';
+    if (name === 'tunel-4' || name === 'tunel-6') song.scale = 1;
+    if (name === 'tunel-6') {
+      Object.assign(ui, {view:'edit', tr:2, cur:0}); f.frame({});
+      for (const k of [7, 9, 11, 14]) { f.keyDown(k); f.keyUp(k); }
+    }
+    if (name === 'lessons-tunel') { shelf.learnt = 128; ui.view = 'lessons'; }
+    else les(7, {'tunel-1':0, 'tunel-2':1, 'tunel-4':3, 'tunel-6':5}[name]);
+  }
   // back to new (tests/scripts/new.txt)
   if (name === 'like-new') { les(0, 0); o.toast = ['LIKE NEW', 'danger']; }
   return f.frame(o);
@@ -224,7 +269,10 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
          "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "kit", "groove-rock", "groove-funk", "groove-undo",
          "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done",
-         "long-song", "long-edit", "long-tracks", "long-playing"]
+         "long-song", "long-edit", "long-tracks", "long-playing",
+         "mine-1", "mine-3", "mine-5", "mine-7", "mine-8", "lessons-mine",
+         "bassl-1", "bassl-2", "bassl-4", "bassl-8", "lessons-bassl",
+         "tunel-1", "tunel-2", "tunel-4", "tunel-6", "lessons-tunel"]
 
 
 def main():

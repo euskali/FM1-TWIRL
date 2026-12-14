@@ -9,8 +9,8 @@ Last updated 2026-12-14 (the first hardware run and the voice test done; swing).
 
 - The tracker runs: five tracks (long patterns of up to four bars as an option), eight patterns, a song of 16 bars, step entry, recording, undo, saving, a drum
   kit and twenty sounds, each track's shaped with four knobs (ENV).
-- Five lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG,
-  MAKE A SOUND and RECORD A TUNE. GLO shows them.
+- Eight lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG,
+  MAKE A SOUND, RECORD A TUNE, MY SONGS, BASS AND BEAT and A TUNE ON TOP. GLO shows them.
 - Eight songs, picked from a screen of tiles (LFO); a new one in any free place; erase, and a way back.
 - A count-in and a click for recording.
 - Twirl for MustacheOS (`android/`): the songs backed up to an Android player, played there by the firmware itself,
@@ -98,8 +98,9 @@ Roughly in order of how much they add for how much they cost.
 
 - [x] More lessons, chosen from a list: MAKE A BEAT and MAKE A SONG.
 - [x] A lesson on recording: RECORD A TUNE.
-- [ ] More lessons still: the songs' screen; a bass line under a beat; a tune over both. A lesson is a table of
-      steps, and the lessons' screen has room for one more. (S each)
+- [x] More lessons still: MY SONGS (the songs' screen: a new song, then back to the old one), BASS AND BEAT (a
+      ready-made beat, then a bass note on each beat into boxes) and A TUNE ON TOP (HAPPY notes, then a tune on LEAD).
+      The lessons' screen has narrower rows so all eight and PLAY ALONG fit; eight is as many as the saved bits hold.
 - [x] **Shaping sounds, and a lesson on it.** ENV opens a track's sound; the four knobs are how fast a note
       starts, how long it rings, how bright it is, how much it wobbles; MAKE A SOUND teaches them one at a time.
       Done ahead of step 1, so it has the same standing as the rest of the sound: measured, not heard.
