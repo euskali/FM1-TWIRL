@@ -7,7 +7,7 @@ Last updated 2026-12-03 (Twirl for MustacheOS).
 
 ## Where Twirl stands
 
-- The tracker runs: six tracks (long patterns of up to four bars as an option), eight patterns, a song of 16 bars, step entry, recording, undo, saving, a drum
+- The tracker runs: five tracks (long patterns of up to four bars as an option), eight patterns, a song of 16 bars, step entry, recording, undo, saving, a drum
   kit and twenty sounds, each track's shaped with four knobs (ENV).
 - Five lessons: FIRST STEPS (the controls; by itself until it has been finished once), MAKE A BEAT, MAKE A SONG,
   MAKE A SOUND and RECORD A TUNE. GLO shows them.
@@ -42,7 +42,7 @@ The aim: Twirl boots, plays and saves on a real unit, and comes off again.
       it should; the FM-1 has the last word. (S to M)
       **The voice test** does it with numbers: FX held while switching on, then KNOB 1 for how many voices (up to
       24), KNOB 2 for the sound, PLAY for the drums on top. Find, for the dearest sound with the drums, the most
-      voices whose WORST stays under 50 and BROKE UP at 0; that is how many the six tracks can share (`NV_USE`).
+      voices whose WORST stays under 50 and BROKE UP at 0; that is how many the tracks can share (`NV_USE`).
 - [ ] **Screen speed:** a view is drawn whole and sent on every step. At 200 BPM that is a full screen every 75 ms.
       If it lags or the keys feel slow, redraw only what moved: the playhead's column, the lane that changed. (M)
 - [ ] Saving: make a song, switch off, switch on. Then the same after an install of another firmware and back. (S)
@@ -107,7 +107,7 @@ Roughly in order of how much they add for how much they cost.
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
 - [ ] Swing. (S)
-- [x] Long patterns: 1, 2 or 4 bars, an advanced option (OCT- and OCT+ together); six tracks (PAD, BELL).
+- [x] Long patterns: 1, 2 or 4 bars, an advanced option (OCT- and OCT+ together); five tracks (PAD; a sixth, BELL, taken out again 2026-12-14 as six looked squished).
       (2026-12-06)
 - [ ] **Fuller FM voices.** Five of the twenty sounds are two sines, one bending the other. The FM-1 is an FM
       synth with more of them a voice; a fuller voice with a few named sounds, not an editor, if the chip has the

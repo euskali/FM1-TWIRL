@@ -47,7 +47,7 @@ static void clock_rt(uint32_t st);
 #include "platform.c"
 
 /* ---- the song */
-#define NTRK 6u                                 /* 0 the drums, 1..5 pitched */
+#define NTRK 5u                                 /* 0 the drums, 1..4 pitched */
 #define NPAT 8u
 #define NSTEP 16u                               /* steps a bar (a pattern is 1, 2 or 4 bars: pat_steps) */
 #define MAXBAR 4u
@@ -57,8 +57,10 @@ static void clock_rt(uint32_t st);
 #define NDRUM 6u
 #define NSND 23u
 #define KEY0 53u                                /* key 0 = F3 */
-#define SONG_VER 0x54570005u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
-                                                 * a pattern of 1, 2 or 4 bars; 5: BOT, so MY 1..8 are 23..30) */
+#define SONG_VER 0x54570006u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
+                                                 * a pattern of 1, 2 or 4 bars; 5: BOT, so MY 1..8 are 23..30; 6: five
+                                                 * tracks again, BELL gone, so each lane on the tracks is roomier) */
+#define SONG_VER5 0x54570005u
 #define SONG_VER4 0x54570004u
 #define SONG_VER3 0x54570003u
 #define SONG_VER2 0x54570002u
@@ -93,7 +95,18 @@ typedef struct {
     pat3_t p[NPAT];
     uint8_t wav[NTRK3], sld[NTRK3];
 } song3_t;
-static song3_t song3 __attribute__((section(".pool")));   /* (one read, to be made a song of now) */
+/* songs of version 4 and 5: six tracks (BELL the sixth), laid out as song_t but for that */
+#define NTRK5 6u
+typedef struct { uint8_t cnt[NTRK5]; note_t n[NTRK5][MAXN]; } pat5_t;
+typedef struct {
+    uint32_t ver;
+    uint8_t tempo, chain_len, snd[NTRK5], lvl[NTRK5];
+    int8_t oct[NTRK5];
+    uint8_t scale, rsv, shp[NTRK5][4], chain[CHAIN_MAX], bars[NPAT];
+    pat5_t p[NPAT];
+    uint8_t wav[NTRK5], sld[NTRK5];
+} song5_t;
+static union { song3_t o3; song5_t o5; } old_song __attribute__((section(".pool")));   /* (one read, to be made a song of now) */
 
 /* scales: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the scale's note just
  * below it, so whatever is played fits; the keys in it glow, and the editor's rows in it are the lighter ones. All of
@@ -123,7 +136,7 @@ static song_t spare __attribute__((section(".pool")));  /* a second song: one re
                                                          * last (FX on the songs' screen brings it back) */
 static uint8_t gone_ok, gone_slot, set_dirty;
 
-static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD", "BELL"};
+static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD"};
 /* The sounds. There are five ways of making one (the engines, further down), and a wave is one of them with a turn to
  * it (var) and a level. A sound is a wave, a slide, and the place its four shapes start from: so a new sound is a line
  * here, and costs no time. A track's own sound is kept in the song as its wave, its slide and its shape (song.wav,
@@ -313,8 +326,8 @@ static const uint8_t DEMO[][5] = {              /* pattern, track, step, length,
 };
 static void song_init(song_t *g)                /* a song with nothing in it: one bar, of pattern A */
 {
-    static const uint8_t SND[NTRK] = {0, 4, 0, 3, 7, 3}, LVL[NTRK] = {6, 6, 6, 4, 4, 4};   /* PAD: MOON; BELL: BELL */
-    static const int8_t OCT[NTRK] = {0, -2, 0, -1, -1, 1};
+    static const uint8_t SND[NTRK] = {0, 4, 0, 3, 7}, LVL[NTRK] = {6, 6, 6, 4, 4};   /* PAD: MOON */
+    static const int8_t OCT[NTRK] = {0, -2, 0, -1, -1};
     uint32_t i, k;
     memset(g, 0, sizeof *g);
     g->ver = SONG_VER;
@@ -364,19 +377,38 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
         }
     return 1;
 }
-static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One kept before (version 3: four tracks, a
-                                                 * bar a pattern; version 2: also before waves, given its sounds' own wave
-                                                 * and slide) is made a song of now: PAD and BELL empty, as a new song has them */
+static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One kept before is made a song of now:
+                                                 * version 4 or 5 (six tracks) loses BELL, the sixth; version 3 (four
+                                                 * tracks, a bar a pattern; version 2: also before waves, given its
+                                                 * sounds' own wave and slide) gets PAD empty, as a new song has it */
 {
     uint32_t t, i, k;
-    song3_t *o = &song3;
+    song3_t *o = &old_song.o3;
+    song5_t *v = &old_song.o5;
     if (!slot_load(j, g, sizeof *g)) {
         if (g->scale >= NSCALE) g->scale = 0;
-        if (g->ver == SONG_VER4) {              /* (the same, but kept when MY 1..8 were 22..29) */
-            for (t = 0; t < NTRK; t++) if (g->snd[t] >= 22u && g->snd[t] < 22u + NMY) g->snd[t]++;
-            g->ver = SONG_VER;
-        }
         return g->ver == SONG_VER && song_ok(g) ? 0 : -1;
+    }
+    if (!slot_load(j, v, sizeof *v)) {           /* six tracks: all but BELL, as they were */
+        if (v->ver != SONG_VER5 && v->ver != SONG_VER4) return -1;
+        if (v->ver == SONG_VER4)                 /* (kept when MY 1..8 were 22..29) */
+            for (t = 0; t < NTRK5; t++) if (v->snd[t] >= 22u && v->snd[t] < 22u + NMY) v->snd[t]++;
+        song_init(g);
+        g->tempo = v->tempo; g->chain_len = v->chain_len; g->scale = v->scale >= NSCALE ? 0 : v->scale;
+        for (t = 0; t < NTRK; t++) {
+            g->snd[t] = v->snd[t]; g->lvl[t] = v->lvl[t]; g->oct[t] = v->oct[t]; g->wav[t] = v->wav[t]; g->sld[t] = v->sld[t];
+            for (k = 0; k < 4u; k++) g->shp[t][k] = v->shp[t][k];
+        }
+        for (i = 0; i < CHAIN_MAX; i++) g->chain[i] = v->chain[i];
+        for (i = 0; i < NPAT; i++) {
+            g->bars[i] = v->bars[i];
+            for (t = 0; t < NTRK; t++) {
+                g->p[i].cnt[t] = v->p[i].cnt[t] > MAXN ? MAXN : v->p[i].cnt[t];
+                for (k = 0; k < g->p[i].cnt[t]; k++) g->p[i].n[t][k] = v->p[i].n[t][k];
+            }
+        }
+        g->ver = SONG_VER;
+        return song_ok(g) ? 0 : -1;
     }
     if (!slot_load(j, o, sizeof *o)) { if (o->ver != SONG_VER3) return -1; }
     else {
@@ -1064,7 +1096,7 @@ static struct {
     uint8_t stay;                               /* the editor: the cursor stays where it is after a key (EDIT again),
                                                  * and a new key there takes the place of what was there (to try notes) */
     uint8_t gm;                                 /* play along: the tune under the cursor (0: YOUR SONG) */
-} ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59, 59, 83}, {255, 255, 255, 255, 255, 255}, 255, 255, 0, 0};
+} ui = {V_TRACKS, 2, 0, 0, 0, 2, 0, {0, 47, 71, 59, 59}, {255, 255, 255, 255, 255}, 255, 255, 0, 0};
 static uint32_t redraw = 1, dirty, t_change, save_req;
 static char toast[32];                          /* the result in a word or two, over the middle, for about a second */
 static uint32_t toast_until, toast_kind, boot_on = 1;   /* boot_on: the opening screen is still up */
@@ -1482,10 +1514,10 @@ static int gm_build(uint32_t which)             /* the notes that will fall, in 
 {
     uint32_t i, j, b, n = 0, k;
     gm_tune = (uint8_t)which;
-    if (!which) {                               /* her song: LEAD, else KEYS, BASS, PAD, BELL (the first with notes) */
-        static const uint8_t PICK[5] = {2, 3, 1, 4, 5};
+    if (!which) {                               /* her song: LEAD, else KEYS, BASS, PAD (the first with notes) */
+        static const uint8_t PICK[4] = {2, 3, 1, 4};
         uint32_t c, len = song.chain_len ? song.chain_len : 1u;
-        for (c = 0; c < 5u && !n; c++) {
+        for (c = 0; c < 4u && !n; c++) {
             uint32_t at = 0;
             gm_trk = PICK[c];
             for (b = 0; b < len && n < GM_MAX; b++) {
@@ -2051,8 +2083,8 @@ static void enc_turn(uint32_t enc, int32_t d)
  * drawn, no curve, nothing blended. prototype/index.html draws the same, call for call, and tests/look_test.py holds
  * the two together dot for dot */
 #include "twirl_art.h"
-static const uint8_t TCOL[NTRK] = {K_LILAC, K_SKY, K_PINK, K_AQUA, K_GRAPE, K_WARN};   /* a track: a bar, its notes, its
-                                                 * name (PAD grape, BELL amber: green and red mean the music and recording) */
+static const uint8_t TCOL[NTRK] = {K_LILAC, K_SKY, K_PINK, K_AQUA, K_GRAPE};   /* a track: a bar, its notes, its
+                                                 * name (PAD grape: green and red mean the music and recording) */
 static const uint8_t PCOL[NPAT] = {K_PINK, K_COBALT, K_AQUA, K_BERRY, K_LILAC, K_TEAL, K_SKY, K_GRAPE};   /* a pattern: a tile */
 static const uint8_t DICON[NDRUM] = {IC_KICK, IC_TOM_MID, IC_SNARE, IC_CLAP, IC_HAT, IC_HAT_OPEN};
 static const char *const DNAME[NDRUM] = {"KICK", "TOM", "SNARE", "CLAP", "HAT", "OPEN"};
@@ -2227,7 +2259,7 @@ static void d_count(void)                       /* the count-in: its beat, on a 
     d_tile(s, TK_DANGER);
 }
 
-static void d_lane(int32_t y, int32_t h, uint32_t t, const pat_t *q, uint32_t pg)   /* h: 38 the drums, 22 the others;
+static void d_lane(int32_t y, int32_t h, uint32_t t, const pat_t *q, uint32_t pg)   /* h: 38 the drums, 28 the others;
                                                  * pg: the bar of a long pattern that is shown */
 {
     uint32_t i, col = song.lvl[t] ? TCOL[t] : K_TEXT_2;                 /* a track turned right down: its notes in grey */
@@ -2291,8 +2323,8 @@ static void draw_tracks(void)
     put_u(s, song.tempo);
     g_text(&TW_TINY, g_text(&TW_DISPLAY, 48, 0, s, K_TEXT), 21, "BPM", K_TEXT_2);
     d_transport(ui.rec);
-    for (t = 0, y = 36; t < NTRK; t++) {        /* the drums 38 high, the others 22: six fit */
-        int32_t h = t ? 22 : 38;
+    for (t = 0, y = 36; t < NTRK; t++) {        /* the drums 38 high, the others 28: five fit */
+        int32_t h = t ? 28 : 38;
         d_lane(y, h, t, &song.p[ui.pat], pg);
         y += h + 2;
     }

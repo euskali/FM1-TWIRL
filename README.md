@@ -23,7 +23,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 
 ## What it does
 
-- **Six tracks:** drums, bass, lead, keys, pad and bell. The five pitched tracks play chords.
+- **Five tracks:** drums, bass, lead, keys and pad. The four pitched tracks play chords.
 - **Long patterns (advanced):** OCT- and OCT+ together turn them on; then KNOB 1 on the song screen makes a pattern
   1, 2 or 4 bars. The screens show a bar at a time, with a mark under the pattern's tile for which bar.
 - **Tracks view:** time runs left to right over 16 steps, one lane per track. Pitched lanes draw notes as bars

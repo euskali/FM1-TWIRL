@@ -23,7 +23,7 @@ OUT = ROOT / "design" / "screens"
 
 SET = """(name) => {
   const f = window.__fm1; f.fresh(); f.take.snap = null; f.take.ask = false; Object.assign(f.beat, {on:false, i:0, was:null});
-  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0,0,0], stay:false, gm:0});
+  Object.assign(f.ui, {view:'tracks', tr:2, pat:0, cur:0, slot:0, len:2, rec:false, last:[null,null,null,null,null], fitKey:'', lsn:0, sng:0, chord:[0,0,0,0,0], stay:false, gm:0});
   Object.assign(f.play, {on:false, songMode:false, vStep:-1, vPat:0, vChain:0});
   Object.assign(f.lesson, {on:false, which:0, step:0});
   f.shelf.long = false;

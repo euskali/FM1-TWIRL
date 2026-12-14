@@ -12,8 +12,8 @@ in one of them.
 
 ## Data
 
-- 6 tracks: DRUM (percussion), BASS, LEAD, KEYS, PAD, BELL (pitched, several notes at once). PAD (grape) starts as
-  MOON an octave down, BELL (amber) as BELL an octave up; both at level 4.
+- 5 tracks: DRUM (percussion), BASS, LEAD, KEYS, PAD (pitched, several notes at once). PAD (grape) starts as
+  MOON an octave down, at level 4. (BELL, a sixth, came and went: see "Five tracks again".)
 - 8 patterns, A to H, 16 steps a bar, one bar each; with long patterns on, 1, 2 or 4 bars each (`song.bars`).
 - A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
   SNARE, CLAP, HAT, OPEN.
@@ -576,3 +576,17 @@ overtones, as measured. Still no samples: a table is a sum of sines, its levels 
   had them keeps its own wave, VOX or SAWS, and shows NEW); VOX stays a wave to pick.
 - Also: the sound screen's picture of the wave's engine had no line for SYNC (it read past its table); each engine
   has one now.
+
+## Five tracks again
+
+Eric, 2026-12-14: six tracks looked squished on the tracks screen; he asked how much roomier five would be, saw the
+two side by side, and chose five ("I never made any new songs with 6").
+
+- BELL, the sixth, is gone. The tracks screen gives the drums 38 dots as before and each other track 28 (y 36, then
+  76, 106, 136, 166: the same 158 dots). A pitched lane's notes now move over 18 dots, not 12: about 2.6 dots a
+  semitone over the least span of seven, so a whole step clears a 4-dot note and a chord's notes stand apart.
+- Songs are version 6. Version 5 and 4 songs (six tracks) open with their first five tracks as they were and BELL's
+  notes dropped (`song5_t`, read through a buffer shared with the four-track reader); versions 3 and 2 as before.
+  tests/old_song_test.py holds a version 5 song with notes on BELL to the same screens and sound as version 6. The
+  MustacheOS app reads version 6, 5, 4, 3 and 2.
+- Play along picks LEAD, KEYS, BASS, PAD: the first with notes.
