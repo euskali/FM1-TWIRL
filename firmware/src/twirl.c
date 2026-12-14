@@ -174,7 +174,7 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"MUTE",   S_TAB,   0,          10500},     /* a trumpet with a straight mute: drawn from its overtones, as measured
                                                  * (tools/tab_waves.py); round as a note starts, then its nasal OH */
     {"REED",   S_TAB,   1,           9200},     /* a saxophone, the same way: a breath, then its reed */
-    {"AAH",    S_TAB,   2,          12500},     /* a ghostly AH, the same way: two of it, a little apart, and air */
+    {"AAH",    S_TAB,   2,          12500},     /* a ghostly AH, the same way: three of it, a little apart, and air */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -194,7 +194,7 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "34679abcccdd345712245689b001112334679abcccdd345712245689b0011123",   /* SYNC */
     "8767777777666677776757748b6236888767777777666677776757748b623688",   /* MUTE */
     "8899888777777777766667645642357788998887777777777666676456423577",   /* REED */
-    "8998888777777676675856746643456789988887777776766758567466434567",   /* AAH */
+    "8888887777777676675756746742357888888877777776766757567467423578",   /* AAH */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide; } slide_t;
@@ -470,6 +470,7 @@ typedef struct {
     int32_t bq;                                 /* the slide: how far the pitch still is from the note, in 1/256 of it */
     uint8_t on, snd, var, note, trk, live, rls, wob, ring, bk;  /* snd: the engine; var: the sound's turn of it; bk: the slide's speed */
     uint8_t tb;                                 /* S_TAB: which octave's tables */
+    uint32_t ph3;                               /* S_TAB's choir: its third copy's phase */
 } voice_t;
 static voice_t voice[NV];
 static uint32_t nv_use = NV_USE;
@@ -578,7 +579,7 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
         p->var = (uint8_t)(sd->var % (sizeof TABW / sizeof TABW[0]));
         p->tb = (uint8_t)(o < TAB_O0 + 1u ? 0u : o - TAB_O0 - 1u >= TAB_NB ? TAB_NB - 1u : o - TAB_O0 - 1u);
         p->tone = BR_TAB[br]; p->tone2 = TABW[p->var].breath;
-        if (!p->on) { p->env = p->lp3 = 0; p->bp = p->bp2 = 0; p->bp3 = 0x40000000; }
+        if (!p->on) { p->env = p->lp3 = 0; p->bp = p->bp2 = 0; p->bp3 = 0x40000000; p->ph3 = 0xA0000000u; }
         else { p->env >>= 3; if (p->lp3 < 0 || p->lp3 > 32767) p->lp3 = p->env; }
         break;
     }
@@ -736,28 +737,28 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
             const int16_t *ta = TABW[v->var].t[0][v->tb], *tb = TABW[v->var].t[1][v->tb];
             int32_t m = v->lp3, dm = n > i ? (k - m) / (int32_t)(n - i) : 0, nl = v->tone2, a, b;
             uint32_t nz = ph2 ? ph2 : 0x9E3779B9u, j, f;
-            if (TABW[v->var].ens) {             /* a choir: the second timbre twice, apart, and air (n1 - n2: noise
-                                                 * between two filters, 2.5 and 9 kHz) */
-                uint32_t q = (uint32_t)v->bp3, iq = inc + (inc >> 8);
-                int32_t n1 = v->bp, n2 = v->bp2, air = TABW[v->var].air, b2, on = m >= 32700 && k >= 32700;
+            if (TABW[v->var].ens) {             /* a choir: the second timbre three times, one at the note, one 7
+                                                 * cents sharp (left), one 7 cents flat (right), and air (n1 - n2:
+                                                 * noise between two filters, 2.5 and 9 kHz) */
+                uint32_t q = (uint32_t)v->bp3, iq = inc + (inc >> 8), q2 = v->ph3, iq2 = inc - (inc >> 8);
+                int32_t n1 = v->bp, n2 = v->bp2, air = TABW[v->var].air, b1, b2, sr, on = m >= 32700 && k >= 32700;
                 for (; i < n; i++) {           /* (on: all the second timbre, this block: the first not read) */
-                    ENV(); ph += inc; q += iq; m += dm;
+                    ENV(); ph += inc; q += iq; q2 += iq2; m += dm;
                     j = ph >> 24; f = (ph >> 10) & 0x3FFFu;
                     b = tb[j] + (((tb[j + 1] - tb[j]) * (int32_t)f) >> 14);
                     if (on) a = 0;
                     else a = ta[j] + (((ta[j + 1] - ta[j]) * (int32_t)f) >> 14);
-                    j = q >> 24; f = (q >> 10) & 0x3FFFu;
-                    b2 = tb[j] + (((tb[j + 1] - tb[j]) * (int32_t)f) >> 14);
-                    b = (b + b2) >> 1;
-                    s = on ? b : a + (((b - a) * (m >> 1)) >> 14);
+                    b1 = (b + tb[(q + 0x800000u) >> 24]) >> 1; b2 = (b + tb[(q2 + 0x800000u) >> 24]) >> 1;   /* (the two
+                                                 * apart: the nearest point, half under the air) */
+                    if (!on) { b1 = a + (((b1 - a) * (m >> 1)) >> 14); b2 = a + (((b2 - a) * (m >> 1)) >> 14); }
                     nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5;
                     n1 += ((((int32_t)nz >> 17) - n1) * 24000) >> 15; n2 += ((n1 - n2) * 10000) >> 15;
-                    s += ((n1 - n2) * (air + (((32767 - m) * nl) >> 15))) >> 14;
-                    s = (s * amp) >> 15;
-                    lp += ((s - lp) * tone) >> 15;
-                    MIX(lp);
+                    x = ((n1 - n2) * (air + (((32767 - m) * nl) >> 15))) >> 14;
+                    s = ((b1 + x) * amp) >> 15; sr = ((b2 + x) * amp) >> 15;
+                    lp += ((s - lp) * tone) >> 15; lp2 += ((sr - lp2) * tone) >> 15;
+                    out[2u * i] += lp; out[2u * i + 1u] += lp2;
                 }
-                v->bp = n1; v->bp2 = n2; v->bp3 = (int32_t)q;
+                v->bp = n1; v->bp2 = n2; v->bp3 = (int32_t)q; v->ph3 = q2;
             }
             for (; i < n; i++) {
                 ENV(); ph += inc; m += dm;
