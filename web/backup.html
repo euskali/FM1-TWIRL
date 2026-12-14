@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Twirl backup: the songs off an FM-1 running Twirl, into a file on the computer, and back. Chrome or Edge (Web MIDI
+     with SysEx), the FM-1 plugged in by USB. The file is the same .twirl file Twirl for MustacheOS makes and reads
+     (android/.../BackupFile.kt). The FM-1's side is firmware/src/kit_backup.h. Nothing is sent anywhere else. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twirl backup</title>
+<style>
+  :root { --ground:#000; --surface:#141414; --outline:#2a2a2a; --text:#f4f4f4; --text2:#9a9a9a; --play:#2ecc71;
+          --rec:#ff3b3b; --pink:#ff5fc8; --lilac:#c9a7ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--text); font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:28px 20px 48px; }
+  h1 { font-size:44px; line-height:1; letter-spacing:.02em; margin:0 0 6px; font-weight:900; }
+  h1 span { color:var(--pink); }
+  .lede { color:var(--text2); margin:0 0 24px; }
+  .card { background:var(--surface); border-left:6px solid var(--outline); padding:16px 18px; margin:0 0 14px; border-radius:2px; }
+  .card.on { border-left-color:var(--play); }
+  .card h2 { font-size:15px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 8px; }
+  .card p { margin:0 0 10px; color:var(--text2); }
+  button, .file { font:inherit; font-weight:800; letter-spacing:.04em; text-transform:uppercase; background:var(--text);
+                  color:var(--ground); border:0; padding:10px 16px; border-radius:2px; cursor:pointer; display:inline-block; }
+  button:disabled { background:var(--outline); color:var(--text2); cursor:default; }
+  button.danger { background:var(--rec); color:var(--text); }
+  input[type=file] { display:none; }
+  .bar { height:6px; background:var(--outline); margin:12px 0 4px; }
+  .bar i { display:block; height:100%; width:0; background:var(--play); transition:width .15s; }
+  #say { min-height:1.4em; font-weight:700; }
+  #say.ok { color:var(--play); } #say.warn { color:var(--rec); }
+  ul.songs { list-style:none; padding:0; margin:8px 0 12px; display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+  ul.songs li { background:var(--ground); border:2px solid var(--outline); padding:6px 8px; min-height:58px; }
+  ul.songs li b { font-size:22px; display:block; line-height:1; }
+  ul.songs li.empty { color:var(--text2); border-style:dashed; }
+  ul.songs li.open { border-color:var(--text); }
+  small { color:var(--text2); }
+  code { color:var(--lilac); }
+</style>
+</head>
+<body>
+<main>
+  <h1>TWIRL <span>BACKUP</span></h1>
+  <p class="lede">Your songs from the FM-1 into a file on this computer, and back again. Use Chrome or Edge, and plug the FM-1 in with USB, switched on, running Twirl.</p>
+
+  <div class="card" id="c-link">
+    <h2>1. Find the FM-1</h2>
+    <p>The browser asks to use MIDI devices (with SysEx): say yes.</p>
+    <button id="b-link">Find it</button>
+  </div>
+
+  <div class="card" id="c-backup">
+    <h2>2. Back up</h2>
+    <p>Reads the eight song places and which song is open. Saves a <code>.twirl</code> file.</p>
+    <button id="b-backup" disabled>Back up</button>
+  </div>
+
+  <div class="card" id="c-restore">
+    <h2>3. Put a backup back</h2>
+    <p>Writes every song place as it was in the file: songs made since then are replaced. The FM-1 shows RESTORE, then starts again.</p>
+    <label class="file" id="l-file" for="f-file">Pick a file</label><input type="file" id="f-file" accept=".twirl">
+    <div id="file-info"></div>
+    <button id="b-restore" class="danger" disabled style="margin-top:8px">Put it back</button>
+  </div>
+
+  <div class="bar"><i id="bar"></i></div>
+  <p id="say"></p>
+  <p><small>Your MY sounds are not in the file: they stay on the FM-1 as they are. Nothing leaves this computer.</small></p>
+</main>
+
+<script id="lib">
+/* The protocol and the file, plain functions (tests/web_backup_test.mjs runs them under Node against a pretend FM-1). */
+const TwirlBackup = (() => {
+  const CMD = {HELLO:0, READ:1, ERASE:2, WRITE:3, DONE:4};
+  const TAG = [0x7D, 0x54, 0x57];                     /* 7D (non-commercial), "TW" */
+  const STORE_MAGIC = 0x4C525754, SLOT_MAGIC = (0x544F4C53 ^ 0x4C525754) >>> 0;
+  const SECTOR = 0x1000, SLOT_SECT = 4, SLOT_BYTES = SLOT_SECT * SECTOR, NSLOT = 8, HEADER = 12;
+  const SECTOR_MAX = SECTOR - 12, SLOT_MAX = SLOT_BYTES - 12, SET_VER = 0x54570101;
+
+  function pack7(b){                                  /* groups of up to 7, each after a byte of their top bits */
+    const o = [];
+    for (let i = 0; i < b.length; i += 7) {
+      const k = Math.min(7, b.length - i); let hi = 0;
+      for (let j = 0; j < k; j++) hi |= (b[i + j] >> 7 & 1) << j;
+      o.push(hi); for (let j = 0; j < k; j++) o.push(b[i + j] & 0x7F);
+    }
+    return o;
+  }
+  function unpack7(b){
+    const o = [];
+    for (let i = 0; i < b.length;) {
+      const hi = b[i++], k = Math.min(7, b.length - i);
+      for (let j = 0; j < k; j++) o.push((b[i + j] & 0x7F) | (hi >> j & 1) << 7);
+      i += k;
+    }
+    return Uint8Array.from(o);
+  }
+  const addr = a => [a & 0x7F, a >> 7 & 0x7F, a >> 14 & 0x7F];
+  const msg = (cmd, ...parts) => Uint8Array.from([0xF0, ...TAG, cmd, ...parts.flat(), 0xF7]);
+  const req = {
+    hello: () => msg(CMD.HELLO),
+    read: (at, n) => msg(CMD.READ, addr(at), [n & 0x7F, n >> 7 & 0x7F]),
+    erase: at => msg(CMD.ERASE, addr(at)),
+    write: (at, d) => msg(CMD.WRITE, addr(at), pack7(d)),
+    done: () => msg(CMD.DONE),
+  };
+  function parse(m){                                  /* a reply of ours: {cmd, body}, else null */
+    if (m.length < 6 || m[0] !== 0xF0 || m[1] !== TAG[0] || m[2] !== TAG[1] || m[3] !== TAG[2] || m[m.length - 1] !== 0xF7) return null;
+    const body = m.slice(5, m.length - 1);
+    return {cmd:m[4], body, at:(body[0] | body[1] << 7 | body[2] << 14) >>> 0, rc:body[3]};
+  }
+  function hello(r){
+    const b = r.body, n = b[2], regions = [];
+    if (b.length < 3 + 4 * n) return null;
+    for (let i = 0; i < n; i++) { const p = 3 + 4 * i; regions.push({at:b[p] | b[p + 1] << 7 | b[p + 2] << 14, sectors:b[p + 3]}); }
+    let name = '';
+    for (let e = 3 + 4 * n; e < b.length && b[e]; e++) name += String.fromCharCode(b[e]);
+    return {protocol:b[0], board:b[1], regions, name};
+  }
+
+  const CRC = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ c >>> 1 : c >>> 1; return c; });
+  function crc32(b){ let c = -1; for (const x of b) c = CRC[(c ^ x) & 0xFF] ^ c >>> 8; return (c ^ -1) >>> 0; }
+  const le = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+  function recordLength(h, magic, max){ if (h.length < HEADER || le(h, 0) !== magic) return -1; const n = le(h, 4); return n <= max ? HEADER + n : -1; }
+  function recordData(raw, magic, max){               /* a whole, good record's data, else null */
+    if (!raw || raw.length < HEADER || le(raw, 0) !== magic) return null;
+    const n = le(raw, 4);
+    if (n > max || raw.length < HEADER + n) return null;
+    const d = raw.slice(HEADER, HEADER + n);
+    return crc32(d) === le(raw, 8) ? d : null;
+  }
+  function song(rec){                                  /* what the page shows of a song: its tempo and bars, or null */
+    const d = recordData(rec, SLOT_MAGIC, SLOT_MAX);
+    if (!d || d.length < 8 || (le(d, 0) & 0xFFFFFF00) >>> 0 !== 0x54570000) return null;
+    const tempo = d[4], len = d[5];
+    return tempo >= 60 && tempo <= 200 && len >= 1 && len <= 16 ? {tempo, len} : null;
+  }
+  function openSong(settings){ const d = recordData(settings, STORE_MAGIC, SECTOR_MAX); return d && d.length >= 6 && le(d, 0) === SET_VER ? d[4] : 0; }
+
+  /* the file, little-endian: "TWIRLBK1", u32 1, i64 when (ms), u16 n + n bytes UTF-8 (HELLO's name), u32 the settings'
+   * address, u32 the slots' address, u8 slot count, then the settings and each slot: u32 n + n bytes (0: nothing) */
+  function toBytes(f){
+    const name = new TextEncoder().encode(f.firmware), parts = [f.settings, ...f.slots];
+    const size = 8 + 4 + 8 + 2 + name.length + 4 + 4 + 1 + parts.reduce((s, p) => s + 4 + (p ? p.length : 0), 0);
+    const out = new Uint8Array(size), v = new DataView(out.buffer);
+    let o = 0;
+    for (const c of 'TWIRLBK1') out[o++] = c.charCodeAt(0);
+    v.setUint32(o, 1, true); o += 4;
+    v.setBigInt64(o, BigInt(f.whenMs), true); o += 8;
+    v.setUint16(o, name.length, true); o += 2; out.set(name, o); o += name.length;
+    v.setUint32(o, f.settingsAt, true); o += 4; v.setUint32(o, f.slotsAt, true); o += 4;
+    out[o++] = f.slots.length;
+    for (const p of parts) { v.setUint32(o, p ? p.length : 0, true); o += 4; if (p) { out.set(p, o); o += p.length; } }
+    return out;
+  }
+  function fromBytes(b){                              /* a backup file, else null */
+    try {
+      const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+      let o = 0;
+      if (String.fromCharCode(...b.slice(0, 8)) !== 'TWIRLBK1' || v.getUint32(8, true) !== 1) return null;
+      o = 12;
+      const whenMs = Number(v.getBigInt64(o, true)); o += 8;
+      const nn = v.getUint16(o, true); o += 2;
+      const firmware = new TextDecoder().decode(b.slice(o, o + nn)); o += nn;
+      const settingsAt = v.getUint32(o, true); o += 4; const slotsAt = v.getUint32(o, true); o += 4;
+      const n = b[o++];
+      const blob = () => { const k = v.getUint32(o, true); o += 4; if (k > SLOT_BYTES || o + k > b.length) throw 0; const r = k ? b.slice(o, o + k) : null; o += k; return r; };
+      const settings = blob(), slots = [];
+      for (let i = 0; i < n; i++) slots.push(blob());
+      return {whenMs, firmware, settingsAt, slotsAt, settings, slots};
+    } catch (e) { return null; }
+  }
+
+  /* A link: send(bytes) puts a message out; feed(bytes) is called with every message that comes in. */
+  function link(send){
+    let waiting = null;
+    const L = {
+      hello:null,
+      feed(m){ const r = parse(m); if (r && waiting && waiting.ok(r)) { const w = waiting; waiting = null; w.done(r); } },
+      ask(m, cmd, at = -1, ms = 1000, tries = 3){
+        return new Promise(res => {
+          let left = tries;
+          const go = () => {
+            if (!left--) { waiting = null; res(null); return; }
+            const timer = setTimeout(go, ms);
+            waiting = {ok:r => r.cmd === cmd && (at < 0 || (r.body.length >= 4 && r.at === at)), done:r => { clearTimeout(timer); res(r); }};
+            send(m);
+          };
+          go();
+        });
+      },
+      async read(at, n){
+        const out = new Uint8Array(n);
+        for (let p = 0; p < n; p += 256) {
+          const k = Math.min(256, n - p), r = await L.ask(req.read(at + p, k), CMD.READ, at + p);
+          if (!r || r.rc) return null;
+          const d = unpack7(r.body.slice(4));
+          if (d.length !== k) return null;
+          out.set(d, p);
+        }
+        return out;
+      },
+      async erase(at){ const r = await L.ask(req.erase(at), CMD.ERASE, at, 2000); return !!r && r.rc === 0; },
+      async write(at, d){
+        for (let p = 0; p < d.length; p += 256) {
+          const r = await L.ask(req.write(at + p, d.slice(p, p + 256)), CMD.WRITE, at + p);
+          if (!r || r.rc) return false;
+        }
+        return true;
+      },
+    };
+    return L;
+  }
+  async function sayHello(L){ const r = await L.ask(req.hello(), CMD.HELLO, -1, 700, 2); return L.hello = r && hello(r); }
+  function regions(h){                                /* the settings' and the slots' addresses, or why not */
+    if (!h) throw new Error("The FM-1 didn't answer.");
+    if (h.board !== 0 || h.regions.length < 3) throw new Error("This isn't an FM-1 running Twirl (" + h.name + ").");
+    if (h.name.indexOf('TWIRL') !== 0) throw new Error('This FM-1 runs ' + h.name + ', not Twirl.');
+    const slots = h.regions[h.regions.length - 1];
+    if (slots.sectors !== NSLOT * SLOT_SECT) throw new Error("This Twirl keeps its songs in a way this page doesn't know.");
+    return [h.regions[0].at, slots.at];
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function readRecord(L, at, magic, max){       /* one record, read again if it is mid-save; null if none */
+    for (let t = 0; t < 4; t++) {
+      if (t) await sleep(400);
+      const head = await L.read(at, HEADER);
+      if (!head) throw new Error('The FM-1 stopped answering.');
+      const n = recordLength(head, magic, max);
+      if (n < 0) return null;
+      const rest = n > HEADER ? await L.read(at + HEADER, n - HEADER) : new Uint8Array(0);
+      if (!rest) throw new Error('The FM-1 stopped answering.');
+      const rec = new Uint8Array(n); rec.set(head); rec.set(rest, HEADER);
+      if (recordData(rec, magic, max)) return rec;
+    }
+    throw new Error('A song would not read whole (was the FM-1 saving?). Try again.');
+  }
+  async function backup(L, progress = () => {}){
+    const [setAt, slotsAt] = regions(L.hello);
+    progress(0, NSLOT + 1);
+    const settings = await readRecord(L, setAt, STORE_MAGIC, SECTOR_MAX), slots = [];
+    for (let i = 0; i < NSLOT; i++) {
+      progress(i + 1, NSLOT + 1);
+      slots.push(await readRecord(L, slotsAt + i * SLOT_BYTES, SLOT_MAGIC, SLOT_MAX));
+    }
+    progress(NSLOT + 1, NSLOT + 1);
+    return {whenMs:Date.now(), firmware:L.hello.name, settingsAt:setAt, slotsAt, settings, slots};
+  }
+  async function restore(L, f, progress = () => {}){  /* the settings sector and every slot as they were */
+    const [setAt, slotsAt] = regions(L.hello);
+    progress(0, NSLOT + 1);
+    if (!await L.erase(setAt)) return false;
+    if (f.settings && !await L.write(setAt, f.settings)) return false;
+    for (let i = 0; i < NSLOT; i++) {
+      progress(i + 1, NSLOT + 1);
+      const at = slotsAt + i * SLOT_BYTES, rec = f.slots[i] || null, sectors = rec ? Math.ceil(rec.length / SECTOR) : 1;
+      for (let k = 0; k < sectors; k++) if (!await L.erase(at + k * SECTOR)) return false;
+      if (rec && !await L.write(at, rec)) return false;
+    }
+    return !!await L.ask(req.done(), CMD.DONE, -1, 1000, 2);   /* (a second DONE, if the first reply was lost, finds it starting again: harmless) */
+  }
+  return {CMD, pack7, unpack7, req, parse, crc32, recordData, song, openSong, toBytes, fromBytes, link, sayHello, backup, restore,
+          STORE_MAGIC, SLOT_MAGIC, SLOT_BYTES, SECTOR, NSLOT};
+})();
+if (typeof module !== 'undefined') module.exports = TwirlBackup;
+</script>
+
+<script>
+(() => {
+  if (typeof document === 'undefined') return;
+  const B = TwirlBackup, $ = id => document.getElementById(id);
+  let L = null, file = null;
+  const say = (t, k) => { $('say').textContent = t; $('say').className = k || ''; };
+  const bar = (i, n) => { $('bar').style.width = (n ? 100 * i / n : 0) + '%'; };
+  const busy = on => { for (const b of ['b-link', 'b-backup', 'b-restore']) $(b).disabled = on || (b !== 'b-link' && !L) || (b === 'b-restore' && !file); };
+  function songsList(f){
+    const open = B.openSong(f.settings);
+    return '<ul class="songs">' + f.slots.map((r, i) => {
+      const s = B.song(r);
+      return s ? `<li class="${i === open ? 'open' : ''}"><b>${i + 1}</b>${s.tempo} BPM, ${s.len} bar${s.len > 1 ? 's' : ''}</li>`
+               : `<li class="empty"><b>${i + 1}</b>free</li>`;
+    }).join('') + '</ul>';
+  }
+  $('b-link').onclick = async () => {
+    if (!navigator.requestMIDIAccess) { say('This browser has no Web MIDI: use Chrome or Edge.', 'warn'); return; }
+    busy(true); say('Looking for the FM-1...');
+    try {
+      const access = await navigator.requestMIDIAccess({sysex:true});
+      const ins = [...access.inputs.values()], outs = [...access.outputs.values()];
+      L = null;
+      for (const out of outs) {                        /* every output in turn; the reply comes in on its input */
+        const l = B.link(m => out.send(m));
+        ins.forEach(i => { i.onmidimessage = e => l.feed(e.data); });
+        if (await B.sayHello(l)) { L = l; break; }
+      }
+      if (!L) { say('No FM-1 running Twirl answered. Is it plugged in and switched on?', 'warn'); }
+      else { $('c-link').classList.add('on'); say('Found: ' + L.hello.name + '.', 'ok'); }
+    } catch (e) { say('MIDI was not allowed: ' + e.message, 'warn'); }
+    busy(false);
+  };
+  $('b-backup').onclick = async () => {
+    busy(true); say('Reading the songs...');
+    try {
+      const f = await B.backup(L, bar);
+      const a = document.createElement('a'), d = new Date();
+      a.href = URL.createObjectURL(new Blob([B.toBytes(f)], {type:'application/octet-stream'}));
+      a.download = 'twirl-' + d.toISOString().slice(0, 10) + '.twirl';
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      $('c-backup').classList.add('on');
+      say('Saved ' + a.download + ': ' + f.slots.filter(r => B.song(r)).length + ' songs.', 'ok');
+      $('file-info').innerHTML = '';
+    } catch (e) { say(e.message, 'warn'); }
+    busy(false);
+  };
+  $('f-file').onchange = async e => {
+    const fl = e.target.files[0]; if (!fl) return;
+    file = B.fromBytes(new Uint8Array(await fl.arrayBuffer()));
+    if (!file) { say("That isn't a Twirl backup file.", 'warn'); $('file-info').innerHTML = ''; }
+    else {
+      say('');
+      $('file-info').innerHTML = `<p>${fl.name}: made ${new Date(file.whenMs).toLocaleString()} from ${file.firmware}.</p>` + songsList(file);
+    }
+    busy(false);
+  };
+  $('b-restore').onclick = async () => {
+    if (!confirm('Put this backup on the FM-1? Every song place becomes as it is in the file.')) return;
+    busy(true); say('Writing...');
+    try {
+      const ok = await B.restore(L, file, bar);
+      if (ok) { $('c-restore').classList.add('on'); say('Done. The FM-1 starts again with the songs from the file.', 'ok'); L = null; }
+      else say('The FM-1 did not take it all. Find it again and put the backup back once more.', 'warn');
+    } catch (e) { say(e.message, 'warn'); }
+    busy(false);
+  };
+})();
+</script>
+</body>
+</html>

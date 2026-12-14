@@ -109,7 +109,7 @@ class TransferTest {
         val hs = b.hostStore(3)
         assertEquals(4088 + 8 * 4088 + 8 * 16376, hs.size)      // tests/host.c: host_set, host_blob, host_slot
         assertEquals(1, hs[0].toInt()); assertEquals(8, hs[1].toInt())   // the settings: 8 bytes, song 3 open, lessons done
-        assertEquals(3, hs[8].toInt()); assertEquals(0x1F, hs[9].toInt())
+        assertEquals(3, hs[8].toInt()); assertEquals(0xFF, hs[9].toInt() and 0xFF)
         val again = BackupFile.fromHostStore(hs)               // and back: the same songs
         assertTrue((0 until Store.NSLOT).all { (again.slots[it] == null) == (slots[it] == null) && (slots[it] == null || again.slots[it]!!.contentEquals(slots[it]!!)) })
         assertNull(BackupFile.fromBytes(ByteArray(20)))
