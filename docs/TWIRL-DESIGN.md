@@ -21,7 +21,7 @@ in one of them.
   pattern slots.
 - Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
   apart from the songs (in the settings).
-- Twenty-three pitched sounds on sixteen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
+- Twenty-three pitched sounds on seventeen waves, and for each track four numbers from 0 to 8 that shape its sound (below).
   Up to eight sounds of one's own (MY 1 to 8), kept apart from the songs.
 
 ## Screens (240 x 240)
@@ -140,6 +140,7 @@ in the prototype). SELECT picks one on the sound's screen, in this order:
 | SYNC | SYNC | the synced saw, fuzzed |
 | MUTE | TAB | a trumpet with a straight mute: round as it starts, then a nasal OH |
 | REED | TAB | a saxophone: a breath, then its reed |
+| AAH | TAB | a ghostly sung AH: two of it 7 cents apart, beating slowly, and air from 2.5 to 9 kHz |
 
 A **sound** is a wave, a slide (none, or one of four, the table `SLIDE`) and where its four shapes start from: one
 line of the table `SOUND`. A new sound costs a few bytes and no time. A track's own sound is kept in the song as its
@@ -559,7 +560,15 @@ overtones, as measured. Still no samples: a table is a sum of sines, its levels 
   they are in Hz, and nothing folds back. Two timbres, faded by the voice (`env`, moved along each block): to the
   second by 1/2^up of what is left a block as a note starts, back by 1/2^down as it is let go, with noise (a
   breath) in proportion to how much of the first is left. 14 KB of tables in all.
-- **SEAL:** MUTE, START 3, RING 2, BRIGHT 4, WOBBLE 1. **SAX:** REED, START 2, RING 3, BRIGHT 4, WOBBLE 0.
+- **SEAL, third go** (Eric, 2026-12-14: not the stab, the ghostly "ah ah ah" line; 1:46 to 1:56 of his copy of the
+  record). That line, measured where its notes are held (A4 to D#5, 1:47 to 1:50): a strong first and second
+  overtone (round, near a sine), little from 1.5 to 3 kHz, a bright airy hump from 3.5 to 7.5 kHz; and every note
+  scooped up into from about a half step under, in about 40 ms (452 to 468 Hz for A#4). So a new wave, **AAH**
+  (TAB, a choir: the second timbre read twice, 7 cents apart, and air, noise between 2.5 and 9 kHz, all along) and
+  a new slide, the scoop (from 15/256 under, 1/4 of what is left a block). SEAL: AAH, the scoop, START 3, RING 2,
+  BRIGHT 4, WOBBLE 2. Ten voices: 899 instructions a sample under valgrind (PIPES 642): about 1.5 ms on the FM-1,
+  under the 2.9 ms line. MUTE stays a wave to pick.
+- **SAX:** REED, START 2, RING 3, BRIGHT 4, WOBBLE 0.
 - Ten voices cost about what PIPES does on a computer (635 instructions a sample under valgrind; PIPES 642, measured
   on the FM-1 at 1.09 ms of 5.8). The tables are read from flash: worth the voice test on the unit.
 - `tests/scripts/seal.txt` and `sax.txt` play stabs and a line of our own with each (and the demo song with it on

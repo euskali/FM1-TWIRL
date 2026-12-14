@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The table waves (engine S_TAB in twirl.c): MUTE and REED, each one cycle drawn from a list of overtone levels, not
+"""The table waves (engine S_TAB in twirl.c): MUTE, REED and AAH, each one cycle drawn from a list of overtone levels, not
 from a recording. Written into firmware/src/twirl_tabs.h (the firmware's tables) and prototype/index.html (the same
 levels, for the browser's PeriodicWave).
 
@@ -18,6 +18,9 @@ fades from A to B as it starts and back towards A as it is let go.
         hump from 1.4 to 3.6 kHz (the mute's nasal "oh"), falling away above 4.5 kHz. A: the first 40 ms of each
         note, rounder (more of the low overtones, far less above 3 kHz); the record's stabs move the same way,
         dull for 10 ms, open by 30, the top falling first as they die.
+  AAH   the ghostly "ah ah ah" line of the same record (1:47 to 1:50, A4 to D#5), overtone by overtone where its
+        notes are held: a strong first and second, little from 1.5 to 3 kHz, an airy hump from 3.5 to 7.5 kHz. Read
+        twice by the voice, 7 cents apart, with air (noise) all along: a choir sample's ghost.
   REED  the e-sax of an early-90s Swedish pop single: its own riff in the record (D#4 to G#4, six notes held over
         80 ms, where nothing else plays as loud there), overtone by overtone: a strong first and second, a dip at
         the fourth and fifth, a hump at the sixth and seventh (2.2 to 2.9 kHz), a step down at the eighth and again
@@ -53,6 +56,15 @@ WAVES = {
         "B": [(392 * (h + 1), db) for h, db in enumerate(
             [0, -2, -7, -14, -15, -10, -10, -18, -17, -20, -18, -33, -32, -35, -45, -39, -45, -47, -49, -52, -48, -50,
              -58, -55])] + [(14000, -62), (20000, -70)],
+    },
+    "AAH": {
+        # the ghostly "ah" line of a mid-80s dance hit, in the record (1:47 to 1:50, A4 to D#5, its notes where they
+        # are held), overtone by overtone: a strong first and second (a near-sine, round), little from 1.5 to 3 kHz,
+        # then a bright, airy hump from 3.5 to 7.5 kHz. A: the first of a note, rounder still
+        "A": [(400, 0), (900, -6), (1300, -14), (2000, -24), (3000, -32), (4000, -28), (6000, -34), (9000, -45),
+              (16000, -65)],
+        "B": [(400, 0), (900, -3), (1300, -9), (1800, -16), (2300, -20), (2800, -24), (3300, -20), (3900, -13),
+              (4600, -14), (5500, -17), (6500, -18), (7500, -20), (9000, -28), (12000, -40), (16000, -55)],
     },
 }
 WAVES["REED"]["A"] = [(hz, db - (12 if hz > 2000 else 4 * max(0.0, (hz - 1000) / 1000))) for hz, db in WAVES["REED"]["B"]]

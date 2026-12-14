@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The little pictures of the sixteen waves on the sound's screen: two cycles each, 64 dots wide and 14 tall, worked
+"""The little pictures of the seventeen waves on the sound's screen: two cycles each, 64 dots wide and 14 tall, worked
 out here once and written into the firmware (twirl.c) and the prototype (index.html) as the same table, so both draw
 the same dots. Each picture is 64 letters, a column each, 0 to d: how high the wave is in that column.
 
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 W, H, CYC = 64, 14, 2
 sys.path.insert(0, str(ROOT / "tools"))
-NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS", "VOX", "SYNC", "MUTE", "REED"]
+NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS", "VOX", "SYNC", "MUTE", "REED", "AAH"]
 
 
 def table(name):                # a table wave (tools/tab_waves.py): how it goes on, C4..B4, read between its points
@@ -49,6 +49,7 @@ WAVES = {
     "SYNC": lambda p: math.tanh(1.5 * (saw((p % 1.0) * 2.6) + 0.5 * pulse(p, 0.5))),   # the saw started again each cycle, a square under it, fuzzed
     "MUTE": table("MUTE"),
     "REED": table("REED"),
+    "AAH": table("AAH"),
     "VOX": lambda p: 0.55 * math.sin(2 * math.pi * p) + 0.45 * math.sin(2 * math.pi * 3 * p) * math.exp(-2 * (p % 1.0)),   # a voice: the pitch, and a ring near AH's first resonance each cycle
 }
 

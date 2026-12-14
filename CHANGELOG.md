@@ -10,10 +10,11 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 - **Long patterns (advanced).** OCT- and OCT+ together turn them on (LONG PATTERNS ON); then KNOB 1 on the song's
   screen makes the pattern under the cursor 1, 2 or 4 bars (X2, X4 on its tiles). The editor and the tracks show a bar
   at a time, SELECT goes on into the next, and a mark under the pattern's tile says which bar. Off, nothing changes.
-- **Two new sounds: SEAL and SAX.** SEAL is a muted trumpet's ethereal "oh", the kind of hook mid-80s dance records
-  played on a sampler; SAX is the e-sax of early-90s pop. Both come from a new kind of wave, drawn from a list of
-  overtone levels measured from that kind of instrument (no recording is in the firmware, only the numbers): MUTE
-  and REED. Each note starts round (and, on REED, with a breath) and opens up. PRESETS finds them after SLIDE; your
+- **Two new sounds: SEAL and SAX.** SEAL is a ghostly sung "ah", each note scooped up into from a half step
+  under, the kind of line mid-80s dance records played on a sampler; SAX is the e-sax of early-90s pop. Both come
+  from a new kind of wave, drawn from a list of overtone levels measured from that kind of sound (no recording is in
+  the firmware, only the numbers): AAH (two of it a little apart, with air) and REED; and a third, MUTE (a muted
+  trumpet). Each note starts round (and, on REED, with a breath) and opens up. PRESETS finds them after SLIDE; your
   own sounds (MY 1 to 8) come after them. A new wave, VOX (a breathy saw shaped by a voice's resonances, BRIGHT
   picks the vowel), is there too.
 - **A new sound: BOT.** A fuzzy, talking synth riff sound, from a new wave, SYNC: a saw made to start again with
