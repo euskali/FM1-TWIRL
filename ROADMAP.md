@@ -106,7 +106,8 @@ Roughly in order of how much they add for how much they cost.
       Done ahead of step 1, so it has the same standing as the rest of the sound: measured, not heard.
 - [x] More sounds: twenty, from the five engines turned and shaped, with the design's sound icons on the sound's
       screen.
-- [ ] A picture for each sound (now a sound shows its engine's, so several share one): for the design system. (S)
+- [x] A picture for each sound: nineteen new 24 x 24 icons in the design file, so each of the 24 presets has its own
+      on the sound's screen (NEW and MY sounds keep their engine's).
 - [x] Sounds whose pitch slides into the note: ZAP, JUMP, BOMB, SLIDE.
 - [x] A siren, or anything whose pitch keeps moving: WOBBLE at a slower rate, as one more thing a sound's line
       can say: the slide says it, LFO on the sound's screen turns it on, and SIREN is a sound with it. (2026-12-14)

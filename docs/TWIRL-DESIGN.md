@@ -196,7 +196,8 @@ for tunes.
 | 4 | WOBBLE: how far the pitch moves up and down, 5 times a second (the siren: once a second, eight times as far) | not at all | a semitone each way (the siren: half the pitch) |
 
 **The sound's screen** (ENV): the track's colour bar and name and the word SOUND at the left as in the editor, the
-sound's name in the display face at the right with its engine's picture before it; under them four columns of eight
+sound's name in the display face at the right with its picture before it (each preset its own: `PICON`; NEW and
+MY 1..8 the engine's); under them four columns of eight
 pieces (36 x 14 on a 16 pitch from y 40, centred on x 30, 90, 150, 210), filled from the bottom in the track's
 colour as far as the knob stands, the rest outline; under each its word in the tiny face and its knob's number.
 KNOB 1 to 4 turn the four; PRESETS picks another sound, which sets the four to where that sound starts from (so

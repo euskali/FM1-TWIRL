@@ -1,0 +1,15 @@
+# A picture for each sound. GLO ends the first lesson; ENV opens LEAD's sound (BEEP); PRESETS on to UFO, then BOT,
+# then back to SEAL: each shows its own picture beside its name. SELECT changes the wave: NEW, and the engine's
+# picture again. The stills are compared dot for dot by tests/look_test.py sndpics.
+# (buttons: 4 ENV, 7 GLO; encoders: 0 SELECT, 6 PRESETS)
+300 btn 7
+500 btn 4
+1500 enc 6 8
+1700 shot
+1800 enc 6 14
+1900 shot
+2000 enc 6 -2
+2100 shot
+2200 enc 0 -1
+2300 shot
+2500 end
