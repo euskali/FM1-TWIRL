@@ -395,7 +395,11 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
   one chord on LEAD, struck again every two seconds; KNOB 2 picks the sound; PLAY adds all six drums on every eighth
   note. NOW, MOST and WORST are how much of a block's 5.8 ms the sound took (the last quarter second on the whole, its
   longest block, the longest since the last change), out of 100; BROKE UP counts blocks that ran late. The tracks
-  share `NV_USE` (10) voices; the room is there for `NV` (24).
+  share `NV_USE` (16) voices; the room is there for `NV` (24).
+- Timed on the FM-1 (2026-12-14, a timing build): ten voices of PIPES 1.08 ms a block, with the drums 1.25 ms at
+  the longest; ten of BEES 0.37 ms. About 0.1 ms a voice of PIPES, so 16 voices and the drums come to about 1.9 ms,
+  under the 2.9 ms (half) the base asks for. CHOP (VOX) counts a little more than PIPES on a computer (869
+  instructions a sample against 791) and has not been timed on the chip yet.
 - Memory: 568 KB of code, 96 KB of RAM, a pool of 336 KB, a stack of 24 KB.
 - Storage: settings of 4 KB, 8 blobs of 4 KB, 8 slots of 16 KB. Save only while it is silent.
 - `kit_clock.h` has the tempo, the transport and the MIDI clock.

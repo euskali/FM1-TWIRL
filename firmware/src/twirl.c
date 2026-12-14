@@ -401,7 +401,8 @@ static const uint32_t INC_C9[12] = {            /* MIDI 120..131 (C9..B9); lower
 #define HZ(f) ((uint32_t)(f) * 97392u)          /* a phase step: f * 2^32 / 44100 */
 
 #define NV 24u                                  /* room for this many pitched voices; nv_use of them are played */
-#define NV_USE 10u                              /* the pitched voices the tracks share (the voice test tries more) */
+#define NV_USE 16u                              /* the pitched voices the tracks share: 16 of PIPES and the drums timed at
+                                                 * about 1.9 ms of the 5.8 a block has (10 of them: 1.25 ms, on the FM-1) */
 typedef struct {
     uint32_t ph, ph2, inc, inc2, wait, age, ea; /* ea: the part of a step of the level not yet taken (Q16) */
     int32_t amp, gate, lp, lp2, env, atk, rel;  /* amp glides to gate by atk, rel (Q16 a frame); env: the bell's FM
