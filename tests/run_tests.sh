@@ -27,7 +27,7 @@ run "Twirl's wave pictures: the firmware's and the prototype's are what tools/wa
 run "Twirl's table waves (MUTE, REED, AAH): the firmware's tables and the prototype's overtones are what tools/tab_waves.py gives" python3 tools/tab_waves.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
-for s in lesson beat songl soundl recl songs rec new fullbeat chords stay take scale grooves along long; do   # the five lessons gone through, every step done as it asks;
+for s in lesson beat songl soundl recl songs rec new fullbeat chords stay take scale swing grooves along long; do   # the five lessons gone through, every step done as it asks;
                                                            # the songs; the count-in; back to new
     run "Twirl, tests/scripts/$s.txt: gone through on the host" sh tests/run_host.sh tests/scripts/$s.txt
     run "Twirl, tests/scripts/$s.txt: what it shows on the way against design/screens, dot for dot" python3 tests/look_test.py $s
@@ -43,6 +43,8 @@ run "Twirl kept, 3: its screen against design/screens, dot for dot" python3 test
 run "Twirl kept: songs kept by earlier builds (versions 3 and 2) read as they were, screens and sound alike (old_song_test.py)" python3 tests/old_song_test.py "$OUT/store.bin"
 rm -f "$OUT/store.bin"
 run "Twirl's voice test: FX held while switching on; 24 voices, the drums, another sound (tests/scripts/voicetest.txt)" sh tests/run_host.sh tests/scripts/voicetest.txt
+run "Twirl's swing, played: a hat on every step, SWING 2 (tests/scripts/swing.txt)" sh tests/run_host.sh tests/scripts/swing.txt
+run "Twirl's swing, timed: the second eighth of each beat late, the sixteenths either side half as late" python3 tests/swing_test.py
 run "Twirl's sounds, played: a note at each end of each knob, then every sound (tests/scripts/sound.txt)" sh tests/run_host.sh tests/scripts/sound.txt
 run "Twirl's sounds, measured: the knobs do what they are called, every sound sounds, no two are alike" python3 tests/sound_test.py
 run "MIDI clock sync: locked to a master for 5 minutes, no drift (kit_clock.h)" python3 tests/clock_sync_test.py

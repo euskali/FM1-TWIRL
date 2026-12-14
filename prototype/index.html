@@ -237,6 +237,10 @@ const NMY = 8;
 /* scales, as twirl.c's SCALE: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the
    scale's note just below it; the keys in it glow, and the editor's rows in it are the lighter ones. All on C */
 const SCALES = [['ALL', 0xFFF], ['HAPPY', 0x295], ['SAD', 0x4A9], ['SPOOKY', 0x5B3]];
+/* swing, as twirl.c's: KNOB 3 on the song's screen; the eighths swing (swing_late) */
+const SWING_MAX = 3, SWINGS = ['No swing', 'Swing 1', 'Swing 2', 'Swing 3'];
+const swingLate = step => step % 2 ? song.swing | 0 : step % 4 === 2 ? 2 * (song.swing | 0) : 0;   /* in sixths of a step: the second
+                                     eighth of a beat by twice the swing, the sixteenths either side of it by the swing */
 const scaleIn = n => (SCALES[song.scale][1] >> (n % 12)) & 1;
 function scaleSnap(n){ while (!scaleIn(n)) n--; return n; }                      /* sounds kept (SAVE on the sound's screen): shelf.mine, null or {wave, slide, shp} */
 const SND_ICON = ['beep','flute','buzz','bell','bass','flute','buzz','flute'];     /* (a sound has its engine's picture: one for each engine) */
@@ -305,6 +309,7 @@ function fixSong(s){                /* a song from before a sound had a shape, a
   if (!Array.isArray(s.sld) || s.sld.length !== NTRK) s.sld = s.snd.map((i, t) => base(t)[2]);
   s.wav = s.wav.map(v => clamp(v | 0, 0, WAVE.length - 1)); s.sld = s.sld.map(v => clamp(v | 0, 0, SLIDE.length - 1));
   s.scale = (s.scale | 0) >= 0 && (s.scale | 0) < SCALES.length ? s.scale | 0 : 0;   /* (a song from before scales: all notes) */
+  s.swing = clamp(s.swing | 0, 0, SWING_MAX);                                      /* (from before swing: none) */
   return s;
 }
 const sndListed = i => i < SOUND.length || (i < SOUND.length + NMY && !!shelf.mine[i - SOUND.length]);   /* in PRESETS' list */
@@ -736,16 +741,17 @@ function click(first, t){           /* a tick on a beat while it records, the fi
   o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.06);
 }
 function scheduleStep(pi, step, t){
-  const q = song.p[pi];
+  const q = song.p[pi], late = swingLate(step) * stepDur() / 6;   /* swing: the in-between steps come late */
   if (ui.rec && step % 4 === 0) click(step === 0, t);
-  for (let tr = 0; tr < 4; tr++) {
+  t += late;
+  for (let tr = 0; tr < NTRK; tr++) {
     const lvl = lvlGain(song.lvl[tr]);
     if (lvl <= 0) continue;
     for (const n of q.t[tr]) {
       if (n.s !== step) continue;
       if (n._skip && t < n._skip) continue;
       if (TR[tr].kind === 'drum') drumHit(n.n, t, lvl);
-      else pitchNote(tr, n.n, t, n.l * stepDur() * 0.94, lvl);
+      else pitchNote(tr, n.n, t, Math.max(n.l * stepDur() * 0.94 - late, stepDur() * 0.5), lvl);
     }
   }
 }
@@ -1262,7 +1268,11 @@ function turn(e, d){
     }
     say('Length ' + ui.len);
   } else if (e === 'K2') { const v = clamp(song.tempo + d * 2, 60, 200); if (v !== song.tempo) { song.tempo = v; saveSoon(); } say('Tempo ' + song.tempo); }
-  else if (e === 'K3') {
+  else if (e === 'K3' && ui.view === 'song') {   /* on the song's screen: its swing */
+    const v = clamp(song.swing + d, 0, SWING_MAX);
+    if (v !== song.swing) { song.swing = v; saveSoon(); }
+    say(SWINGS[song.swing]);
+  } else if (e === 'K3') {
     if (TR[ui.tr].kind === 'drum') { say('One kit for now', 'warn'); return; }
     sndPick(ui.tr, sndNext(song.snd[ui.tr], d)); saveSoon(); say('Sound ' + sndName(ui.tr));
   } else if (e === 'K4' && ui.view === 'song') {   /* on the song's screen: the song's scale */
@@ -1532,7 +1542,8 @@ function drawSong(){
     const bar = (play.vChain + 1) + '/' + n;
     textR('small', 202, 16, bar, 'text');
     textR('tiny', 202 - textW('small', bar) - 3, 23, 'BAR', 'text-2');
-  } else if (song.scale) textR('small', 202, 16, SCALES[song.scale][0], 'text');   /* (the scale; the bars are there to count) */
+  } else if (song.swing) textR('small', 202, 16, 'SWING ' + song.swing, 'text');   /* (the swing: only heard, so said here) */
+  else if (song.scale) textR('small', 202, 16, SCALES[song.scale][0], 'text');   /* (the scale; the bars are there to count) */
   else { const nb = song.chain.reduce((a, c) => a + patSteps(c) / STEPS, 0); textR('small', 202, 16, nb + (nb === 1 ? ' BAR' : ' BARS'), 'text-2'); }   /* (a long pattern counts as two or four) */
   transport(false);
   for (let i = 0; i < CHAIN_MAX; i++) {
