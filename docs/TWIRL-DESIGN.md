@@ -83,6 +83,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
 | EDIT again | In the editor: the cursor stays put after a key (below); again: it moves on |
 | ARP held while switching on | Back to new (below) |
+| FX held while switching on | The voice test (below, The chip's budget); nothing is saved, switch off to leave |
 | LFO | The songs; again: opens the one under the cursor (a free place: a new song), or goes back if it is the open one. There SELECT moves along, ALGORITHM up and down, ARP held erases the song under the cursor, FX brings the last one erased back |
 
 - In the editor a key puts a note at the cursor, or takes it away if it is there. When all keys are let go the
@@ -390,6 +391,11 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 - The audio callback fills 256 stereo frames at 44.1 kHz every 5.8 ms; stay under half of that. Ten voices of the
   dearest sound count about 770 instructions a sample on a computer, under the base's yardstick of 1000 to 1500
   ([../ROADMAP.md](../ROADMAP.md)); not yet timed on the chip.
+- The voice test times it on the chip: FX held while switching on. KNOB 1 sets how many voices (0 to 24) are held as
+  one chord on LEAD, struck again every two seconds; KNOB 2 picks the sound; PLAY adds all six drums on every eighth
+  note. NOW, MOST and WORST are how much of a block's 5.8 ms the sound took (the last quarter second on the whole, its
+  longest block, the longest since the last change), out of 100; BROKE UP counts blocks that ran late. The tracks
+  share `NV_USE` (10) voices; the room is there for `NV` (24).
 - Memory: 568 KB of code, 96 KB of RAM, a pool of 336 KB, a stack of 24 KB.
 - Storage: settings of 4 KB, 8 blobs of 4 KB, 8 slots of 16 KB. Save only while it is silent.
 - `kit_clock.h` has the tempo, the transport and the MIDI clock.
