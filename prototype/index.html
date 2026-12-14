@@ -230,7 +230,7 @@ const SOUND = [
   ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
   ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]],
   ['SEAL',  14, 0, [3, 2, 4, 1]], ['SAX',   15, 0, [2, 3, 4, 0]],   /* a muted trumpet's OH; a saxophone (both drawn from measured overtones) */
-  ['ROBOT', 13, 0, [1, 2, 4, 0]]   /* the sync saw, fuzzed: a robot's guitar */
+  ['BOT',   13, 0, [1, 2, 4, 0]]   /* the sync saw, fuzzed: a robot's guitar */
 ];
 const NMY = 8;
 /* scales, as twirl.c's SCALE: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the
@@ -276,10 +276,10 @@ function newSong(){ return fixSong({v:1, tempo:100, snd:[0,4,0,3,7,3], lvl:[6,6,
 function fixSong(s){                /* a song from before a sound had a shape, a wave of its own, six tracks or long
                                        patterns: each as it came, PAD (MOON) and BELL (BELL) empty, every pattern a bar */
   const SND0 = [0, 4, 0, 3, 7, 3], LVL0 = [6, 6, 6, 4, 4, 4];
-  if (s.snd.length === NTRK && !s.nsnd) s.snd = s.snd.map(i => i >= 22 ? i + SOUND.length - 22 : i);   /* (MY 1..8 were 22..29, before ROBOT) */
+  if (s.snd.length === NTRK && !s.nsnd) s.snd = s.snd.map(i => i >= 22 ? i + SOUND.length - 22 : i);   /* (MY 1..8 were 22..29, before BOT) */
   s.nsnd = SOUND.length;
   if (s.snd.length < NTRK) {
-    s.snd = s.snd.map(i => i >= 20 ? i + SOUND.length - 20 : i);   /* (MY 1..8 were 20..27, before CHOP and BRASS, now SEAL and SAX, and ROBOT) */
+    s.snd = s.snd.map(i => i >= 20 ? i + SOUND.length - 20 : i);   /* (MY 1..8 were 20..27, before CHOP and BRASS, now SEAL and SAX, and BOT) */
     for (let t = s.snd.length; t < NTRK; t++) {
       s.snd.push(SND0[t]); s.lvl.push(LVL0[t]);
       if (Array.isArray(s.shp) && s.shp.length === t) s.shp.push(SOUND[SND0[t]][3].slice());

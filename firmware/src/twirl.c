@@ -58,7 +58,7 @@ static void clock_rt(uint32_t st);
 #define NSND 23u
 #define KEY0 53u                                /* key 0 = F3 */
 #define SONG_VER 0x54570005u                    /* (2: a shape a track; 3: a wave and a slide a track; 4: six tracks,
-                                                 * a pattern of 1, 2 or 4 bars; 5: ROBOT, so MY 1..8 are 23..30) */
+                                                 * a pattern of 1, 2 or 4 bars; 5: BOT, so MY 1..8 are 23..30) */
 #define SONG_VER4 0x54570004u
 #define SONG_VER3 0x54570003u
 #define SONG_VER2 0x54570002u
@@ -214,7 +214,7 @@ static const sound_t SOUND[] = {
                                                  * overtones and the record's stabs measured, 2026-12-14) */
     {"SAX",   WV_REED,   0, {2, 3, 4, 0}},      /* the saxophone: the e-sax riff of early-90s Swedish pop (its own
                                                  * overtones in the record, measured the same way) */
-    {"ROBOT", WV_SYNC,   0, {1, 2, 4, 0}},      /* the sync saw, quick in: the fuzzy, talking synth riff of mid-2000s
+    {"BOT",   WV_SYNC,   0, {1, 2, 4, 0}},      /* the sync saw, quick in: the fuzzy, talking synth riff of mid-2000s
                                                  * French robot rock (built from how that kind of patch is made:
                                                  * oscillator sync swept by an envelope, then distortion, 2026-12-14) */
 };

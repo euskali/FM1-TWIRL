@@ -521,7 +521,7 @@ are made, not copied: what they share with those records is the kind of sound.
 - `tests/sound_test.py` measures both (sound.txt and sounds.txt play 22). Nobody has heard them yet: the names,
   vowels and shapes are Claude's first guesses, to be tuned by ear.
 
-## ROBOT
+## BOT
 
 Asked for by Eric (2026-12-14): a preset like the synth hook of a mid-2000s French robot-rock single he named. That
 riff is itself a sample of a late-70s funk record's keyboard line; what is known of the sound (the single's own
@@ -535,9 +535,9 @@ the record: no audio was measured or copied.
   one-pole filters at about 3 kHz (the guitar speaker; it also takes most of the sync's aliasing away).
 - **The sweep:** from the note's own pitch up to BR_SYNC_HI in about 50 ms, then down to BR_SYNC_LO over about
   0.2 s (once a block, `voice_block`). BRIGHT 4: 2.6 times the note, settling at 1.7.
-- **ROBOT:** SYNC, START 1, RING 2, BRIGHT 4, WOBBLE 0. Ten voices of it cost 486 instructions a sample under
+- **BOT:** SYNC, START 1, RING 2, BRIGHT 4, WOBBLE 0. Ten voices of it cost 486 instructions a sample under
   valgrind (BEES 284, measured on the FM-1 at 0.38 ms of 5.8): about 0.65 ms, far under the 2.9 ms line.
-- `tests/scripts/robot.txt` plays a riff of our own with it (and the demo song with ROBOT on LEAD) to listen to;
+- `tests/scripts/robot.txt` plays a riff of our own with it (and the demo song with BOT on LEAD) to listen to;
   `tests/scripts/perf-robot.txt` is ten held. MY 1 to 8 are now sounds 23 to 30: a version 4 song is read with its MY
   sounds moved along (version 5).
 

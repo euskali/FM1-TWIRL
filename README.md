@@ -34,7 +34,7 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
 - **Twenty-three sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same
   five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA, and four whose pitch slides into the
-  note: ZAP, JUMP, BOMB, SLIDE), plus SEAL (a muted trumpet's ethereal "oh"), SAX (an e-sax) and ROBOT (a fuzzy synced-saw riff
+  note: ZAP, JUMP, BOMB, SLIDE), plus SEAL (a muted trumpet's ethereal "oh"), SAX (an e-sax) and BOT (a fuzzy synced-saw riff
   sound). No samples: each is worked out as it plays.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
   RING (how long it stays), BRIGHT (dull to sharp) and WOBBLE (how much the pitch moves), drawn as four columns

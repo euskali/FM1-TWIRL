@@ -16,11 +16,11 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
   and REED. Each note starts round (and, on REED, with a breath) and opens up. PRESETS finds them after SLIDE; your
   own sounds (MY 1 to 8) come after them. A new wave, VOX (a breathy saw shaped by a voice's resonances, BRIGHT
   picks the vowel), is there too.
-- **A new sound: ROBOT.** A fuzzy, talking synth riff sound, from a new wave, SYNC: a saw made to start again with
+- **A new sound: BOT.** A fuzzy, talking synth riff sound, from a new wave, SYNC: a saw made to start again with
   every cycle of the note while its own pitch sweeps up and settles (oscillator sync), with a square under it, through
   a fuzz. BRIGHT sets how far the sweep goes. PRESETS finds it after SAX.
 - Songs are kept as version 5. Songs from 0.1 and before open as they were, with PAD and BELL empty; songs kept
-  before ROBOT keep their own sounds (MY 1 to 8) by name.
+  before BOT keep their own sounds (MY 1 to 8) by name.
 
 ## 0.1
 

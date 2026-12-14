@@ -81,7 +81,7 @@ class Song private constructor(val bytes: ByteArray, private val l: Layout) {
     }
 
     companion object {
-        const val VER = 0x54570005                  // (5: ROBOT, so MY 1..8 are 23..30; laid out as 4)
+        const val VER = 0x54570005                  // (5: BOT, so MY 1..8 are 23..30; laid out as 4)
         const val VER4 = 0x54570004
         const val VER3 = 0x54570003
         const val VER2 = 0x54570002

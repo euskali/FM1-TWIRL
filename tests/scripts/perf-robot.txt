@@ -1,5 +1,5 @@
 # What the sound costs at its dearest: ten voices at once (ten keys held from before the count starts to the end)
-# of ROBOT (the 23rd: KNOB 3 on by 22): a saw synced to a square, a fuzz and two filters a voice.
+# of BOT (the 23rd: KNOB 3 on by 22): a saw synced to a square, a fuzz and two filters a voice.
 #   DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-robot.txt
 # prints the instructions a sample, where the computer counts them (Dinghy's yardstick: about 1000 to 1500 fit the
 # FM-1's audio interrupt); where it does not, python3 tests/perf_count.py counts them under valgrind.
