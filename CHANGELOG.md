@@ -26,6 +26,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 - **A siren, and a job for LFO.** On the sound screen LFO turns the wobble into a siren: slow (once a second) and
   wide (WOBBLE 7 swings a quarter of the pitch each way); LFO again turns it back. The WOBBLE column says SIREN while
   it is on. A new sound, SIREN, has it ready. Elsewhere LFO still opens the songs.
+- **A bigger drum kit.** LO TOM, HI TOM, CRASH and RIDE join the six drums. The drum editor shows all ten as rows,
+  cymbals at the top and the kick at the bottom, each with its picture; the white keys from F3 play them in turn.
+  A new ready-made beat, FILL, ends each bar with the toms.
 - Songs are kept as version 7. Songs from 0.1 and before open as they were, with PAD empty; songs kept with six
   tracks open without BELL; songs kept before BOT or before SIREN keep their own sounds (MY 1 to 8) by name.
 

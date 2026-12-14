@@ -15,8 +15,8 @@ in one of them.
 - 5 tracks: DRUM (percussion), BASS, LEAD, KEYS, PAD (pitched, several notes at once). PAD (grape) starts as
   MOON an octave down, at level 4. (BELL, a sixth, came and went: see "Five tracks again".)
 - 8 patterns, A to H, 16 steps a bar, one bar each; with long patterns on, 1, 2 or 4 bars each (`song.bars`).
-- A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, low to high: KICK, TOM,
-  SNARE, CLAP, HAT, OPEN.
+- A note: its step, its length in steps, its pitch (a MIDI number) or its drum. The kit, as the song numbers it: KICK,
+  TOM, SNARE, CLAP, HAT, OPEN, LO TOM, HI TOM, CRASH, RIDE (the last four: the bigger kit, 2026-12-14).
 - A song: the tempo, a sound (its wave, slide and shape) and a level for each track, and a chain of up to 16
   pattern slots.
 - Eight songs, one a slot of the FM-1's storage; one of them is open. Which one, and the lessons done, are kept
@@ -42,8 +42,9 @@ tracks and in the editor alike. The firmware's still screens are held to `design
     band. A fourth drum on one step shows as a dot.
   - A track turned down to level 0 draws its notes in grey.
 - **NOTES** (EDIT): the selected track as piano-roll blocks, the same step grid. Pitched: 12 semitone rows of 14
-  dots with a small keyboard down the left edge, and the note's name large at the top right. Drums: six rows of 28,
-  each named by its drum's 24 x 24 picture with the name small beside it; the drum at the cursor is shown again at
+  dots with a small keyboard down the left edge, and the note's name large at the top right. Drums: ten rows of 16
+  (the cymbals at the top, the toms by pitch, the kick at the bottom), each named by its drum's 11 x 11 picture with
+  the name small beside it; the drum at the cursor is shown again at
   the top right. The step cursor is a frame round the column with a foot as long as the note the next key adds.
   The window fits itself to the pattern's notes and follows the last key played.
 - **SONG** (SEQ): a 4 x 4 grid of pattern tiles, each with its slot's number, and a + slot after the last bar. A
@@ -101,7 +102,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
   keyboard lights the chord's notes, and the hint says KEYS ADD CHORDS. A chord is only its notes, side by side on one
   step: nothing new is saved, and the 64 notes a pattern holds count each of them. The choice is per track, is not
   saved, and applies in the editor only (on the tracks screen KNOB 4 is still the level).
-- On the drum track the white keys from F3 go through the six drums in turn.
+- On the drum track the white keys from F3 go through the ten drums in turn (F3 KICK ... A4 RIDE), then again.
 
 ## The sounds
 
@@ -410,7 +411,7 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
   dearest sound count about 770 instructions a sample on a computer, under the base's yardstick of 1000 to 1500
   ([../ROADMAP.md](../ROADMAP.md)); not yet timed on the chip.
 - The voice test times it on the chip: FX held while switching on. KNOB 1 sets how many voices (0 to 24) are held as
-  one chord on LEAD, struck again every two seconds; KNOB 2 picks the sound; PLAY adds all six drums on every eighth
+  one chord on LEAD, struck again every two seconds; KNOB 2 picks the sound; PLAY adds all the drums on every eighth
   note. NOW, MOST and WORST are how much of a block's 5.8 ms the sound took (the last quarter second on the whole, its
   longest block, the longest since the last change), out of 100; BROKE UP counts blocks that ran late. The tracks
   share `NV_USE` (16) voices; the room is there for `NV` (24).
@@ -447,6 +448,9 @@ key, a button, another control) ends the looking: what is there stays, and the n
 | BOOM (boom bap) | 1, 8, 11 | | 5, 13 | | every other step | |
 | ROBOT | 1, 7, 11 | 4, 12 | | 5, 13 | every other step | |
 | MARCH | 1, 9 | | 1, 3, 5, 6, 7, 9, 11, 13, 14, 15 | | | |
+| FILL | 1, 9 | 15 | 5 | | 1, 3, 5, 7, 9, 11 | |
+
+FILL also has the CRASH on 1, the HI TOM on 13 and 14 and the LO TOM on 16: a crash, then the toms down.
 
 Steps count from 1. A beat is a line of `BEATS` in `twirl.c` (a 16-bit mask of steps per drum) and the same in the
 prototype. KNOB 4 was the drums' level in the editor; their level is still KNOB 4 on the tracks screen.
@@ -627,4 +631,25 @@ everywhere a sound goes.
   MustacheOS reads both.
 - `tests/scripts/siren.txt` picks SIREN, holds a note, and turns the siren off and on; `sound.txt` plays SIREN with
   the others (its pitch moves 12 % in a quarter second).
+
+## A bigger kit
+
+The design had four more drum pictures (high and low tom, crash, ride) than the kit had drums. Now the kit has them:
+ten drums, numbered on from the first six so songs from before read as they were (`NDRUM`, 10).
+
+- **The sounds** (`drum_render`): LO TOM a sine swept 150 to 75 Hz, ringing a little longer than TOM; HI TOM 330 to
+  170 Hz; CRASH washy noise from about 3 kHz up, about two seconds; RIDE the very top of the noise for half a second
+  with a ping (two squares at 3.2 and 3.6 kHz, shorter). No samples, as ever.
+- **The editor** shows all ten at once: rows of 16 dots (were 28), from the top RIDE, CRASH, OPEN, HAT, CLAP,
+  SNARE, HI TOM, TOM, LO TOM, KICK (`DROW`), each with its 11 x 11 picture (the tracks screen's) and its name in
+  the tiny face; a hit is a block of 10 x 12. The 24 x 24 picture of the drum at the cursor stays at the top right.
+  Rows of 16 hold a child's finger as well as rows of 28 did: one row is one key.
+- **The tracks screen** keeps its three bands: the toms low, the cymbals high (`DBAND`).
+- **The keys:** the white keys from F3 go through the ten in turn, and from C5 the first six again. MAKE A BEAT's
+  kick, snare and hat are where they were (F3, A3, C4).
+- **A beat:** FILL, a crash and then the toms down (KNOB 4 on the drums, after MARCH).
+- The four 11 x 11 pictures were drawn for Twirl in the style of the first six and added to `twirl-lcd.json`
+  (`drumIcons`, and their 22 x 22 doubles); the 24 x 24 ones are the design's.
+- `tests/scripts/kit.txt` puts each drum in on its own step (screen `kit`); `tests/kit_test.py` hears each, the
+  toms low to high and the cymbals ringing.
 

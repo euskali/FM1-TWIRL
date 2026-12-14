@@ -58,7 +58,10 @@ and push: `tests/look_test.py` says whether the firmware followed.
   10 x 5 bar in one of six rows. Twirl draws the design's 11 x 11 picture of the drum instead, in three bands at y + 1, y + 13 and y + 25
   (kick and tom low, snare and clap, the hats high), so a child sees which drum it is without learning which row
   is which. A second drum of one band on a step takes the next free band; a fourth on one step is a dot.
-- The 22 x 22 drum pictures and the extra kit icons are in `twirl-lcd.json` but not drawn yet.
+- **The bigger kit** (2026-12-14): the note editor's drums are ten rows of 16 (the hand-over: six of 28), each named
+  by the 11 x 11 picture and the name in the tiny face. LO TOM, HI TOM, CRASH and RIDE got 11 x 11 pictures drawn in
+  the style of the first six (and their 22 x 22 doubles, unused), added to `twirl-lcd.json`; their 24 x 24 pictures
+  are the design's own and show at the top right.
 - **The songs' screen and the count-in are Twirl's own** too (docs/TWIRL-DESIGN.md): tiles as on the song screen,
   taller, a song's bars as small blocks in the pattern colours, the open one's number on a white block (white is
   you); the count-in's beat on the red toast tile (red is recording).
