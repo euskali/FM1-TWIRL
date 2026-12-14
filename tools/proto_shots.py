@@ -171,6 +171,11 @@ SET = """(name) => {
     ui.view = 'sound'; f.sndPick(2, 23);
     if (name === 'siren-quick') song.sld[2] = 0;
   }
+  // the bigger kit (tests/scripts/kit.txt): pattern H, the drums, each of the ten put in on its own step, in turn
+  if (name === 'kit') {
+    Object.assign(ui, {view:'edit', tr:0, pat:7, cur:0}); f.frame({});
+    for (const k of [0, 2, 4, 6, 7, 9, 11, 12, 14, 16]) { f.keyDown(k); f.keyUp(k); }
+  }
   // swing (tests/scripts/swing.txt): KNOB 3 two on, on the song's screen: SWING 2 under the tempo
   if (name === 'swing-song') { song.swing = 2; ui.view = 'song'; }
   // beats (tests/scripts/grooves.txt): the drums of pattern A; KNOB 4 one on: ROCK; two more: FUNK; FX: as they were
@@ -217,7 +222,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "groove-rock", "groove-funk", "groove-undo",
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "kit", "groove-rock", "groove-funk", "groove-undo",
          "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done",
          "long-song", "long-edit", "long-tracks", "long-playing"]
 

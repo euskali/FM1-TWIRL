@@ -54,7 +54,7 @@ static void clock_rt(uint32_t st);
 #define MAXSTEP (NSTEP * MAXBAR)
 #define MAXN 64u                                /* notes a track in a pattern */
 #define CHAIN_MAX 16u
-#define NDRUM 6u
+#define NDRUM 10u                              /* kick, tom, snare, clap, hat, open hat; low tom, high tom, crash, ride */
 #define NSND 24u
 #define MY0 40u                                 /* the sounds kept, MY 1..8, are 40..47 in song.snd: room for more
                                                  * sounds before them without moving them again (from version 7) */
@@ -825,7 +825,7 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
 typedef struct { uint32_t ph, inc, inc_end, tph, tinc, t, wait; int32_t a, a2, pk, lp, lp2; uint8_t on; } drum_t;
 static drum_t drum[NDRUM];
 static uint32_t nz_seed = 0x2545F491u;
-static const int16_t DPEAK[NDRUM] = {14000, 9000, 8000, 7500, 4500, 4000};
+static const int16_t DPEAK[NDRUM] = {14000, 9000, 8000, 7500, 4500, 4000, 10000, 8000, 3600, 3400};
 
 static void drum_trig(uint32_t d, uint32_t wait, uint32_t live)
 {
@@ -838,6 +838,9 @@ static void drum_trig(uint32_t d, uint32_t wait, uint32_t live)
     case 0: q->inc = HZ(165); q->inc_end = HZ(46); break;
     case 1: q->inc = HZ(230); q->inc_end = HZ(115); break;
     case 2: q->a2 = (pk * 140) & ~0xFF; q->tinc = HZ(195); q->inc_end = HZ(140); break;
+    case 6: q->inc = HZ(150); q->inc_end = HZ(75); break;      /* the low tom */
+    case 7: q->inc = HZ(330); q->inc_end = HZ(170); break;     /* the high tom */
+    case 9: q->a2 = (pk * 90) & ~0xFF; q->tinc = HZ(3200); break;   /* the ride: its ping */
     default: break;
     }
     q->on = 1;
@@ -845,7 +848,7 @@ static void drum_trig(uint32_t d, uint32_t wait, uint32_t live)
 static void drum_render(uint32_t d, int32_t *out, uint32_t n)
 {
     drum_t *q = &drum[d];
-    uint32_t i = 0;
+    uint32_t i = 0, tom = d < 2u || d == 6u || d == 7u;
     int32_t s, nz, x;
     if (q->wait) {
         if (q->wait >= n) { q->wait -= n; return; }
@@ -854,18 +857,20 @@ static void drum_render(uint32_t d, int32_t *out, uint32_t n)
     for (; i < n; i++) {
         if (!(q->t++ & 15u)) {                  /* every 16 frames */
             switch (d) {
-            case 0: case 1: q->inc -= (q->inc - q->inc_end) >> 6; q->a -= q->a >> 7; break;
+            case 0: case 1: case 6: case 7: q->inc -= (q->inc - q->inc_end) >> 6; q->a -= q->a >> (d == 6u ? 8 : 7); break;
             case 2: q->a -= q->a >> 6; q->a2 -= q->a2 >> 5; q->tinc -= (q->tinc - q->inc_end) >> 5; break;
             case 3:                             /* a clap is three quick bursts, then the tail */
                 if (q->t == 529u || q->t == 1057u) q->a = q->pk;
                 else q->a -= q->a >> (q->t < 1057u ? 4 : 6);
                 break;
             case 4: q->a -= q->a >> 4; break;
+            case 8: q->a -= q->a >> 11; break;  /* the crash: about two seconds */
+            case 9: q->a -= q->a >> 9; q->a2 -= q->a2 >> 7; break;   /* the ride: half a second, its ping shorter */
             default: q->a -= q->a >> 7; break;
             }
             if (q->a < 256 && q->a2 < 256 && (d != 3u || q->t > 1057u)) { q->on = 0; return; }
         }
-        if (d < 2u) {
+        if (tom) {
             q->ph += q->inc;
             s = (sine(q->ph) * (q->a >> 8)) >> 15;
         } else {
@@ -879,6 +884,15 @@ static void drum_render(uint32_t d, int32_t *out, uint32_t n)
             } else if (d == 3u) {               /* noise around 1.3 kHz */
                 q->lp += ((nz - q->lp) * 8815) >> 15; q->lp2 += ((nz - q->lp2) * 3110) >> 15;
                 s = ((q->lp - q->lp2) * (q->a >> 8)) >> 14;
+            } else if (d == 8u) {               /* the crash: the noise from about 3 kHz up, washy */
+                q->lp += ((nz - q->lp) * 14000) >> 15;
+                s = ((nz - q->lp) * (q->a >> 8)) >> 15;
+            } else if (d == 9u) {               /* the ride: the very top of the noise, and a ping (two squares a
+                                                 * little apart, as a cymbal's bell) */
+                q->lp += ((nz - q->lp) * 22000) >> 15;
+                q->tph += q->tinc; q->ph += q->tinc + (q->tinc >> 3);
+                x = ((q->tph & 0x80000000u) ? -8192 : 8192) + ((q->ph & 0x80000000u) ? -8192 : 8192);
+                s = (((nz - q->lp) * (q->a >> 8)) >> 15) + ((x * (q->a2 >> 8)) >> 15);
             } else {                            /* the hats: only the top of the noise */
                 q->lp += ((nz - q->lp) * (d == 4u ? 20680 : 19800)) >> 15;
                 s = ((nz - q->lp) * (q->a >> 8)) >> 15;
@@ -1516,7 +1530,8 @@ static uint32_t chord_n(uint32_t ch, uint32_t root, uint32_t j)   /* its j-th no
 /* beats: in the editor, on the drums, KNOB 4 puts a ready-made beat in this pattern's drums, one after another as it
  * turns (it plays on while they change: turn and listen). The drums as they were are kept as YOUR BEAT, back at the
  * start of the list, and go on the undo list once, so FX brings them back too. Anything else done ends the looking, and
- * what is there stays. A beat is a mask of steps per drum (bit i: step i+1): kick, tom, snare, clap, hat, open hat */
+ * what is there stays. A beat is a mask of steps per drum (bit i: step i+1): kick, tom, snare, clap, hat, open hat,
+ * low tom, high tom, crash, ride */
 static const struct { const char *name; uint16_t m[NDRUM]; } BEATS[] = {
     {"YOUR", {0}},                              /* (the drums as they were) */
     {"ROCK", {0x0501, 0, 0x1010, 0, 0x5555, 0}},
@@ -1525,6 +1540,7 @@ static const struct { const char *name; uint16_t m[NDRUM]; } BEATS[] = {
     {"BOOM", {0x0481, 0, 0x1010, 0, 0x5555, 0}},  /* (boom bap) */
     {"ROBOT", {0x0441, 0x0808, 0, 0x1010, 0x5555, 0}},
     {"MARCH", {0x0101, 0, 0x7575, 0, 0, 0}},
+    {"FILL", {0x0101, 0x4000, 0x0010, 0, 0x0555, 0, 0x8000, 0x3000, 0x0001, 0}},   /* a crash, then the toms down */
 };
 #define NBEAT (sizeof BEATS / sizeof BEATS[0])
 static uint8_t beat_on, beat_i, beat_n;         /* looking through them; which; how many hits were there before */
@@ -2153,8 +2169,11 @@ static void enc_turn(uint32_t enc, int32_t d)
 static const uint8_t TCOL[NTRK] = {K_LILAC, K_SKY, K_PINK, K_AQUA, K_GRAPE};   /* a track: a bar, its notes, its
                                                  * name (PAD grape: green and red mean the music and recording) */
 static const uint8_t PCOL[NPAT] = {K_PINK, K_COBALT, K_AQUA, K_BERRY, K_LILAC, K_TEAL, K_SKY, K_GRAPE};   /* a pattern: a tile */
-static const uint8_t DICON[NDRUM] = {IC_KICK, IC_TOM_MID, IC_SNARE, IC_CLAP, IC_HAT, IC_HAT_OPEN};
-static const char *const DNAME[NDRUM] = {"KICK", "TOM", "SNARE", "CLAP", "HAT", "OPEN"};
+static const uint8_t DICON[NDRUM] = {IC_KICK, IC_TOM_MID, IC_SNARE, IC_CLAP, IC_HAT, IC_HAT_OPEN, IC_TOM_LOW, IC_TOM_HIGH, IC_CRASH, IC_RIDE};
+static const char *const DNAME[NDRUM] = {"KICK", "TOM", "SNARE", "CLAP", "HAT", "OPEN", "LO TOM", "HI TOM", "CRASH", "RIDE"};
+static const uint8_t DROW[NDRUM] = {9, 7, 5, 4, 3, 2, 8, 6, 1, 0};   /* the editor: each drum's row, from the top (the
+                                                 * cymbals high, the toms by their pitch, the kick at the bottom) */
+static const uint8_t DBAND[NDRUM] = {0, 0, 1, 1, 2, 2, 0, 0, 2, 2};  /* the tracks: each drum's band (low, middle, high) */
 static int32_t line_x(uint32_t s) { return 63 + 11 * (int32_t)s; }      /* a step: a line slot of one dot ... */
 static int32_t step_x(uint32_t s) { return 64 + 11 * (int32_t)s; }      /* ... then a block of ten */
 
@@ -2337,14 +2356,14 @@ static void d_lane(int32_t y, int32_t h, uint32_t t, const pat_t *q, uint32_t pg
     for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), y, 1, h, K_OUTLINE);
     if (!t) {                                   /* the drums: a picture a hit, in three bands (kick and tom low, snare
                                                  * and clap, the hats high) */
-        uint8_t at[NSTEP] = {0};                /* the drums that hit on each step */
+        uint16_t at[NSTEP] = {0};               /* the drums that hit on each step */
         uint32_t st, d;
         for (i = 0; i < q->cnt[0]; i++)
-            if (q->n[0][i].s >= s0 && q->n[0][i].s < s0 + NSTEP) at[q->n[0][i].s - s0] |= (uint8_t)(1u << q->n[0][i].n % NDRUM);
+            if (q->n[0][i].s >= s0 && q->n[0][i].s < s0 + NSTEP) at[q->n[0][i].s - s0] |= (uint16_t)(1u << q->n[0][i].n % NDRUM);
         for (st = 0; st < NSTEP; st++) {
             uint32_t used = 0;
             for (d = 0; d < NDRUM; d++) {
-                uint32_t band = d / 2u, k;
+                uint32_t band = DBAND[d], k;
                 if (!(at[st] >> d & 1u)) continue;
                 for (k = 0; k < 2u && used >> band & 1u; k++) band = (band + 1u) % 3u;   /* its band is taken: the next */
                 if (used >> band & 1u) { g_rect(line_x(st) + 5, y + 1, 2, 2, K_TEXT); continue; }   /* a fourth: a dot */
@@ -2407,7 +2426,7 @@ static void draw_edit(void)
     static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     const pat_t *q = &song.p[ui.pat];
     uint32_t t = ui.trk, i, r, shown = 255, here = 0, col = TCOL[t], ch, s0 = page_of() * NSTEP, c16;
-    int32_t gy = 36, gh = 168, rows = t ? 12 : 6, rh = t ? 14 : 28, top;
+    int32_t gy = 36, gh = 168, rows = t ? 12 : (int32_t)NDRUM, rh = t ? 14 : 16, top;
     char s[16], *p;
     if (ui.fit_trk != t || ui.fit_pat != ui.pat) { fit_window(t); ui.fit_trk = (uint8_t)t; ui.fit_pat = ui.pat; }
     top = ui.top[t];
@@ -2442,11 +2461,14 @@ static void draw_edit(void)
     if (ch) g_text_r(&TW_SMALL, 238, 16, CHORD[ch].name, col);   /* and the chord under it, in the track's colour */
     for (r = 0; r < (uint32_t)rows; r++) {
         int32_t y = gy + (int32_t)r * rh;
-        if (!t) {                               /* a row a drum, the low ones at the bottom: its picture, then its name */
-            uint32_t d = 5u - r, c = shown == d ? K_TEXT : K_TEXT_2;
+        if (!t) {                               /* a row a drum, the low ones at the bottom: its small picture, then
+                                                 * its name */
+            uint32_t d = 0, c;
+            while (d + 1u < NDRUM && DROW[d] != r) d++;
+            c = shown == d ? K_TEXT : K_TEXT_2;
             if (!(r & 1u)) g_rect(64, y, 175, rh - 1, K_SURFACE);
-            g_bits(2, y + 1, TW_ICON[DICON[d]], 24, 24, c);
-            g_text(&TW_TINY, 30, y + 10, DNAME[d], c);
+            g_bits(2, y + 2, TW_DRUM11[d], 11, 11, c);
+            g_text(&TW_TINY, 17, y + 4, DNAME[d], c);
         } else if (song.scale ? scale_in((uint32_t)top - r) : !black((uint32_t)top - r)) g_rect(64, y, 175, rh - 1, K_SURFACE);   /* (the
                                                  * white keys' rows, or the scale's) */
     }
@@ -2468,7 +2490,7 @@ static void draw_edit(void)
     if (!t && !s0) {                            /* MAKE A BEAT: where the hits go, as empty boxes */
         uint32_t d = 0, m = lesson_boxes(&d);
         for (i = 0; i < NSTEP; i++)
-            if (m >> i & 1u) g_frame(step_x(i), gy + (5 - (int32_t)d) * rh + 4, 10, rh - 9, col, 1, 0);
+            if (m >> i & 1u) g_frame(step_x(i), gy + (int32_t)DROW[d % NDRUM] * rh + 2, 10, rh - 4, col, 1, 0);
     }
     for (i = 0; i < q->cnt[t]; i++) {           /* (the notes of the bar shown; one from the bar before, cut at its edge) */
         int32_t ns = (int32_t)q->n[t][i].s - (int32_t)s0, ne = ns + q->n[t][i].l, x, n = q->n[t][i].n;
@@ -2476,7 +2498,7 @@ static void draw_edit(void)
         if (ns < 0) ns = 0;
         if (ne > (int32_t)NSTEP) ne = NSTEP;
         x = step_x((uint32_t)ns);
-        if (!t) note_block(x, gy + (5 - n) * rh + 4, 10, rh - 9, col);
+        if (!t) note_block(x, gy + (int32_t)DROW[n % NDRUM] * rh + 2, 10, rh - 4, col);
         else if (n > top) g_rect(x, gy, 10, 2, col);               /* above the window, below it: a mark at the edge */
         else if (n + 11 < top) g_rect(x, gy + gh - 3, 10, 2, col);
         else note_block(x, gy + (top - n) * rh, (ne - ns) * 11 - 1, rh - 1, col);

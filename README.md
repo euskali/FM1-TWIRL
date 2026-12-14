@@ -5,11 +5,11 @@
 Twirl turns the FM-1 into a four-track song maker that a child can read. Tracks run left to right as coloured
 lanes, notes are blocks you drop in with the keys, and patterns chain into a song.
 
-> **Status: not yet tried on an FM-1.**
-> The tracker runs and wears its own look: the three screens, note entry, recording with a count-in, eight songs,
-> twenty sounds to shape and a drum kit. So far it has only been built and run on a computer (the base's host mode, in the GitHub workflow),
-> never on the hardware, so there is no release to install yet. The screens below are the firmware's own, from
-> that host run. What comes next is in [ROADMAP.md](ROADMAP.md).
+> **Status: runs on a real FM-1.** Release 0.1 (2026-12-06) is on the [Firmware Hub](https://thefirmwarehub.com/firmware/twirl/),
+> tried on an FM-1 with the newer flash chip, from the official V15. The tracker runs and wears its own look: the
+> screens, note entry, recording with a count-in, eight songs, sounds to shape, a drum kit, lessons and a play-along
+> game. The screens below are the firmware's own, from its host run on a computer. What comes next is in
+> [ROADMAP.md](ROADMAP.md).
 
 <p align="center">
 <img src="docs/twirl-boot.png" width="240" alt="The opening screen: the Twirl mark, the name and the four tracks' pictures">
@@ -29,13 +29,13 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
 - **Tracks view:** time runs left to right over 16 steps, one lane per track. Pitched lanes draw notes as bars
   placed by relative pitch; the drum lane draws each hit as a picture of its drum, low drums at the bottom.
 - **Note editor:** the selected track as piano-roll blocks. A key drops a note at the cursor, and the cursor moves on
-  when the keys are let go, so a chord lands on one step. On the drum track the rows are the six drums, each
+  when the keys are let go, so a chord lands on one step. On the drum track the rows are the ten drums, each
   named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
-- **Twenty-three sounds and a six-piece drum kit:** BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same
+- **Twenty-four sounds and a ten-piece drum kit** (kick, three toms, snare, clap, two hats, crash, ride): BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same
   five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA, and four whose pitch slides into the
   note: ZAP, JUMP, BOMB, SLIDE), plus SEAL (a ghostly sung "ah"), SAX (an e-sax) and BOT (a fuzzy synced-saw riff
-  sound). No samples: each is worked out as it plays.
+  sound) and SIREN (its pitch wailing up and down). No samples: each is worked out as it plays.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
   RING (how long it stays), BRIGHT (dull to sharp) and WOBBLE (how much the pitch moves), drawn as four columns
   that fill as a knob is turned. SELECT there picks the wave under it (seventeen: square, pulse, thin, soft, saw,

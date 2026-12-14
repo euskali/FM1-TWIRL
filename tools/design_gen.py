@@ -19,8 +19,9 @@ OUT_C = ROOT / "firmware" / "src" / "twirl_art.h"
 OUT_JS = ROOT / "prototype" / "index.html"
 
 # what the firmware draws (the prototype gets every icon, for its page as well)
-C_ICONS = ["drum", "bass", "lead", "keys", "kick", "tom-mid", "snare", "clap", "hat", "hat-open", "beep", "flute", "buzz", "bell"]
-DRUMS = ["kick", "tom", "snare", "clap", "hat", "hat-open"]      # low to high, as the song numbers them
+C_ICONS = ["drum", "bass", "lead", "keys", "kick", "tom-mid", "snare", "clap", "hat", "hat-open", "beep", "flute", "buzz", "bell",
+           "tom-low", "tom-high", "crash", "ride"]
+DRUMS = ["kick", "tom", "snare", "clap", "hat", "hat-open", "tom-low", "tom-high", "crash", "ride"]   # as the song numbers them
 FACES = ["display", "small", "tiny"]
 
 
