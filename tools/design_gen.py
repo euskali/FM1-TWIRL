@@ -20,7 +20,9 @@ OUT_JS = ROOT / "prototype" / "index.html"
 
 # what the firmware draws (the prototype gets every icon, for its page as well)
 C_ICONS = ["drum", "bass", "lead", "keys", "kick", "tom-mid", "snare", "clap", "hat", "hat-open", "beep", "flute", "buzz", "bell",
-           "tom-low", "tom-high", "crash", "ride"]
+           "tom-low", "tom-high", "crash", "ride",
+           "game", "honk", "moon", "ufo", "horn", "bees", "star", "xylo", "harp", "pipes", "tuba", "zap", "jump", "bomb",
+           "slide", "seal", "sax", "bot", "siren"]
 DRUMS = ["kick", "tom", "snare", "clap", "hat", "hat-open", "tom-low", "tom-high", "crash", "ride"]   # as the song numbers them
 FACES = ["display", "small", "tiny"]
 

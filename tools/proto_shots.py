@@ -187,6 +187,11 @@ SET = """(name) => {
       f.keyDown(7); f.keyUp(7); song.p[7].t[2][0].a = 1;
     }
   }
+  // a picture for each sound (tests/scripts/sndpics.txt): LEAD's sound, UFO, BOT, SEAL; SEAL with the wave before AAH
+  if (name.indexOf('sndpic-') === 0) {
+    ui.view = 'sound'; f.sndPick(2, {'sndpic-ufo':8, 'sndpic-bot':22, 'sndpic-seal':20, 'sndpic-new':20}[name]);
+    if (name === 'sndpic-new') f.turn('SELECT', -1);
+  }
   // swing (tests/scripts/swing.txt): KNOB 3 two on, on the song's screen: SWING 2 under the tempo
   if (name === 'swing-song') { song.swing = 2; ui.view = 'song'; }
   // beats (tests/scripts/grooves.txt): the drums of pattern A; KNOB 4 one on: ROCK; two more: FUNK; FX: as they were
@@ -278,7 +283,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "kit", "accent-drums", "accent-lead", "groove-rock", "groove-funk", "groove-undo",
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "kit", "sndpic-ufo", "sndpic-bot", "sndpic-seal", "sndpic-new", "accent-drums", "accent-lead", "groove-rock", "groove-funk", "groove-undo",
          "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done",
          "long-song", "long-edit", "long-tracks", "long-playing",
          "mine-1", "mine-3", "mine-5", "mine-7", "mine-8", "lessons-mine",

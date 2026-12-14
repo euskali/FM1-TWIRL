@@ -5,6 +5,10 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **A picture for each sound.** All 24 preset sounds have their own picture on the sound's screen: a gamepad for
+  GAME, a crescent for MOON, a flying saucer for UFO, a seal with a ball for SEAL, a robot head for BOT, a siren light
+  for SIREN, and so on. A sound you have changed (NEW) or kept (MY) shows its engine's picture.
+
 - **Accents.** In the editor, hold a key on for half a second and the note is LOUD: it plays half as loud again and
   shows a stroke. Drums and pitched tracks alike; kept with the song (older songs load as they were).
 

@@ -2802,8 +2802,12 @@ static void draw_sound(void)                    /* a track's sound: its name and
     static const uint8_t SICON[8] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS, IC_FLUTE, IC_BUZZ, IC_FLUTE};   /* (a
                                                  * sound has its engine's picture; the voice and the table waves, the
                                                  * flute's: breath; the sync saw, the buzz's. One for each engine) */
+    static const uint8_t PICON[NSND] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS, IC_GAME, IC_HONK, IC_MOON, IC_UFO,
+                                        IC_HORN, IC_BEES, IC_STAR, IC_XYLO, IC_HARP, IC_PIPES, IC_TUBA, IC_ZAP, IC_JUMP,
+                                        IC_BOMB, IC_SLIDE, IC_SEAL, IC_SAX, IC_BOT, IC_SIREN};   /* (and a preset its own,
+                                                 * while it is still called by its name) */
     static const char *const SHNAME[4] = {"START", "RING", "BRIGHT", "WOBBLE"};
-    uint32_t t = ui.trk ? ui.trk : 1u, c, i;
+    uint32_t t = ui.trk ? ui.trk : 1u, c, i, ic = SICON[WAVE[song.wav[t] % NWAVE].eng];
     const char *nm = snd_name(t);
     int32_t xr = 238 - g_text_w(&TW_DISPLAY, nm);
     char s[2] = {0, 0};
@@ -2811,7 +2815,8 @@ static void draw_sound(void)                    /* a track's sound: its name and
     g_text(&TW_SMALL, 10, 0, TNAME[t], K_TEXT);
     g_text(&TW_SMALL, 10, 16, "SOUND", K_TEXT_2);
     g_text(&TW_DISPLAY, xr, 0, nm, K_TEXT);
-    g_bits(xr - 28, 4, TW_ICON[SICON[WAVE[song.wav[t] % NWAVE].eng]], 24, 24, TCOL[t]);
+    if (song.snd[t] < NSND && nm == SOUND[song.snd[t]].name) ic = PICON[song.snd[t]];
+    g_bits(xr - 28, 4, TW_ICON[ic], 24, 24, TCOL[t]);
     for (c = 0; c < 4u; c++) {
         int32_t xc = 30 + 60 * (int32_t)c;
         for (i = 0; i < 8u; i++)

@@ -69,6 +69,8 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "tunel": {2000: "tunel-1", 3200: "tunel-2", 4600: "tunel-4", 5700: "tunel-6", 8300: "lessons-tunel"},
     # accents: a LOUD kick and a plain one on the drums; a LOUD C4 on LEAD
     "accent": {2900: "accent-drums", 5200: "accent-lead"},
+    # a picture for each sound: UFO, BOT, SEAL on LEAD's sound screen; SEAL's wave changed: NEW, the engine's picture
+    "sndpics": {1700: "sndpic-ufo", 1900: "sndpic-bot", 2100: "sndpic-seal", 2300: "sndpic-new"},
     "along": {1600: "lessons-along", 1900: "tunes", 2300: "along-count", 5700: "along-caught", 6900: "along-3",
               7400: "along-miss", 7700: "tunes-twinkle", 49000: "tunes-done"},
     # six tracks and long patterns: A two bars; PAD's second bar, a note put in; the tracks on that bar; playing it;

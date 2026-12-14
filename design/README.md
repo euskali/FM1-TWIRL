@@ -66,9 +66,11 @@ and push: `tests/look_test.py` says whether the firmware followed.
   taller, a song's bars as small blocks in the pattern colours, the open one's number on a white block (white is
   you); the count-in's beat on the red toast tile (red is recording).
 - **The sound's screen is Twirl's own** and not in the hand-over (docs/TWIRL-DESIGN.md lays it out): the editor's
-  header with the sound's name in the display face, the design's four sound icons and the bass's (a sound shows the
-  picture of the engine it is made with, so fifteen of the twenty share a picture with another), and four columns
-  of eight stepped blocks for the four knobs. A picture for each sound would be the design system's to draw.
+  header with the sound's name in the display face and its picture, and four columns of eight stepped blocks for the
+  four knobs. Every preset sound has its own 24 x 24 picture: the design's four sound icons and the bass's, and
+  nineteen more drawn in the same bold, one-ink style (a gamepad for GAME, a crescent for MOON, a robot head for BOT,
+  and so on; `icons.labels` in `twirl-lcd.json` names each). A sound changed into NEW, or one of MY 1..8, shows the
+  picture of the engine it is made with.
 - The words of most toasts, and of one hint (REC PRESS PLAY, when REC is on and nothing plays), are Twirl's, in
   the design's voice.
 - **The lessons are Twirl's own** and not in the hand-over: their hints, in the hint line's form; the bar at y 222
