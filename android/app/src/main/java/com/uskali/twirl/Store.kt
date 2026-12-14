@@ -55,8 +55,8 @@ object Store {
             .put(0).put(0).array()
 }
 
-/** One song (song_t in twirl.c): what the player shows of it. Version 4 (six tracks, a pattern of 1, 2 or 4 bars), or a
- *  song kept by an earlier build: version 3 (four tracks, a bar a pattern) or 2 (version 3 but for its last 8 bytes). */
+/** One song (song_t in twirl.c): what the player shows of it. Version 6 (five tracks, a pattern of 1, 2 or 4 bars), or a
+ *  song kept by an earlier build: version 5 or 4 (six tracks, laid out the same), version 3 (four tracks, a bar a pattern) or 2 (version 3 but for its last 8 bytes). */
 class Song private constructor(val bytes: ByteArray, private val l: Layout) {
     val tempo: Int get() = bytes[4].toInt() and 0xFF
     val chainLen: Int get() = bytes[5].toInt() and 0xFF
@@ -81,14 +81,17 @@ class Song private constructor(val bytes: ByteArray, private val l: Layout) {
     }
 
     companion object {
-        const val VER = 0x54570005                  // (5: BOT, so MY 1..8 are 23..30; laid out as 4)
+        const val VER = 0x54570006                  // (6: five tracks again, BELL gone)
+        const val VER5 = 0x54570005                 // (5: BOT, so MY 1..8 are 23..30; laid out as 4)
         const val VER4 = 0x54570004
         const val VER3 = 0x54570003
         const val VER2 = 0x54570002
         const val NPAT = 8
+        val L6 = Layout(5, true)
         val L4 = Layout(6, true)
         val L3 = Layout(4, false)
-        val SIZE = L4.size                      // 12424
+        val SIZE = L6.size                      // 10360
+        val SIZE4 = L4.size                     // 12424
         val SIZE3 = L3.size                     // 8284
         val SIZE2 = L3.wav                      // 8276
 
@@ -97,7 +100,8 @@ class Song private constructor(val bytes: ByteArray, private val l: Layout) {
             if (data == null) return null
             val ver = Store.le(data, 0)
             val l = when {
-                data.size == SIZE && (ver == VER || ver == VER4) -> L4
+                data.size == SIZE && ver == VER -> L6
+                data.size == SIZE4 && (ver == VER5 || ver == VER4) -> L4
                 data.size == SIZE3 && ver == VER3 -> L3
                 data.size == SIZE2 && ver == VER2 -> L3
                 else -> return null

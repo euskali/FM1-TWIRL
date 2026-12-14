@@ -63,7 +63,7 @@ class TransferTest {
         assertNull(Store.recordData(Store.record(Store.SLOT_MAGIC, ByteArray(4)), Store.STORE_MAGIC, Store.SECTOR_MAX))
     }
 
-    private fun song(tempo: Int, chain: IntArray, notes: Int = 3, l: Song.Layout = Song.L4, ver: Int = Song.VER): ByteArray {
+    private fun song(tempo: Int, chain: IntArray, notes: Int = 3, l: Song.Layout = Song.L6, ver: Int = Song.VER): ByteArray {
         val b = ByteBuffer.allocate(l.size).order(ByteOrder.LITTLE_ENDIAN)
         b.putInt(0, ver); b.put(4, tempo.toByte()); b.put(5, chain.size.toByte())
         chain.forEachIndexed { i, p -> b.put(l.chain + i, p.toByte()) }
@@ -77,6 +77,10 @@ class TransferTest {
         assertEquals(8000L, s.ms)                         // 4 bars of 2 s at 120
         assertEquals(3 * 3, s.totalNotes)
         assertNull(Song.parse(ByteArray(4)))              // an erased place: a 4-byte record
+        assertEquals(10360, Song.SIZE)
+        val v5 = song(120, intArrayOf(0, 1), l = Song.L4, ver = Song.VER5)   // six tracks
+        assertEquals(12424, v5.size); assertEquals(2, Song.parse(v5)!!.chainLen)
+        assertNull(Song.parse(song(120, intArrayOf(0), l = Song.L4)))   // (six tracks but version 6: not)
         val v3 = song(120, intArrayOf(0), l = Song.L3, ver = Song.VER3)   // four tracks, a bar a pattern
         assertEquals(8284, v3.size); assertEquals(1, Song.parse(v3)!!.chainLen)
         val old = v3.copyOf(Song.SIZE2)                   // a song from before waves: version 2, shorter
@@ -84,9 +88,9 @@ class TransferTest {
         assertEquals(1, Song.parse(old)!!.chainLen)
         assertNull(Song.parse(song(120, intArrayOf(0)).copyOf(Song.SIZE2)))   // (the new version, cut short: not)
         val long = song(120, intArrayOf(0, 1))            // pattern A two bars: three bars in all
-        long[Song.L4.bars] = 2
+        long[Song.L6.bars] = 2
         assertEquals(6000L, Song.parse(long)!!.ms)
-        long[Song.L4.bars] = 3
+        long[Song.L6.bars] = 3
         assertNull(Song.parse(long))                      // (1, 2 or 4 bars only)
         val plan = RenderPlan(s)
         assertEquals(4, plan.loops)                       // over half a minute: 4 times through

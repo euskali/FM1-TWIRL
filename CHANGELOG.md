@@ -5,8 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
-- **Six tracks.** PAD and BELL join DRUM, BASS, LEAD and KEYS: two more pitched tracks with their own sounds (MOON and
-  BELL to start), chords, scales and levels. ALGORITHM and SELECT go through all six.
+- **Five tracks.** PAD joins DRUM, BASS, LEAD and KEYS: one more pitched track with its own sound (MOON to start),
+  chords, scales and level. ALGORITHM and SELECT go through all five. Each pitched lane on the tracks screen is 28 dots
+  high, so pitches and chords read clearly. (A sixth, BELL, was tried and taken out: six looked squished.)
 - **Long patterns (advanced).** OCT- and OCT+ together turn them on (LONG PATTERNS ON); then KNOB 1 on the song's
   screen makes the pattern under the cursor 1, 2 or 4 bars (X2, X4 on its tiles). The editor and the tracks show a bar
   at a time, SELECT goes on into the next, and a mark under the pattern's tile says which bar. Off, nothing changes.
@@ -20,8 +21,8 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 - **A new sound: BOT.** A fuzzy, talking synth riff sound, from a new wave, SYNC: a saw made to start again with
   every cycle of the note while its own pitch sweeps up and settles (oscillator sync), with a square under it, through
   a fuzz. BRIGHT sets how far the sweep goes. PRESETS finds it after SAX.
-- Songs are kept as version 5. Songs from 0.1 and before open as they were, with PAD and BELL empty; songs kept
-  before BOT keep their own sounds (MY 1 to 8) by name.
+- Songs are kept as version 6. Songs from 0.1 and before open as they were, with PAD empty; songs kept with six
+  tracks open without BELL; songs kept before BOT keep their own sounds (MY 1 to 8) by name.
 
 ## 0.1
 
