@@ -187,7 +187,7 @@ for tunes.
 | 1 | START: how long a note takes to come in | 1 ms | 0.6 s |
 | 2 | RING: how long it takes to go once it is let go (a bell: how long it rings by itself) | 10 ms | 4 s |
 | 3 | BRIGHT: dull to sharp, as each engine takes it | | |
-| 4 | WOBBLE: how far the pitch moves up and down, 5 times a second | not at all | a semitone each way |
+| 4 | WOBBLE: how far the pitch moves up and down, 5 times a second (the siren: once a second, eight times as far) | not at all | a semitone each way (the siren: half the pitch) |
 
 **The sound's screen** (ENV): the track's colour bar and name and the word SOUND at the left as in the editor, the
 sound's name in the display face at the right with its engine's picture before it; under them four columns of eight
@@ -195,7 +195,8 @@ pieces (36 x 14 on a 16 pitch from y 40, centred on x 30, 90, 150, 210), filled 
 colour as far as the knob stands, the rest outline; under each its word in the tiny face and its knob's number.
 KNOB 1 to 4 turn the four; PRESETS picks another sound, which sets the four to where that sound starts from (so
 does KNOB 3 on the other screens); ALGORITHM changes the track, but not to the drums; the keys play. The hint line:
-KNOBS SHAPE IT. Under the columns, at y 203: WAVE in text-2 and the wave's name in white (SELECT changes it; the
+KNOBS SHAPE IT. LFO makes the wobble the siren's and back (toast SIREN WOBBLE, QUICK WOBBLE; the fourth column's word
+is then SIREN, and LFO's light is on). Under the columns, at y 203: WAVE in text-2 and the wave's name in white (SELECT changes it; the
 shape stays as it is), and at x 166 to 229, y 204 to 217, two cycles of the wave drawn in the track's colour, a
 column at a time joined to the one before. The pictures are the waves as they start, before any filter (the bells
 with a middling FM depth), worked out once by `tools/wave_pics.py` and written into both the firmware and the
@@ -605,3 +606,25 @@ two side by side, and chose five ("I never made any new songs with 6").
   tests/old_song_test.py holds a version 5 song with notes on BELL to the same screens and sound as version 6. The
   MustacheOS app reads version 6, 5, 4, 3 and 2.
 - Play along picks LEAD, KEYS, BASS, PAD: the first with notes.
+
+## The siren, and a job for LFO
+
+The roadmap asked for a siren, "or anything whose pitch keeps moving: WOBBLE at a slower rate". The wobble had one
+speed, 5.2 times a second, the same phase for every voice. Now a sound's slide (`SLIDE`, kept with the song and with
+a kept sound) also says which wobble it has: the six slides as they were (0 to 5), then the same six with the
+**siren** (6 to 11). So nothing new is kept: a song from before has slides 0 to 5, and a track's slide already went
+everywhere a sound goes.
+
+- **The siren's wobble:** once a second, from the note's own start (each voice its own phase, moved once a block),
+  eight times as wide as the quick one: at WOBBLE 7 a quarter of the pitch either way, at 8 half; at 3 or 4 it is a
+  slow drift. A short note hardly moves; a held one wails.
+- **LFO on the sound's screen** turns it on and off for the track (SIREN WOBBLE, QUICK WOBBLE). Its word under the
+  fourth column is SIREN, and LFO's light is on, while it is. Elsewhere LFO still shows the songs.
+- **SIREN**, a new sound after BOT: SOFT (the flute's triangle), START 1, RING 4, BRIGHT 6, WOBBLE 7, the siren.
+- **Version 7.** The kept sounds (MY 1 to 8) were the sounds after the presets, so each new preset moved them (and
+  needed a new version). From version 7 they are 40 to 47 (`MY0`), with room for sixteen more presets before them. A
+  version 6 song is read with its MY sounds moved from 23..30, as older ones were already moved; Twirl for
+  MustacheOS reads both.
+- `tests/scripts/siren.txt` picks SIREN, holds a note, and turns the siren off and on; `sound.txt` plays SIREN with
+  the others (its pitch moves 12 % in a quarter second).
+

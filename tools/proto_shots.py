@@ -88,7 +88,7 @@ SET = """(name) => {
     if (n >= 11) { song.wav[2] = 4; song.shp[2] = [6, 2, 6, 7]; }
     if (n <= 4) o.toast = ['MAKE A SOUND', 'info'];
     if (name === 'soundl-done' || name === 'lessons-soundl') {
-      shelf.learnt = 8; shelf.mine[0] = {wave:4, slide:0, shp:[6, 2, 6, 7]}; song.snd[2] = f.SOUND.length;
+      shelf.learnt = 8; shelf.mine[0] = {wave:4, slide:0, shp:[6, 2, 6, 7]}; song.snd[2] = 40;   // (MY 1: 40, MY0)
     } else les(3, {1:0, 2:1, 4:3, 11:12}[n]);
     if (name === 'lessons-soundl') ui.view = 'lessons';
   }
@@ -166,6 +166,11 @@ SET = """(name) => {
     if (name === 'scale-song') ui.view = 'song';
     else { Object.assign(ui, {view:'edit', tr:2, pat:7, cur:0}); f.frame({}); f.keyDown(8); f.keyUp(8); f.keyDown(13); f.keyUp(13); }
   }
+  // the siren (tests/scripts/siren.txt): LEAD's sound, PRESETS back one: SIREN; LFO: the wobble quick again (NEW)
+  if (name === 'siren' || name === 'siren-quick') {
+    ui.view = 'sound'; f.sndPick(2, 23);
+    if (name === 'siren-quick') song.sld[2] = 0;
+  }
   // swing (tests/scripts/swing.txt): KNOB 3 two on, on the song's screen: SWING 2 under the tempo
   if (name === 'swing-song') { song.swing = 2; ui.view = 'song'; }
   // beats (tests/scripts/grooves.txt): the drums of pattern A; KNOB 4 one on: ROCK; two more: FUNK; FX: as they were
@@ -212,7 +217,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "groove-rock", "groove-funk", "groove-undo",
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "groove-rock", "groove-funk", "groove-undo",
          "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done",
          "long-song", "long-edit", "long-tracks", "long-playing"]
 

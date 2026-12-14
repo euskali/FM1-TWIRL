@@ -133,7 +133,7 @@ kbd{ font-family:var(--font-mono); font-size:11px; font-weight:500; background:v
           <tr><td>PRESETS</td><td>Change pattern A to H. In the song, change the bar; on the sound's screen, pick a sound (the twenty, then the ones you kept, MY 1 to 8)</td></tr>
           <tr><td>EDIT again</td><td>In the note editor: the cursor stays on its step after a key (STAY shows at the bottom left), and a new key there replaces the note, to try notes out. Again: it moves on as before</td></tr>
 <tr><td>Knobs 1 to 4</td><td>Note length, tempo, sound (23 of them), track level. On the song screen (SEQ), knob 4 is the song's scale: ALL, HAPPY, SAD or SPOOKY; with one, every key plays a note in it (the keys that are in it glow), so anything played fits. In the note editor, on BASS, LEAD or KEYS, knob 4 is chords: a key puts in a whole chord on that note (happy, sad, power, dreamy, spooky; all the way down for single notes)</td></tr>
-          <tr><td>ENV</td><td>The track's sound, to shape: SELECT picks its wave (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass, vox, sync, mute, reed, aah); knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound. SAVE keeps it as MY 1 to 8, for every song; hold ARP to erase a kept one. A sound whose wave you changed and haven't kept is NEW</td></tr>
+          <tr><td>ENV</td><td>The track's sound, to shape: SELECT picks its wave (square, pulse, thin, soft, saw, saws, bell, glass, wood, pluck, organ, bass, vox, sync, mute, reed, aah); LFO makes the wobble a siren's, slow and wide (and back); knobs 1 to 4 are how it starts, how long it rings, how bright it is and how much it wobbles; PRESETS picks another sound. SAVE keeps it as MY 1 to 8, for every song; hold ARP to erase a kept one. A sound whose wave you changed and haven't kept is NEW</td></tr>
           <tr><td>ARP</td><td>Erase at the cursor. Hold to clear the whole track</td></tr>
           <tr><td>SEL</td><td>Copy this pattern into the next empty one. On the songs' screen: copy the song into the next free place</td></tr>
           <tr><td>FX</td><td>Undo</td></tr>
@@ -199,7 +199,9 @@ const WAVE = [
   ['WOOD', S_BELL, 8, 7000], ['PLUCK', S_BELL, 2, 6000], ['ORGAN', S_BELL, 2 | FM_HELD, 5000], ['BASS', S_BASS, 0, 9000], ['VOX', S_VOX, 2, 5200], ['SYNC', S_SYNC, 0, 3000],
   ['MUTE', S_TAB, 0, 10500], ['REED', S_TAB, 1, 9200], ['AAH', S_TAB, 2, 12500]
 ];
-const SLIDE = [[0, 0], [768, 3], [-128, 4], [768, 6], [-128, 5], [-15, 2]];
+const SLIDE = [[0, 0, 0], [768, 3, 0], [-128, 4, 0], [768, 6, 0], [-128, 5, 0], [-15, 2, 0],   /* [bend, glide, siren] */
+               [0, 0, 1], [768, 3, 1], [-128, 4, 1], [768, 6, 1], [-128, 5, 1], [-15, 2, 1]];   /* (the six again, with the siren: LFO) */
+const NSLIDE1 = SLIDE.length / 2;
 const WPIC = [                     /* (tools/wave_pics.py) */
   'dddddddddddddddd0000000000000000dddddddddddddddd0000000000000000',   /* SQUARE */
   'dddddddd000000000000000000000000dddddddd000000000000000000000000',   /* PULSE */
@@ -231,9 +233,10 @@ const SOUND = [
   ['XYLO',  8, 0, [0, 2, 5, 0]], ['HARP',  9, 0, [0, 6, 6, 0]], ['PIPES', 10, 0, [2, 3, 5, 0]], ['TUBA',  11, 0, [4, 3, 6, 0]],
   ['ZAP',   1, 1, [0, 1, 7, 0]], ['JUMP',  0, 2, [0, 1, 5, 0]], ['BOMB',  3, 3, [0, 3, 4, 0]], ['SLIDE', 3, 4, [2, 3, 4, 3]],
   ['SEAL',  16, 5, [3, 2, 4, 2]], ['SAX',   15, 0, [2, 3, 4, 0]],   /* a ghostly AH, scooped into; a saxophone (both drawn from measured overtones) */
-  ['BOT',   13, 0, [1, 2, 4, 0]]   /* the sync saw, fuzzed: a robot's guitar */
+  ['BOT',   13, 0, [1, 2, 4, 0]],  /* the sync saw, fuzzed: a robot's guitar */
+  ['SIREN', 3, 6, [1, 4, 6, 7]]    /* the flute, its pitch going up and down a quarter, once a second (the siren) */
 ];
-const NMY = 8;
+const NMY = 8, MY0 = 40;            /* (MY 1..8 are 40..47 in song.snd, as twirl.c's MY0) */
 /* scales, as twirl.c's SCALE: on the song's screen KNOB 4 picks the song's scale. With one, a key not in it plays the
    scale's note just below it; the keys in it glow, and the editor's rows in it are the lighter ones. All on C */
 const SCALES = [['ALL', 0xFFF], ['HAPPY', 0x295], ['SAD', 0x4A9], ['SPOOKY', 0x5B3]];
@@ -282,15 +285,17 @@ function fixSong(s){                /* a song from before a sound had a shape, a
                                        patterns: each as it came, PAD (MOON) empty, every pattern a bar; one of six
                                        tracks (before five again) loses BELL, the sixth */
   const SND0 = [0, 4, 0, 3, 7], LVL0 = [6, 6, 6, 4, 4];
+  if (s.my0 !== MY0) {                /* MY 1..8 where they were: 22..29 (six tracks, before BOT), 20..27 (four
+                                       tracks), else 23..30 (from BOT to SIREN) */
+    const b = s.snd.length === 6 ? (s.nsnd ? 23 : 22) : s.snd.length < NTRK ? 20 : 23;
+    s.snd = s.snd.map(i => i >= b && i < b + NMY ? MY0 + i - b : i);
+  }
+  s.my0 = MY0;
   if (s.snd.length === 6) {
-    if (!s.nsnd) s.snd = s.snd.map(i => i >= 22 ? i + SOUND.length - 22 : i);   /* (MY 1..8 were 22..29, before BOT) */
-    s.nsnd = SOUND.length;
     for (const k of ['snd', 'lvl', 'shp', 'wav', 'sld']) if (Array.isArray(s[k])) s[k] = s[k].slice(0, NTRK);
     s.p.forEach(q => { q.t = q.t.slice(0, NTRK); });
   }
-  s.nsnd = SOUND.length;
   if (s.snd.length < NTRK) {
-    s.snd = s.snd.map(i => i >= 20 ? i + SOUND.length - 20 : i);   /* (MY 1..8 were 20..27, before CHOP and BRASS, now SEAL and SAX, and BOT) */
     for (let t = s.snd.length; t < NTRK; t++) {
       s.snd.push(SND0[t]); s.lvl.push(LVL0[t]);
       if (Array.isArray(s.shp) && s.shp.length === t) s.shp.push(SOUND[SND0[t]][3].slice());
@@ -301,7 +306,7 @@ function fixSong(s){                /* a song from before a sound had a shape, a
   }
   if (!Array.isArray(s.bars) || s.bars.length !== NPAT) s.bars = new Array(NPAT).fill(1);
   s.bars = s.bars.map(b => b === 2 || b === 4 ? b : 1);
-  s.snd = s.snd.map(i => clamp(i | 0, 0, SOUND.length + NMY - 1));
+  s.snd = s.snd.map(i => (i | 0) >= 0 && ((i | 0) < SOUND.length || ((i | 0) >= MY0 && (i | 0) < MY0 + NMY)) ? i | 0 : 0);
   const base = t => SOUND[s.snd[t] < SOUND.length ? s.snd[t] : 0];
   if (!Array.isArray(s.shp) || s.shp.length !== NTRK) s.shp = s.snd.map((i, t) => base(t)[3].slice());
   s.shp = s.shp.map((a, t) => Array.isArray(a) && a.length === 4 ? a.map(v => clamp(v | 0, 0, 8)) : base(t)[3].slice());
@@ -312,32 +317,32 @@ function fixSong(s){                /* a song from before a sound had a shape, a
   s.swing = clamp(s.swing | 0, 0, SWING_MAX);                                      /* (from before swing: none) */
   return s;
 }
-const sndListed = i => i < SOUND.length || (i < SOUND.length + NMY && !!shelf.mine[i - SOUND.length]);   /* in PRESETS' list */
+const sndListed = i => i < SOUND.length || (i >= MY0 && i < MY0 + NMY && !!shelf.mine[i - MY0]);   /* in PRESETS' list */
 function sndPick(tr, i){            /* a sound chosen: its wave, its slide, its own shape */
   if (!sndListed(i)) i = 0;
   song.snd[tr] = i;
-  const m = i < SOUND.length ? {wave:SOUND[i][1], slide:SOUND[i][2], shp:SOUND[i][3]} : shelf.mine[i - SOUND.length];
+  const m = i < SOUND.length ? {wave:SOUND[i][1], slide:SOUND[i][2], shp:SOUND[i][3]} : shelf.mine[i - MY0];
   song.wav[tr] = m.wave; song.sld[tr] = m.slide; song.shp[tr] = m.shp.slice();
 }
 function sndNext(i, d){             /* PRESETS' list, d on from i (round) */
-  const n = SOUND.length + NMY;
+  const n = MY0 + NMY;
   for (; d; d += d > 0 ? -1 : 1) for (let k = 0; k < n; k++) { i = d > 0 ? (i + 1) % n : (i + n - 1) % n; if (sndListed(i)) break; }
   return i;
 }
 function sndName(tr){               /* where it came from, if its wave and slide are still that one's; else NEW */
   const i = song.snd[tr];
   if (i < SOUND.length) return song.wav[tr] === SOUND[i][1] && song.sld[tr] === SOUND[i][2] ? SOUND[i][0] : 'NEW';
-  const m = shelf.mine[i - SOUND.length];
-  return m && song.wav[tr] === m.wave && song.sld[tr] === m.slide ? 'MY ' + (i - SOUND.length + 1) : 'NEW';
+  const m = shelf.mine[i - MY0];
+  return m && song.wav[tr] === m.wave && song.sld[tr] === m.slide ? 'MY ' + (i - MY0 + 1) : 'NEW';
 }
-const sndMine = tr => tr && song.snd[tr] >= SOUND.length && sndName(tr)[0] === 'M' ? song.snd[tr] - SOUND.length : -1;
+const sndMine = tr => tr && song.snd[tr] >= MY0 && sndName(tr)[0] === 'M' ? song.snd[tr] - MY0 : -1;
 function soundKeep(tr){             /* SAVE on the sound's screen: kept as one of MY 1..8 (its own place again, if one) */
   const m = sndMine(tr), i = song.snd[tr];
-  let n = m >= 0 ? m : i >= SOUND.length && !shelf.mine[i - SOUND.length] ? i - SOUND.length : shelf.mine.findIndex(x => !x);
+  let n = m >= 0 ? m : i >= MY0 && i < MY0 + NMY && !shelf.mine[i - MY0] ? i - MY0 : shelf.mine.findIndex(x => !x);
   lessonDid(LE.KEEP);
   if (n < 0) { say('Erase one first', 'warn'); return; }
   shelf.mine[n] = {wave:song.wav[tr], slide:song.sld[tr], shp:song.shp[tr].slice()};
-  song.snd[tr] = SOUND.length + n;
+  song.snd[tr] = MY0 + n;
   saveSoon(); persist();
   say(m >= 0 ? 'My ' + (n + 1) + ' saved' : 'Saved as my ' + (n + 1), 'ok');
 }
@@ -683,8 +688,8 @@ function voiceOn(tr, midi, t, lvl){
     x[0].setTargetAtTime(f * x[1], t, 256 / 44100 * Math.pow(2, SL[1]));
   });
   if (wb) {                         /* the wobble: every pitch in it up and down together */
-    const l = ac.createOscillator(); l.frequency.value = 5.2;
-    bent.forEach(x => { const vg = gain(f * x[1] / Math.pow(2, 12 - wb)); l.connect(vg); vg.connect(x[0]); });
+    const l = ac.createOscillator(), siren = SL[2]; l.frequency.value = siren ? 1 : 5.2;   /* (the siren: once a second, eight times as wide) */
+    bent.forEach(x => { const vg = gain(f * x[1] / Math.pow(2, (siren ? 9 : 12) - wb)); l.connect(vg); vg.connect(x[0]); });
     oscs.push(l);
   }
   gn.setValueAtTime(0, t);
@@ -1172,6 +1177,10 @@ function press(b){
     else if (!ui.tr) say('Not for the drums', 'warn');
     else ui.view = 'sound';
   }
+  else if (b === 'LFO' && ui.view === 'sound' && ui.tr) {   /* on the sound's screen: the wobble, quick or the siren's */
+    song.sld[ui.tr] = (song.sld[ui.tr] + NSLIDE1) % SLIDE.length; saveSoon();
+    say(song.sld[ui.tr] >= NSLIDE1 ? 'Siren wobble' : 'Quick wobble');
+  }
   else if (b === 'LFO') {           /* the songs; again: the one under the cursor is opened */
     if (ui.view !== 'songs') { ui.view = 'songs'; ui.sng = shelf.cur; }
     else if (ui.sng === shelf.cur) ui.view = 'tracks';
@@ -1646,7 +1655,7 @@ function drawSound(){               /* a track's sound: its name and picture, an
   for (let c = 0; c < 4; c++) {
     const xc = 30 + 60 * c;
     for (let i = 0; i < 8; i++) block(xc - 18, 40 + 16 * (7 - i), 36, 14, i < song.shp[tr][c] ? T.color : 'outline', 1);
-    textC('tiny', xc, 172, SHAPES[c], 'text-2');
+    textC('tiny', xc, 172, c === 3 && song.sld[tr] >= NSLIDE1 ? 'SIREN' : SHAPES[c], 'text-2');   /* (LFO) */
     textC('small', xc, 184, c + 1, 'text');
   }
   text('small', text('small', 10, 203, 'WAVE', 'text-2') + 6, 203, WAVE[song.wav[tr]][0], 'text');   /* (SELECT) */
@@ -1708,7 +1717,7 @@ function updateGlow(){
   btnEls.PLAY.classList.toggle('lit', play.on); btnEls.REC.classList.toggle('recon', ui.rec);
   btnEls.GLO.classList.toggle('on', lesson.on || ui.view === 'lessons' || ui.view === 'game');
   btnEls.ENV.classList.toggle('on', ui.view === 'sound');
-  btnEls.LFO.classList.toggle('on', ui.view === 'songs');
+  btnEls.LFO.classList.toggle('on', ui.view === 'songs' || (ui.view === 'sound' && ui.tr && song.sld[ui.tr] >= NSLIDE1));
   const snd = ui.view === 'sound', R = ROLES[ui.view] || ROLES.tracks;   /* what each knob does here is written beside it */
   [['K1', 'Length', 'Start'], ['K2', 'Tempo', 'Ring'], ['K3', 'Sound', 'Bright'], ['K4', 'Level', 'Wobble']]
     .forEach(k => { encEls[k[0]].querySelector('.role').textContent = k[snd ? 2 : 1]; });
@@ -1836,7 +1845,7 @@ resetBtn.addEventListener('click', () => {
 });
 /* for the checks (tests/proto_check.py): the state, and one frame of the screen as it stands, as a PNG data URL.
    o.boot: the opening screen; o.toast: [words, kind] */
-window.__fm1 = {ui, play, lesson, shelf, gm, gmBuild, sndName, eraseHold, take, beat, BEATS, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS,
+window.__fm1 = {ui, play, lesson, shelf, gm, gmBuild, sndName, eraseHold, take, beat, BEATS, get song(){ return song; }, set song(s){ song = fixSong(s); ui.fitKey = ''; }, demoSong, newSong, SOUND, LESSONS, sndPick,
   get dirty(){ return dirty; }, get gone(){ return gone; }, save,
   fresh(){ clearTimeout(saveTimer); shelf.songs.fill(null); shelf.mine.fill(null); shelf.cur = 0; shelf.learnt = 0; gone = null; dirty = true; song = demoSong(); ui.fitKey = ''; },   /* as on the first day: the demo song, not kept yet */ audio(){ return ensureAudio() ? {ac, bus} : null; }, press, turn, keyDown, keyUp, textW,
   frame(o){

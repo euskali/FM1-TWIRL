@@ -1,0 +1,17 @@
+# The siren. GLO ends the first lesson; ENV opens LEAD's sound; PRESETS back one: SIREN, the last of the sounds (no
+# MY ones yet), WOBBLE's column called SIREN. A key, held a second and a half: its pitch goes up and down once a
+# second. LFO: the wobble quick again (QUICK WOBBLE; the sound is NEW now, its column WOBBLE); LFO again: back.
+# The stills are compared dot for dot by tests/look_test.py siren.
+# (buttons: 4 ENV, 5 LFO, 7 GLO; encoders: 6 PRESETS; keys: bit 16 = A4)
+300 btn 7
+400 btn 4
+500 enc 6 -1
+600 keys 0x10000
+1800 keys 0
+1900 shot
+2000 btn 5
+3400 shot
+3500 keys 0x10000
+4000 keys 0
+4100 btn 5
+5000 end

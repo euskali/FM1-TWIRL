@@ -107,8 +107,8 @@ Roughly in order of how much they add for how much they cost.
       screen.
 - [ ] A picture for each sound (now a sound shows its engine's, so several share one): for the design system. (S)
 - [x] Sounds whose pitch slides into the note: ZAP, JUMP, BOMB, SLIDE.
-- [ ] A siren, or anything whose pitch keeps moving: WOBBLE at a slower rate, as one more thing a sound's line
-      can say. (S)
+- [x] A siren, or anything whose pitch keeps moving: WOBBLE at a slower rate, as one more thing a sound's line
+      can say: the slide says it, LFO on the sound's screen turns it on, and SIREN is a sound with it. (2026-12-14)
 - [ ] A bigger kit: the design has high and low tom, crash and ride. Needs a way to show more than six rows. (M)
 - [ ] Louder and softer notes (an accent), by how hard or how long a key is pressed. (M)
 - [x] Swing: KNOB 3 on the song's screen, SWING 1 to 3; the second eighth of each beat comes late (58, 67 or 75 %),
@@ -119,7 +119,7 @@ Roughly in order of how much they add for how much they cost.
 - [ ] **Fuller FM voices.** Five of the twenty sounds are two sines, one bending the other. The FM-1 is an FM
       synth with more of them a voice; a fuller voice with a few named sounds, not an editor, if the chip has the
       time for it. (L)
-- [ ] A job for LFO, once the above says what is missing most. (S)
+- [x] A job for LFO: on the sound's screen it is the siren (above); elsewhere it opens the songs. (2026-12-14)
 
 ## 5. A release, and the Firmware Hub
 

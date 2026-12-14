@@ -106,7 +106,7 @@ def main():
     table = src[src.index("static const sound_t SOUND[] = {"):]       # the twenty: {name, wave, slide, shape}
     rows = re.findall(r'^\s*\{"([A-Z]+)",\s*WV_[A-Z]+,\s*(\d+),', table[:table.index("\n};")], re.M)
     slide = re.search(r'static const slide_t SLIDE\[\] = \{(.*?)\};', src, re.S).group(1)
-    sbend = [int(b) for b, _ in re.findall(r'\{(-?\d+),\s*(\d+)\}', slide)]   # each slide's bend
+    sbend = [int(b) for b, _, _ in re.findall(r'\{(-?\d+),\s*(\d+),\s*(\d+)\}', slide)]   # each slide's bend
     names = [n for n, _ in rows]
     bends = dict((n, sbend[int(k)]) for n, k in rows if sbend[int(k)])   # (only the ones that slide)
     played = sum(1 for l in (ROOT / "tests" / "scripts" / "sound.txt").read_text().splitlines()

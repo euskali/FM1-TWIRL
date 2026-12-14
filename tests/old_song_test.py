@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Songs kept by earlier builds are read as they were: version 5 (six tracks: BELL, the sixth, is dropped), version 4
+"""Songs kept by earlier builds are read as they were: version 6 (laid out as 7, but MY 1..8 at 23..30), version 5 (six tracks: BELL, the sixth, is dropped), version 4
 (six tracks, and before BOT, MY 1..8 one lower), version 3 (four tracks, every pattern a bar) and version 2 (also
 before a track had a wave and a slide of its own, 8 bytes shorter).
 
     python3 tests/old_song_test.py <store>
 
-From a host store (DINGHY_STORE) that holds the song MAKE A SOUND left in place 1 (version 6), copies are made with
-that song open, its LEAD set to the flute: as it is (version 6), as version 5 (six tracks, BELL with notes in it, which
+From a host store (DINGHY_STORE) that holds the song MAKE A SOUND left in place 1 (version 7), copies are made with
+that song open, its LEAD set to the flute: as it is (version 7), as version 6, as version 5 (six tracks, BELL with notes in it, which
 are dropped), as version 3 (its first four tracks, the flute's wave and slide written out) and as version 2 (version 3
 cut short). tests/scripts/oldsong.txt runs on each; the screens and the sound must be the same, dot for dot and sample
 for sample. (Were one not read, a new song would be open and LEAD would be the beep.) The song's PAD is empty and as a
 new song has it, and its patterns a bar each: so the older versions hold all of it.
-And that song as it was left, its LEAD on MY 1, as it is and as version 4 (six tracks, MY 1 one lower), the same way."""
+And that song as it was left, its LEAD on MY 1 (40), as it is, as version 6 (MY 1: 23) and as version 4 (six tracks,
+MY 1: 22), the same way."""
 import shutil, subprocess, sys, os
 from pathlib import Path
 
@@ -20,9 +21,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SECTOR_MAX, SLOT_MAX, NBLOB = 4084, 16372, 8
 SET0 = 0
 SLOT0 = (SECTOR_MAX + 4) * (1 + NBLOB)
-V6, V5, V4, V3, V2 = 0x54570006, 0x54570005, 0x54570004, 0x54570003, 0x54570002
+V7, V6, V5, V4, V3, V2 = 0x54570007, 0x54570006, 0x54570005, 0x54570004, 0x54570003, 0x54570002
 NPAT, MAXN, CHAIN = 8, 64, 16
 LEAD, FLUTE, SOFT = 2, 1, 3
+MY0 = 40                                            # where MY 1..8 are in song.snd, from version 7
 
 
 def layout(ntrk, bars):
@@ -95,19 +97,21 @@ def le(b, o):
 def main():
     src = bytearray(Path(sys.argv[1]).read_bytes())
     slot = SLOT0                                    # place 1: the song MAKE A SOUND was made in
-    assert src[slot] and (src[slot + 1] | src[slot + 2] << 8 | src[slot + 3] << 16) == SIZE6, "a version 6 song in place 1"
+    assert src[slot] and (src[slot + 1] | src[slot + 2] << 8 | src[slot + 3] << 16) == SIZE6, "a version 7 song in place 1"
     song = bytearray(src[slot + 4: slot + 4 + SIZE6])
-    assert le(song, 0) == V6
+    assert le(song, 0) == V7
     mine = bytearray(song)                          # (its LEAD on MY 1, as MAKE A SOUND left it)
-    assert mine[L6["snd"] + LEAD] == 23, "LEAD on MY 1 (23)"
+    assert mine[L6["snd"] + LEAD] == MY0, "LEAD on MY 1 (%d)" % MY0
+    mine6 = bytearray(mine); mine6[0:4] = V6.to_bytes(4, "little"); mine6[L6["snd"] + LEAD] = 23   # (MY 1 was 23)
     mine4 = to_six(mine, V4); mine4[L4["snd"] + LEAD] = 22   # (six tracks; MY 1 was 22)
     song[L6["snd"] + LEAD], song[L6["wav"] + LEAD], song[L6["sld"] + LEAD] = FLUTE, SOFT, 0
     src[SET0 + 4 + 4] = 0                           # (settings: the open song is the first)
+    v6 = bytearray(song); v6[0:4] = V6.to_bytes(4, "little")
     v5 = to_six(song, V5, [(0, 4, 84), (8, 4, 88)])  # (BELL with two notes: gone once read)
     v3 = to_v3(to_six(song, V5))
     v2 = bytearray(v3[:SIZE2]); v2[0:4] = V2.to_bytes(4, "little")
     out = {}
-    for name, d in (("v6", song), ("v5", v5), ("v3", v3), ("v2", v2), ("my6", mine), ("my4", mine4)):
+    for name, d in (("v7", song), ("v6", v6), ("v5", v5), ("v3", v3), ("v2", v2), ("my7", mine), ("my6", mine6), ("my4", mine4)):
         st = bytearray(src)
         st[slot + 1: slot + 4] = len(d).to_bytes(3, "little")
         st[slot + 4: slot + 4 + SIZE4] = bytes(SIZE4)   # (the biggest)
@@ -123,11 +127,11 @@ def main():
         for p in host.glob("twirl-*.png"):
             shutil.copy(p, ROOT / "build" / (name + "-" + p.name))
     ok = True
-    for old, new in (("v5", "v6"), ("v3", "v6"), ("v2", "v6"), ("my4", "my6")):
+    for old, new in (("v6", "v7"), ("v5", "v7"), ("v3", "v7"), ("v2", "v7"), ("my6", "my7"), ("my4", "my7")):
         same_screens = out[old][0] == out[new][0] and len(out[new][0]) > 0
         same_sound = out[old][1] == out[new][1]
         ok = ok and same_screens and same_sound
-        print("  %s  the screens of a %s song are those of the same song as version 6 (%d)" % ("ok " if same_screens else "NOT", old, len(out[new][0])))
+        print("  %s  the screens of a %s song are those of the same song as version 7 (%d)" % ("ok " if same_screens else "NOT", old, len(out[new][0])))
         print("  %s  and so is its sound (%d bytes)" % ("ok " if same_sound else "NOT", len(out[new][1])))
     sys.exit(0 if ok else 1)
 
