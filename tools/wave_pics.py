@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The little pictures of the fourteen waves on the sound's screen: two cycles each, 64 dots wide and 14 tall, worked
+"""The little pictures of the sixteen waves on the sound's screen: two cycles each, 64 dots wide and 14 tall, worked
 out here once and written into the firmware (twirl.c) and the prototype (index.html) as the same table, so both draw
 the same dots. Each picture is 64 letters, a column each, 0 to d: how high the wave is in that column.
 
@@ -14,7 +14,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H, CYC = 64, 14, 2
-NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS", "VOX", "SYNC"]
+sys.path.insert(0, str(ROOT / "tools"))
+NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS", "VOX", "SYNC", "MUTE", "REED"]
+
+
+def table(name):                # a table wave (tools/tab_waves.py): how it goes on, C4..B4, read between its points
+    import tab_waves
+    t = tab_waves.build()[name, "B", 4 - tab_waves.O0]
+    def f(p):
+        x = (p % 1.0) * tab_waves.N; i = int(x); a, b = t[i % tab_waves.N], t[(i + 1) % tab_waves.N]
+        return (a + (b - a) * (x - i)) / 32767
+    return f
 
 
 def pulse(p, duty): return 1.0 if p % 1.0 < duty else -1.0
@@ -37,6 +47,8 @@ WAVES = {
     "ORGAN": lambda p: fm(p, 1, 0.5),                     # the same pitch twice, held: gentler
     "BASS": lambda p: 0.8 * tri(p) + 0.2 * pulse(p, 0.5),
     "SYNC": lambda p: math.tanh(1.5 * (saw((p % 1.0) * 2.6) + 0.5 * pulse(p, 0.5))),   # the saw started again each cycle, a square under it, fuzzed
+    "MUTE": table("MUTE"),
+    "REED": table("REED"),
     "VOX": lambda p: 0.55 * math.sin(2 * math.pi * p) + 0.45 * math.sin(2 * math.pi * 3 * p) * math.exp(-2 * (p % 1.0)),   # a voice: the pitch, and a ring near AH's first resonance each cycle
 }
 

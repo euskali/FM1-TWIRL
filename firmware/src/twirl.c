@@ -132,13 +132,14 @@ static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD", "
  *                    BUZZ  not 0: a second saw beside the first, a little sharp
  *                    BELL  the second sine's pitch, in halves of the first's (7: 3.5 times); + FM_HELD: it does not
  *                          die away by itself, it is held as the others are
+ *                    TAB   which table wave (TABW, further down: MUTE, REED)
  *   a slide: a pitch that slides into the note. bend is where it starts, in 1/256 of the note's pitch above it (768:
  *            two octaves up; -128: an octave down); it gets there by 1/2^glide of what is left a block */
-enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX, S_SYNC };
+enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX, S_SYNC, S_TAB };
 enum { SH_START, SH_RING, SH_BRIGHT, SH_WOBBLE };
 #define FM_HELD 128u
 typedef struct { const char *name; uint8_t eng, var; int16_t peak; } wave_t;
-enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX, WV_SYNC };
+enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX, WV_SYNC, WV_MUTE, WV_REED };
 static const wave_t WAVE[] = {                  /* (SELECT picks one on the sound's screen, in this order) */
     {"SQUARE", S_BEEP,  0,           3200},     /* a square, its edge rounded */
     {"PULSE",  S_BEEP,  64,          3000},     /* a quarter pulse: an old game console */
@@ -157,6 +158,9 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
     {"SYNC",   S_SYNC,  0,           3000},     /* a saw made to start again with every cycle of the note while its own
                                                  * pitch sweeps up and settles (oscillator sync), with a square under
                                                  * it, through a fuzz pedal: a robot's guitar */
+    {"MUTE",   S_TAB,   0,          10500},     /* a trumpet with a straight mute: drawn from its overtones, as measured
+                                                 * (tools/tab_waves.py); round as a note starts, then its nasal OH */
+    {"REED",   S_TAB,   1,           9200},     /* a saxophone, the same way: a breath, then its reed */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -174,6 +178,8 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "34456677899abbcda99877665443221034456677899abbcda998776654432210",   /* BASS */
     "8abba99889aaa98765433344433344568abba99889aaa9876543334443334456",   /* VOX */
     "34679abcccdd345712245689b001112334679abcccdd345712245689b0011123",   /* SYNC */
+    "8767777777666677776757748b6236888767777777666677776757748b623688",   /* MUTE */
+    "8899888777777777766667645642357788998887777777777666676456423577",   /* REED */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide; } slide_t;
@@ -203,11 +209,11 @@ static const sound_t SOUND[] = {
     {"JUMP",  WV_SQUARE, 2, {0, 1, 5, 0}},      /* from an octave down, up at once: a jump in a game */
     {"BOMB",  WV_SOFT,   3, {0, 3, 4, 0}},      /* from two octaves up, falling slowly: a whistle coming down */
     {"SLIDE", WV_SOFT,   4, {2, 3, 4, 3}},      /* from an octave down, rising slowly: a slide whistle */
-    {"CHOP",  WV_VOX,    0, {4, 1, 1, 0}},      /* a sung OH, quick in and cut short: the vocal stab of mid-80s dance
-                                                 * records (fitted to one by its attack, its fall and its first eight
-                                                 * harmonics, 2026-12-06) */
-    {"BRASS", WV_SAWS,   0, {4, 3, 4, 1}},      /* two saws, mellow, swelling in over 34 ms and falling in a tenth of a
-                                                 * second: the synth horn of early-90s pop (fitted the same way) */
+    {"SEAL",  WV_MUTE,   0, {3, 2, 4, 1}},      /* the muted trumpet, quick in and let go quickly: the ethereal "oh oh
+                                                 * oh" of a mid-80s dance hit, an Emulator II's muted trumpet (its
+                                                 * overtones and the record's stabs measured, 2026-12-14) */
+    {"SAX",   WV_REED,   0, {2, 3, 4, 0}},      /* the saxophone: the e-sax riff of early-90s Swedish pop (its own
+                                                 * overtones in the record, measured the same way) */
     {"ROBOT", WV_SYNC,   0, {1, 2, 4, 0}},      /* the sync saw, quick in: the fuzzy, talking synth riff of mid-2000s
                                                  * French robot rock (built from how that kind of patch is made:
                                                  * oscillator sync swept by an envelope, then distortion, 2026-12-14) */
@@ -427,6 +433,7 @@ typedef struct {
     uint16_t ticks;                             /* 1/24 quarters until it is let go (0: a key holds it) */
     int32_t bq;                                 /* the slide: how far the pitch still is from the note, in 1/256 of it */
     uint8_t on, snd, var, note, trk, live, rls, wob, ring, bk;  /* snd: the engine; var: the sound's turn of it; bk: the slide's speed */
+    uint8_t tb;                                 /* S_TAB: which octave's tables */
 } voice_t;
 static voice_t voice[NV];
 static uint32_t nv_use = NV_USE;
@@ -447,6 +454,17 @@ static const uint16_t BR_BELL[9] = {1500, 3500, 6000, 9500, 13107, 18000, 24000,
 static const uint16_t BR_SYNC_HI[9] = {420, 500, 580, 670, 760, 860, 980, 1120, 1300};   /* the sync saw's pitch, at the
                                                  * top of its sweep and where it settles, in 1/256 of the note's */
 static const uint16_t BR_SYNC_LO[9] = {300, 340, 390, 440, 500, 570, 650, 740, 850};
+/* the table waves (S_TAB): a cycle of 256 points for each octave and two timbres, how a note starts and how it goes on
+ * (tools/tab_waves.py draws them from measured overtone levels). The voice fades from the first to the second as the
+ * note starts (by 1/2^up of what is left a block) and back as it is let go (1/2^down), with some breath (noise) while
+ * it is in the first. BRIGHT: a filter, open from 7 up */
+#include "twirl_tabs.h"
+typedef struct { const int16_t (*t)[TAB_NB][TAB_N + 1]; uint8_t up, down; int16_t breath; } tabw_t;
+static const tabw_t TABW[] = {
+    {TAB_MUTE, 2, 2, 1200},                     /* MUTE: open in about 30 ms, the top first to go as it dies */
+    {TAB_REED, 1, 3, 5000},                     /* REED: in about 12 ms, with a breath */
+};
+static const uint16_t BR_TAB[9] = {2600, 4200, 6500, 9500, 14000, 19000, 25000, 32767, 32767};
 
 static int32_t trk_gain(uint32_t trk, int32_t peak, uint32_t live)
 {
@@ -516,6 +534,16 @@ static void voice_start(uint32_t trk, uint32_t note, uint32_t wait, uint32_t tic
         p->tone = BR_BELL[br]; p->env = 32767; p->ph2 = (p->ph >> 1) * (sd->var & 127u); break;
     case S_SYNC:                                /* the sweep: from the note's own pitch up to HI, then down to LO */
         p->tone = BR_SYNC_HI[br]; p->tone2 = BR_SYNC_LO[br]; p->env = 256; p->bp = 0; break;
+    case S_TAB: {                               /* the octave's tables; back to how a note starts (a note played again
+                                                 * over one still sounding: most of the way, so it speaks again) */
+        uint32_t o = note / 12u;
+        p->var = (uint8_t)(sd->var % (sizeof TABW / sizeof TABW[0]));
+        p->tb = (uint8_t)(o < TAB_O0 + 1u ? 0u : o - TAB_O0 - 1u >= TAB_NB ? TAB_NB - 1u : o - TAB_O0 - 1u);
+        p->tone = BR_TAB[br]; p->tone2 = TABW[p->var].breath;
+        if (!p->on) p->env = p->lp3 = 0;
+        else { p->env >>= 3; if (p->lp3 < 0 || p->lp3 > 32767) p->lp3 = p->env; }
+        break;
+    }
     default: p->tone = BR_BASS[br]; break;
     }
     p->on = 1;
@@ -532,6 +560,12 @@ static void voice_block(voice_t *v)             /* once a block: what moves slow
         if (v->gate) { v->gate -= (v->gate >> (v->rls ? (sh > 4u ? sh - 3u : 1u) : sh)) + 1; if (v->gate < 0) v->gate = 0; }
     } else if (v->snd == S_BUZZ)
         v->env -= (v->env - v->tone) >> 3;      /* the filter closes (as it comes: 3.2 kHz to 700 Hz) */
+    else if (v->snd == S_TAB) {                 /* the table wave's timbre: to how it goes on, or back as it is let go */
+        const tabw_t *w = &TABW[v->var];
+        if (!v->rls) v->env += ((32767 - v->env) >> w->up) + 1;
+        else v->env -= v->env >> w->down;
+        if (v->env > 32767) v->env = 32767;
+    }
     else if (v->snd == S_SYNC) {                /* the sync saw's sweep: up in about 50 ms, settling over 0.2 s */
         if (!v->bp) { v->env += ((v->tone - v->env) >> 2) + 1; if (v->env >= v->tone - 8) v->bp = 1; }
         else v->env -= (v->env - v->tone2) >> 5;
@@ -655,6 +689,28 @@ static void voice_render(voice_t *v, int32_t *out, uint32_t n)
             lp += ((x - lp) * SYNC_LP) >> 15; lp2 += ((lp - lp2) * SYNC_LP) >> 15;
             s = (lp2 * amp) >> 15;
             MIX(s);
+        }
+        break;
+    case S_TAB:                                 /* two tables, each read between its points, one faded into the other
+                                                 * (m, moved along the block to where voice_block put it), the breath
+                                                 * while it is the first, then a filter */
+        {
+            const int16_t *ta = TABW[v->var].t[0][v->tb], *tb = TABW[v->var].t[1][v->tb];
+            int32_t m = v->lp3, dm = n > i ? (k - m) / (int32_t)(n - i) : 0, nl = v->tone2, a, b;
+            uint32_t nz = ph2 ? ph2 : 0x9E3779B9u, j, f;
+            for (; i < n; i++) {
+                ENV(); ph += inc; m += dm;
+                j = ph >> 24; f = (ph >> 10) & 0x3FFFu;
+                a = ta[j] + (((ta[j + 1] - ta[j]) * (int32_t)f) >> 14);
+                b = tb[j] + (((tb[j + 1] - tb[j]) * (int32_t)f) >> 14);
+                s = a + (((b - a) * (m >> 1)) >> 14);
+                nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5;
+                s += (((int32_t)nz >> 17) * (((32767 - m) * nl) >> 15)) >> 15;
+                s = (s * amp) >> 15;
+                lp += ((s - lp) * tone) >> 15;
+                MIX(lp);
+            }
+            v->lp3 = k; ph2 = nz;
         }
         break;
     default:                                    /* S_BASS: a triangle with a little square, dull */
@@ -2476,8 +2532,9 @@ static void draw_game(void)
 static void draw_sound(void)                    /* a track's sound: its name and picture, and its four shapes as four
                                                  * columns of eight pieces, one a knob, filled from the bottom */
 {
-    static const uint8_t SICON[6] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS, IC_FLUTE};   /* (a sound has its engine's
-                                                 * picture; the voice, the flute's: breath) */
+    static const uint8_t SICON[8] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS, IC_FLUTE, IC_BUZZ, IC_FLUTE};   /* (a
+                                                 * sound has its engine's picture; the voice and the table waves, the
+                                                 * flute's: breath; the sync saw, the buzz's. One for each engine) */
     static const char *const SHNAME[4] = {"START", "RING", "BRIGHT", "WOBBLE"};
     uint32_t t = ui.trk ? ui.trk : 1u, c, i;
     const char *nm = snd_name(t);
