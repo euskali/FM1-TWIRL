@@ -682,7 +682,7 @@ function ensureAudio(){
     return true;
   } catch (e) { audioFailed = true; say('No sound here', 'warn', 2500); return false; }
 }
-const lvlGain = l => Math.pow(l / 8, 1.4);
+const lvlGain = l => l > 0 ? Math.pow(10, -2.5 * (8 - l) / 20) : 0;   /* 2.5 dB a step down from 8; 0: muted */
 /* A pitched voice: the track's sound, shaped. A stand-in for the firmware's, made of the same parts with the same
    numbers: its filters (y += k (x - y), k of 32768) as they are, its envelope's rise and fall in frames, the bell's
    second sine by the same depth, the wobble 5.2 times a second */
@@ -1102,10 +1102,11 @@ function keyDown(k){
   beatEnd();
   bootUntil = 0;
   const ok = ensureAudio();
-  const tr = ui.tr, drum = TR[tr].kind === 'drum', n = keyValue(k), lvl = Math.max(lvlGain(song.lvl[tr]), 0.25);
+  const tr = ui.tr, drum = TR[tr].kind === 'drum', n = keyValue(k), lvl = lvlGain(song.lvl[tr]);
+  if (!lvl) say(TR[tr].name + ' is muted', 'warn');   /* (the notes still go in) */
   const ch = chordNow(tr), ns = chordNotes(ch, n);
   const h = held[k] = {tr, n, voices:[], notes:[], t0:0};
-  if (ok) { if (drum) drumHit(n, ac.currentTime, lvl); else h.voices = ns.map(m => voiceOn(tr, m, ac.currentTime, lvl)); }
+  if (ok && lvl) { if (drum) drumHit(n, ac.currentTime, lvl); else h.voices = ns.map(m => voiceOn(tr, m, ac.currentTime, lvl)); }
   ui.last[tr] = n; ensureVisible(tr, n);
   if (ui.view === 'sound') lessonDid(LE.KEY);
   if (ui.rec && play.on && ok && play.count0 >= 0) {      /* it still counts in: the keys only sound; but one a moment
@@ -1407,7 +1408,7 @@ function turn(e, d){
   } else if (e === 'K4' && ui.view === 'edit' && TR[ui.tr].kind !== 'drum') {   /* in the editor: a note or a chord */
     ui.chord[ui.tr] = clamp(ui.chord[ui.tr] + d, 0, CHORDS.length - 1);
     say(ui.chord[ui.tr] ? CHORDS[ui.chord[ui.tr]][0] + ' chords' : 'Single notes');
-  } else if (e === 'K4') { song.lvl[ui.tr] = clamp(song.lvl[ui.tr] + d, 0, 8); saveSoon(); say(TR[ui.tr].name + ' level ' + song.lvl[ui.tr]); }
+  } else if (e === 'K4') { song.lvl[ui.tr] = clamp(song.lvl[ui.tr] + d, 0, 8); saveSoon(); say(TR[ui.tr].name + (song.lvl[ui.tr] ? ' level ' + song.lvl[ui.tr] : ' muted')); }
 }
 
 /* ---------- screen: 240 x 240, and only what the firmware draws: filled rectangles and one-ink bitmaps, in the 16
@@ -1538,7 +1539,7 @@ function mark(x, y, size){ bitmap(MARK[size][0], x, y, 'play'); bitmap(MARK[size
 function lane(y, h, tr, notes, selected, muted, pg){   /* h: 38 the drums, 28 the others; pg: the bar shown */
   const T = TR[tr], col = muted ? 'text-2' : T.color, s0 = pg * STEPS;
   rect(0, y, 240, h, 'surface');
-  rect(0, y, 6, h, T.color);
+  rect(0, y, 6, h, muted ? 'outline' : T.color);   /* (muted: its colour bar too) */
   text('small', 10, y + ((h - 16) >> 1), T.name, selected ? 'text' : 'text-2');
   for (let i = 0; i <= 4; i++) rect(lineX(4 * i), y, 1, h, 'outline');
   if (T.kind === 'drum') {            /* a picture a hit, in three bands: kick and tom low, snare and clap, the hats high */

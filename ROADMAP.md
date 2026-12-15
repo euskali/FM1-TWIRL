@@ -70,7 +70,8 @@ Nobody has listened to Twirl's sounds yet. The numbers are right, and the tests 
 - [x] A count-in and a click for recording, so the first note has something to land on.
 - [ ] Listen to the click: its pitch, its level against the tracks, and whether it should stop once there are
       drums to play to. (S)
-- [ ] The level knob in more useful steps, and level 0 as a clear mute. (S)
+- [x] The level knob in more useful steps (2.5 dB each, so 1 is still clearly heard), and level 0 a true mute:
+      BASS MUTED, its colour bar grey, and its keys silent (BASS IS MUTED; the notes still go in).
 
 Done when: the demo song sounds like something one would want to add to.
 
@@ -209,6 +210,5 @@ The drums on top of ten voices are not counted yet.
 ## Known limits
 
 - 64 notes a track in a pattern; undo goes back eight steps.
-- A track at level 0 still sounds quietly under the fingers.
 - Four drums on one step: the tracks screen shows three pictures and a dot.
 - The sounds' names are from how they are built, not from how they sound: nobody has heard them yet.

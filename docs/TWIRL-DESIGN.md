@@ -40,7 +40,9 @@ tracks and in the editor alike. The firmware's still screens are held to `design
   - The drum lane draws each hit as an 11 x 11 picture of its drum, in three bands: kick and tom low, snare and
     clap in the middle, the hats high. Two drums of one band on the same step: the second takes the next free
     band. A fourth drum on one step shows as a dot.
-  - A track turned down to level 0 draws its notes in grey.
+  - A track turned down to level 0 is muted: its notes and its colour bar in grey, toast BASS MUTED (for one).
+    Level steps are 2.5 dB apart (`LVL_Q15`), 8 full; 0 leaves the track out of the music, and its keys sound
+    nothing (toast BASS IS MUTED; in the editor the notes still go in). Playing along still hears its own track.
 - **NOTES** (EDIT): the selected track as piano-roll blocks, the same step grid. Pitched: 12 semitone rows of 14
   dots with a small keyboard down the left edge, and the note's name large at the top right. Drums: ten rows of 16
   (the cymbals at the top, the toms by pitch, the kick at the bottom), each named by its drum's 11 x 11 picture with

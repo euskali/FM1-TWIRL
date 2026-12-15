@@ -512,7 +512,8 @@ typedef struct {
 static voice_t voice[NV];
 static uint32_t nv_use = NV_USE;
 static uint32_t v_ages, lfo_ph;
-static const uint16_t LVL_Q15[9] = {0, 1783, 4705, 8300, 12416, 16970, 21904, 27181, 32767};   /* (level / 8) ^ 1.4 */
+static const uint16_t LVL_Q15[9] = {0, 4370, 5827, 7770, 10362, 13818, 18426, 24572, 32767};   /* 2.5 dB a step down
+                                                 * from 8; 0: muted (the sequencer leaves the track out, the keys too) */
 /* the shape, 0..8, as numbers. START and RING: the frames the level takes to rise and to fall (1 ms .. 0.6 s, 10 ms ..
  * 4 s). BRIGHT, as each sound takes it: the beep's and the bass's filter; the flute's filter below the middle and a
  * little square above it; where the buzz's filter starts and ends; how far the bell's second sine bends the first.
@@ -1806,9 +1807,10 @@ static void key_down(uint32_t k)
     if (ui.view == V_GAME) { gm_key_down(k); return; }   /* playing along */
     if (take_ask) take_clear();                 /* (playing on: the take is kept) */
     beat_end();
+    if (!song.lvl[t]) { char s[16]; put(put(s, TNAME[t]), " IS MUTED"); say(s, TK_WARN); }   /* (the notes still go in) */
     held[k].on = 1; held[k].trk = (uint8_t)t; held[k].n = (uint8_t)n; held[k].ch = (uint8_t)ch; held[k].rec = 0; held[k].ld = 0;
     nheld++;
-    for (j = 0; j < CHORD[ch].n; j++) if ((m = chord_n(ch, n, j)) != 255u) ev_put(EV_ON, t, m);
+    for (j = 0; j < CHORD[ch].n && song.lvl[t]; j++) if ((m = chord_n(ch, n, j)) != 255u) ev_put(EV_ON, t, m);
     ui.last[t] = (uint8_t)n;
     ensure_visible(t, n);
     if (ui.view == V_SOUND) lesson_did(LE_KEY);
@@ -2275,7 +2277,8 @@ static void enc_turn(uint32_t enc, int32_t d)
         }
         song.lvl[t] = (uint8_t)clampi((int32_t)song.lvl[t] + d, 0, 8);
         edited();
-        put_u(put(put(s, TNAME[t]), " LEVEL "), song.lvl[t]);
+        if (song.lvl[t]) put_u(put(put(s, TNAME[t]), " LEVEL "), song.lvl[t]);
+        else put(put(s, TNAME[t]), " MUTED");
         say(s, TK_INFO);
         break;
     }
@@ -2474,7 +2477,7 @@ static void d_lane(int32_t y, int32_t h, uint32_t t, const pat_t *q, uint32_t pg
     uint32_t i, col = song.lvl[t] ? TCOL[t] : K_TEXT_2;                 /* a track turned right down: its notes in grey */
     uint32_t s0 = pg * NSTEP;
     g_rect(0, y, 240, h, K_SURFACE);
-    g_rect(0, y, 6, h, TCOL[t]);
+    g_rect(0, y, 6, h, song.lvl[t] ? TCOL[t] : K_OUTLINE);   /* (muted: its colour bar too) */
     g_text(&TW_SMALL, 10, y + (h - 16) / 2, TNAME[t], t == ui.trk ? K_TEXT : K_TEXT_2);
     for (i = 0; i <= 4u; i++) g_rect(line_x(4u * i), y, 1, h, K_OUTLINE);
     if (!t) {                                   /* the drums: a picture a hit, in three bands (kick and tom low, snare
