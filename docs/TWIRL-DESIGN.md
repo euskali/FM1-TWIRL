@@ -147,6 +147,7 @@ in the prototype). SELECT picks one on the sound's screen, in this order:
 | MUTE | TAB | a trumpet with a straight mute: round as it starts, then a nasal OH |
 | REED | TAB | a saxophone: a breath, then its reed |
 | AAH | TAB | a ghostly sung AH: three of it, at the note and 7 cents either side (spread left and right), and air from 2.5 to 9 kHz |
+| CLAV | TAB | a clavinet: struck with a click, bright and hollow, its top gone in a tenth of a second, the note itself dying away while held |
 
 A **sound** is a wave, a slide (none, or one of four, the table `SLIDE`) and where its four shapes start from: one
 line of the table `SOUND`. A new sound costs a few bytes and no time. A track's own sound is kept in the song as its
@@ -678,6 +679,27 @@ everywhere a sound goes.
   MustacheOS reads both.
 - `tests/scripts/siren.txt` picks SIREN, holds a note, and turns the siren off and on; `sound.txt` plays SIREN with
   the others (its pitch moves 12 % in a quarter second).
+
+## CLAV
+
+Eric asked (2026-12-15) for the keyboard of a famous early-70s funk-soul single: a Hohner Clavinet, a string struck
+by a tangent near its end and read by a pickup close to it, bright and nasal as a key goes down and gone the moment
+it comes up. Built like MUTE, REED and AAH, from measured overtone levels and nothing else:
+
+- **Measured:** the Emulator II library's own clavinet (on Eric's PC, not in the repository), three notes (98, 196
+  and 392 Hz), overtones as dB against Hz pooled in third-octave bands. The first 30 ms: near flat to 650 Hz, -12 dB
+  at 1.3 kHz, -19 from 2 to 3.2 kHz, -40 at 10 kHz. 0.3 s on: the top gone (-38 at 3.2 kHz, -50 at 5).
+- **A new wave, CLAV** (S_TAB, `tools/tab_waves.py`): A, the strike, a little brighter than measured for the bite; B,
+  the measured tail. Over both, the pickup's comb by overtone number (0.35 + 0.65 |sin(pi k / 8.5)|), so the hollow,
+  nasal "quack" moves with the note as a string's does. Its `TABW` line: A to B by 1/16 of what is left a block
+  (about 0.1 s), hardly back as it is let go (the string is damped, not opened up), a click (breath 1500), and a new
+  field, `fall`: a held note dies away by 1/2^8 a block (half in about a second). The other table waves have 0.
+- **CLAV, the sound** (after SIREN, so 24; MY 1..8 stay at 40..47, songs stay version 7): START 0, RING 1, BRIGHT 6,
+  WOBBLE 0: struck and let go at once, for short, choppy, funky lines. Its picture: a clavinet's strings over its keys.
+- **Cost:** ten held CLAV voices, 645 instructions a sample on the host (valgrind; SAX 634): about 1.1 ms on the
+  FM-1, under the 2.9 ms line. `tests/scripts/perf-clav.txt`; the release workflow counts it with the others.
+- `tests/scripts/clav.txt`: a funky A minor line of our own at 100 bpm (as it comes, BRIGHT down 2), held notes, then
+  the demo song with CLAV on its LEAD. `sound.txt` plays CLAV with the others; `siren.txt` goes back two to SIREN.
 
 ## A bigger kit
 

@@ -24,7 +24,7 @@ run "FM-1 MIDI in: USB, the TRS jack, a clock (the notes play the selected track
 run "Twirl: the tracks, the editor, the drums, the song, a copy undone, a recorded kick, the save" sh tests/run_host.sh tests/scripts/twirl.txt
 run "Twirl's look, baked: the firmware's tables and the prototype's are what design/twirl-lcd.json gives" python3 tools/design_gen.py --check
 run "Twirl's wave pictures: the firmware's and the prototype's are what tools/wave_pics.py gives" python3 tools/wave_pics.py --check
-run "Twirl's table waves (MUTE, REED, AAH): the firmware's tables and the prototype's overtones are what tools/tab_waves.py gives" python3 tools/tab_waves.py --check
+run "Twirl's table waves (MUTE, REED, AAH, CLAV): the firmware's tables and the prototype's overtones are what tools/tab_waves.py gives" python3 tools/tab_waves.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
 for s in lesson beat songl soundl recl mine bassl tunel songs rec new fullbeat chords stay take scale swing siren kit accent sndpics grooves along long; do   # the eight lessons gone through, every step done as it asks;

@@ -33,14 +33,14 @@ Twirl is an unofficial firmware. It is not made or endorsed by M-VAVE.
   accent: half as loud again, marked with a stroke). On the drum track the rows are the ten drums, each
   named by its picture.
 - **Song:** eight patterns, A to H, chained into a song of up to 16 bars.
-- **Twenty-four sounds and a ten-piece drum kit** (kick, three toms, snare, clap, two hats, crash, ride): BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same
+- **Twenty-five sounds and a ten-piece drum kit** (kick, three toms, snare, clap, two hats, crash, ride): BEEP, FLUTE, BUZZ, BELL, BASS, and seventeen more made from the same
   five (GAME, HONK, MOON, UFO, HORN, BEES, STAR, XYLO, HARP, PIPES, TUBA, and four whose pitch slides into the
   note: ZAP, JUMP, BOMB, SLIDE), plus SEAL (a ghostly sung "ah"), SAX (an e-sax) and BOT (a fuzzy synced-saw riff
-  sound) and SIREN (its pitch wailing up and down). No samples: each is worked out as it plays.
+  sound), SIREN (its pitch wailing up and down) and CLAV (a funky clavinet). No samples: each is worked out as it plays.
 - **Sounds to shape:** ENV opens a track's sound, and the four knobs become START (how fast a note comes in),
   RING (how long it stays), BRIGHT (dull to sharp) and WOBBLE (how much the pitch moves), drawn as four columns
   that fill as a knob is turned. SELECT there picks the wave under it (seventeen: square, pulse, thin, soft, saw,
-  saws, bell, glass, wood, pluck, organ, bass, vox, sync, mute, reed, aah). Each track keeps its own.
+  saws, bell, glass, wood, pluck, organ, bass, vox, sync, mute, reed, aah, clav). Each track keeps its own.
 - **Sounds of your own:** SAVE on the sound's screen keeps it as MY 1 to MY 8, for every song; PRESETS finds them
   after the twenty-three. ARP held there erases one.
 - **Eight songs:** LFO shows them, a tile each with its number and its bars as coloured blocks. LFO again opens
