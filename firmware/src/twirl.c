@@ -55,7 +55,7 @@ static void clock_rt(uint32_t st);
 #define MAXN 64u                                /* notes a track in a pattern */
 #define CHAIN_MAX 16u
 #define NDRUM 10u                              /* kick, tom, snare, clap, hat, open hat; low tom, high tom, crash, ride */
-#define NSND 24u
+#define NSND 25u
 #define MY0 40u                                 /* the sounds kept, MY 1..8, are 40..47 in song.snd: room for more
                                                  * sounds before them without moving them again (from version 7) */
 #define KEY0 53u                                /* key 0 = F3 */
@@ -156,14 +156,14 @@ static const char *const TNAME[NTRK] = {"DRUM", "BASS", "LEAD", "KEYS", "PAD"};
  *                    BUZZ  not 0: a second saw beside the first, a little sharp
  *                    BELL  the second sine's pitch, in halves of the first's (7: 3.5 times); + FM_HELD: it does not
  *                          die away by itself, it is held as the others are
- *                    TAB   which table wave (TABW, further down: MUTE, REED, AAH)
+ *                    TAB   which table wave (TABW, further down: MUTE, REED, AAH, CLAV)
  *   a slide: a pitch that slides into the note. bend is where it starts, in 1/256 of the note's pitch above it (768:
  *            two octaves up; -128: an octave down); it gets there by 1/2^glide of what is left a block */
 enum { S_BEEP, S_FLUTE, S_BUZZ, S_BELL, S_BASS, S_VOX, S_SYNC, S_TAB };
 enum { SH_START, SH_RING, SH_BRIGHT, SH_WOBBLE };
 #define FM_HELD 128u
 typedef struct { const char *name; uint8_t eng, var; int16_t peak; } wave_t;
-enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX, WV_SYNC, WV_MUTE, WV_REED, WV_AAH };
+enum { WV_SQUARE, WV_PULSE, WV_THIN, WV_SOFT, WV_SAW, WV_SAWS, WV_BELL, WV_GLASS, WV_WOOD, WV_PLUCK, WV_ORGAN, WV_BASS, WV_VOX, WV_SYNC, WV_MUTE, WV_REED, WV_AAH, WV_CLAV };
 static const wave_t WAVE[] = {                  /* (SELECT picks one on the sound's screen, in this order) */
     {"SQUARE", S_BEEP,  0,           3200},     /* a square, its edge rounded */
     {"PULSE",  S_BEEP,  64,          3000},     /* a quarter pulse: an old game console */
@@ -186,6 +186,8 @@ static const wave_t WAVE[] = {                  /* (SELECT picks one on the soun
                                                  * (tools/tab_waves.py); round as a note starts, then its nasal OH */
     {"REED",   S_TAB,   1,           9200},     /* a saxophone, the same way: a breath, then its reed */
     {"AAH",    S_TAB,   2,          12500},     /* a ghostly AH, the same way: three of it, a little apart, and air */
+    {"CLAV",   S_TAB,   3,          10000},     /* a clavinet, the same way: a string struck near its end, bright and
+                                                 * hollow as it is struck, its top dying away, the note itself slowly */
 };
 #define NWAVE (sizeof WAVE / sizeof WAVE[0])
 static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
@@ -206,6 +208,7 @@ static const char WPIC[][65] = {   /* (tools/wave_pics.py) */
     "8767777777666677776757748b6236888767777777666677776757748b623688",   /* MUTE */
     "8899888777777777766667645642357788998887777777777666676456423577",   /* REED */
     "8888887777777676675756746742357888888877777776766757567467423578",   /* AAH */
+    "8998888877777777666666655543346889988888777777776666666555433468",   /* CLAV */
 };
 typedef char wpic_count_ok[sizeof WPIC / sizeof WPIC[0] == NWAVE ? 1 : -1];
 typedef struct { int16_t bend; uint8_t glide, siren; } slide_t;
@@ -253,6 +256,9 @@ static const sound_t SOUND[] = {
                                                  * oscillator sync swept by an envelope, then distortion, 2026-12-14) */
     {"SIREN", WV_SOFT,   6, {1, 4, 6, 7}},      /* the flute, its pitch going up and down a quarter, once a second (6:
                                                  * no slide, the siren's wobble) */
+    {"CLAV",  WV_CLAV,   0, {0, 1, 6, 0}},      /* the clavinet, struck and let go at once: the funky keyboard of early-
+                                                 * 70s soul (its overtones measured in an Emulator II clavinet, over a
+                                                 * pickup's comb, 2026-12-15) */
 };
 typedef char sound_count_ok[sizeof SOUND / sizeof SOUND[0] == NSND ? 1 : -1];
 
@@ -528,11 +534,13 @@ static const uint16_t BR_SYNC_LO[9] = {300, 340, 390, 440, 500, 570, 650, 740, 8
  * it is in the first. BRIGHT: a filter, open from 7 up. A choir (ens): the second timbre read twice, the second 7 cents
  * sharp of the first, so the two beat slowly, and air (noise from 2.5 to 9 kHz) all along */
 #include "twirl_tabs.h"
-typedef struct { const int16_t (*t)[TAB_NB][TAB_N + 1]; uint8_t up, down, ens; int16_t breath, air; } tabw_t;
-static const tabw_t TABW[] = {
-    {TAB_MUTE, 2, 2, 0, 1200, 0},               /* MUTE: open in about 30 ms, the top first to go as it dies */
-    {TAB_REED, 1, 3, 0, 5000, 0},               /* REED: in about 12 ms, with a breath */
-    {TAB_AAH,  2, 3, 1, 2500, 2200},            /* AAH: a ghostly AH, in about 25 ms, airy all along */
+typedef struct { const int16_t (*t)[TAB_NB][TAB_N + 1]; uint8_t up, down, ens, fall; int16_t breath, air; } tabw_t;
+static const tabw_t TABW[] = {                  /* (fall: not 0, a held note dies away by itself, by 1/2^fall a block) */
+    {TAB_MUTE, 2, 2, 0, 0, 1200, 0},            /* MUTE: open in about 30 ms, the top first to go as it dies */
+    {TAB_REED, 1, 3, 0, 0, 5000, 0},            /* REED: in about 12 ms, with a breath */
+    {TAB_AAH,  2, 3, 1, 0, 2500, 2200},         /* AAH: a ghostly AH, in about 25 ms, airy all along */
+    {TAB_CLAV, 4, 8, 0, 8, 1500, 0},            /* CLAV: struck (a click), its top gone in about 0.1 s and staying
+                                                 * gone as it is let go; the note itself falling by half in a second */
 };
 static const uint16_t BR_TAB[9] = {2600, 4200, 6500, 9500, 14000, 19000, 25000, 32767, 32767};
 
@@ -640,6 +648,7 @@ static void voice_block(voice_t *v)             /* once a block: what moves slow
         if (!v->rls) v->env += ((32767 - v->env) >> w->up) + 1;
         else v->env -= v->env >> w->down;
         if (v->env > 32767) v->env = 32767;
+        if (w->fall && !v->rls && v->gate > 1) v->gate -= (v->gate >> w->fall) + 1;
     }
     else if (v->snd == S_SYNC) {                /* the sync saw's sweep: up in about 50 ms, settling over 0.2 s */
         if (!v->bp) { v->env += ((v->tone - v->env) >> 2) + 1; if (v->env >= v->tone - 8) v->bp = 1; }
@@ -2804,7 +2813,8 @@ static void draw_sound(void)                    /* a track's sound: its name and
                                                  * flute's: breath; the sync saw, the buzz's. One for each engine) */
     static const uint8_t PICON[NSND] = {IC_BEEP, IC_FLUTE, IC_BUZZ, IC_BELL, IC_BASS, IC_GAME, IC_HONK, IC_MOON, IC_UFO,
                                         IC_HORN, IC_BEES, IC_STAR, IC_XYLO, IC_HARP, IC_PIPES, IC_TUBA, IC_ZAP, IC_JUMP,
-                                        IC_BOMB, IC_SLIDE, IC_SEAL, IC_SAX, IC_BOT, IC_SIREN};   /* (and a preset its own,
+                                        IC_BOMB, IC_SLIDE, IC_SEAL, IC_SAX, IC_BOT, IC_SIREN,
+                                        IC_CLAV};   /* (and a preset its own,
                                                  * while it is still called by its name) */
     static const char *const SHNAME[4] = {"START", "RING", "BRIGHT", "WOBBLE"};
     uint32_t t = ui.trk ? ui.trk : 1u, c, i, ic = SICON[WAVE[song.wav[t] % NWAVE].eng];

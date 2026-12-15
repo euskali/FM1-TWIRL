@@ -1,0 +1,7 @@
+# What CLAV costs at its dearest: ten voices at once (ten keys held from before the count starts to the end) of
+# CLAV (KNOB 3 on by 24): a clavinet's two tables, read between their points and faded, a click and a filter a voice.
+#   DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-clav.txt
+# (encoders: 4 KNOB 3; keys: bits 0..9)
+100 enc 4 24
+200 keys 0x3FF
+5000 end

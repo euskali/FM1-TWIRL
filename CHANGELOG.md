@@ -9,9 +9,13 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
   it saves all eight songs (and which one is open) to a `.twirl` file, or puts such a file back. The same file as Twirl
   for MustacheOS. MY sounds are not in it. Not yet tried on a real FM-1.
 
-- **A picture for each sound.** All 24 preset sounds have their own picture on the sound's screen: a gamepad for
+- **A new sound: CLAV.** A funky clavinet, the bright, nasal, choppy keyboard of early-70s soul: bright and hollow
+  the moment a key goes down, gone the moment it comes up. A new wave, CLAV, drawn from overtone levels measured in a
+  clavinet (no samples), with its own picture: strings over keys.
+
+- **A picture for each sound.** All 25 preset sounds have their own picture on the sound's screen: a gamepad for
   GAME, a crescent for MOON, a flying saucer for UFO, a seal with a ball for SEAL, a robot head for BOT, a siren light
-  for SIREN, and so on. A sound you have changed (NEW) or kept (MY) shows its engine's picture.
+  for SIREN, a clavinet for CLAV, and so on. A sound you have changed (NEW) or kept (MY) shows its engine's picture.
 
 - **Accents.** In the editor, hold a key on for half a second and the note is LOUD: it plays half as loud again and
   shows a stroke. Drums and pitched tracks alike; kept with the song (older songs load as they were).

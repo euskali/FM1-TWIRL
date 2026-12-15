@@ -55,10 +55,11 @@ jobs:
             DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-bees.txt | grep '^perf'
             DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-robot.txt | grep '^perf'
             DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-seal.txt | grep '^perf'
+            DINGHY_PERF=1 sh tests/run_host.sh tests/scripts/perf-clav.txt | grep '^perf'
           else
             sudo apt-get update -q >/dev/null    # (the runner's package list goes stale: a 404 without this)
             sudo apt-get install -y -q valgrind >/dev/null
-            python3 tests/perf_count.py tests/scripts/perf-pipes.txt tests/scripts/perf-bees.txt tests/scripts/perf-robot.txt tests/scripts/perf-seal.txt
+            python3 tests/perf_count.py tests/scripts/perf-pipes.txt tests/scripts/perf-bees.txt tests/scripts/perf-robot.txt tests/scripts/perf-seal.txt tests/scripts/perf-clav.txt
           fi
 
       - name: Twirl's screens and sound, from the host (tests/scripts/twirl.txt), and every sound to listen to (sounds.txt)

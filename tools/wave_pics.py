@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 W, H, CYC = 64, 14, 2
 sys.path.insert(0, str(ROOT / "tools"))
-NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS", "VOX", "SYNC", "MUTE", "REED", "AAH"]
+NAMES = ["SQUARE", "PULSE", "THIN", "SOFT", "SAW", "SAWS", "BELL", "GLASS", "WOOD", "PLUCK", "ORGAN", "BASS", "VOX", "SYNC", "MUTE", "REED", "AAH", "CLAV"]
 
 
 def table(name):                # a table wave (tools/tab_waves.py): how it goes on, C4..B4, read between its points
@@ -50,6 +50,7 @@ WAVES = {
     "MUTE": table("MUTE"),
     "REED": table("REED"),
     "AAH": table("AAH"),
+    "CLAV": table("CLAV"),
     "VOX": lambda p: 0.55 * math.sin(2 * math.pi * p) + 0.45 * math.sin(2 * math.pi * 3 * p) * math.exp(-2 * (p % 1.0)),   # a voice: the pitch, and a ring near AH's first resonance each cycle
 }
 

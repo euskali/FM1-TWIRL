@@ -166,7 +166,7 @@ SET = """(name) => {
     if (name === 'scale-song') ui.view = 'song';
     else { Object.assign(ui, {view:'edit', tr:2, pat:7, cur:0}); f.frame({}); f.keyDown(8); f.keyUp(8); f.keyDown(13); f.keyUp(13); }
   }
-  // the siren (tests/scripts/siren.txt): LEAD's sound, PRESETS back one: SIREN; LFO: the wobble quick again (NEW)
+  // the siren (tests/scripts/siren.txt): LEAD's sound, PRESETS back two: SIREN; LFO: the wobble quick again (NEW)
   if (name === 'siren' || name === 'siren-quick') {
     ui.view = 'sound'; f.sndPick(2, 23);
     if (name === 'siren-quick') song.sld[2] = 0;
