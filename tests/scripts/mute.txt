@@ -1,0 +1,13 @@
+# Level 0 is a mute. GLO ends the first lesson; SELECT to BASS; KNOB 4 six down: BASS MUTED (its colour bar and notes
+# grey on the tracks screen). A key: BASS IS MUTED, and it does not sound. The stills are compared dot for dot by
+# tests/look_test.py mute.
+# (buttons: 7 GLO; encoders: 0 SELECT, 5 KNOB 4; keys: bit 7 = C4)
+300 btn 7
+1600 enc 0 -1
+1700 enc 5 -6
+1900 shot
+3200 shot
+3300 keys 0x80
+3500 keys 0
+3600 shot
+4900 end

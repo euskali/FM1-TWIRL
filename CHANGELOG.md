@@ -5,6 +5,9 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **Level 0 mutes.** KNOB 4 down to 0: BASS MUTED, the track goes grey, and its keys are silent too (BASS IS
+  MUTED). The other levels are now 2.5 dB apart, so level 1 is still clearly heard and the top steps differ more.
+
 - **A backup page for a computer.** `web/backup.html`: open it in Chrome or Edge with the FM-1 plugged in by USB, and
   it saves all eight songs (and which one is open) to a `.twirl` file, or puts such a file back. The same file as Twirl
   for MustacheOS. MY sounds are not in it. Not yet tried on a real FM-1.
