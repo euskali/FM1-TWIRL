@@ -88,6 +88,9 @@ typedef struct {
     uint8_t bars[NPAT];                         /* each pattern's bars: 1, 2 or 4 (long patterns, from version 4) */
     pat_t p[NPAT];
     uint8_t wav[NTRK], sld[NTRK];               /* a pitched track's wave and slide (WAVE, SLIDE) */
+    uint8_t pic, rsv[2];                        /* the song's picture on the songs' screen (SPIC; 0: none, its number).
+                                                 * These three bytes were the struct's padding, so the layout is version
+                                                 * 7's and songs kept before have 0 here */
 } song_t;
 static song_t song;
 static uint32_t pat_steps(uint32_t i) { uint32_t b = song.bars[i % NPAT]; return (b == 2u || b == 4u ? b : 1u) * NSTEP; }
@@ -133,6 +136,13 @@ static uint32_t scale_in(uint32_t n) { return SCALE[song.scale % NSCALE].pcs >> 
 static uint32_t scale_snap(uint32_t n) { while (!scale_in(n)) n--; return n; }   /* (C is in every one) */
 
 _Static_assert(sizeof(song_t) <= SLOT_MAX, "the song fits a slot");
+_Static_assert(sizeof(song_t) == 10360u, "a song is laid out as version 7 (the picture was padding)");
+
+/* a song's picture, picked with KNOB 1 on the songs' screen while it is the open one: shown on its tile in place of
+ * its big number */
+static const char *const SPIC[] = {"NO PICTURE", "STAR", "HEART", "MOON", "FLOWER", "CAT", "UFO", "ROBOT", "SEAL",
+                                   "BEE", "GAME", "ZAP", "NOTE"};   /* (their icons: SPIC_ICON, by draw_songs) */
+#define NSPIC (sizeof SPIC / sizeof SPIC[0])
 
 /* More than one song: one a slot (store.h has NSLOT of them), one of them open and worked on in `song`. What is not
  * a song's own is in the settings: which one is open, and the lessons gone through to their end (a bit each) */
@@ -142,7 +152,7 @@ _Static_assert(sizeof(song_t) <= SLOT_MAX, "the song fits a slot");
                                                  * song's screen gives a pattern 1, 2 or 4 bars */
 typedef struct { uint32_t ver; uint8_t cur, learnt, rsv[2]; } set_t;
 static set_t prefs = {SET_VER, 0, 0, {0, 0}};
-static struct { uint8_t used, len, chain[CHAIN_MAX]; } shelf[NSONG];    /* each saved song as the songs' screen shows it */
+static struct { uint8_t used, len, pic, chain[CHAIN_MAX]; } shelf[NSONG];    /* each saved song as the songs' screen shows it */
 static song_t spare __attribute__((section(".pool")));  /* a second song: one read to be looked at, and the one erased
                                                          * last (FX on the songs' screen brings it back) */
 static uint8_t gone_ok, gone_slot, set_dirty;
@@ -380,6 +390,7 @@ static int song_ok(song_t *g)                   /* what was loaded is a song of 
 {
     uint32_t i, t, k;
     if (g->tempo < 60u || g->tempo > 200u) return 0;
+    if (g->pic >= NSPIC) g->pic = 0;            /* (a picture we don't have: none) */
     if (!g->chain_len || g->chain_len > CHAIN_MAX) return 0;
     for (i = 0; i < CHAIN_MAX; i++)
         if (g->chain[i] >= NPAT) return 0;
@@ -474,7 +485,7 @@ static int song_read(uint32_t j, song_t *g)    /* a slot's song, whole: 0. One k
 }
 static void shelf_put(uint32_t i, const song_t *g)
 {
-    shelf[i].used = 1; shelf[i].len = g->chain_len;
+    shelf[i].used = 1; shelf[i].len = g->chain_len; shelf[i].pic = g->pic;
     memcpy(shelf[i].chain, g->chain, CHAIN_MAX);
 }
 
@@ -2127,9 +2138,18 @@ static void enc_turn(uint32_t enc, int32_t d)
         redraw = 1;
         return;
     }
-    if (ui.view == V_SONGS && (enc == ENC_SELECT || enc == ENC_ALGORITHM || enc == ENC_PRESETS)) {
-        /* the songs' screen: SELECT along, ALGORITHM up and down; PRESETS has nothing to do here */
-        if (enc == ENC_SELECT) ui.sng = (uint8_t)clampi((int32_t)ui.sng + d, 0, (int32_t)NSONG - 1);
+    if (ui.view == V_SONGS && (enc == ENC_SELECT || enc == ENC_ALGORITHM || enc == ENC_PRESETS || enc == ENC_KNOB1)) {
+        /* the songs' screen: SELECT along, ALGORITHM up and down, KNOB 1 the open song's picture; PRESETS has nothing
+         * to do here */
+        if (enc == ENC_KNOB1) {
+            if (ui.sng != prefs.cur) say(shelf[ui.sng].used ? "OPEN IT FIRST" : "MAKE IT FIRST", TK_WARN);
+            else {
+                v = clampi((int32_t)song.pic + d, 0, (int32_t)NSPIC - 1);
+                if (v != song.pic) { song.pic = (uint8_t)v; edited(); }
+                say(SPIC[song.pic], TK_INFO);
+            }
+        }
+        else if (enc == ENC_SELECT) ui.sng = (uint8_t)clampi((int32_t)ui.sng + d, 0, (int32_t)NSONG - 1);
         else if (enc == ENC_ALGORITHM && (v = (int32_t)ui.sng + 4 * d) >= 0 && v < (int32_t)NSONG) ui.sng = (uint8_t)v;
         redraw = 1;
         return;
@@ -2685,18 +2705,23 @@ static void draw_song(void)
 static void draw_songs(void)                    /* the songs, a tile each: its number, and its bars as small blocks in
                                                  * their patterns' colours; a + where there is none yet */
 {
+    static const uint8_t SPIC_ICON[NSPIC] = {0, IC_STAR, IC_HEART, IC_MOON, IC_FLOWER, IC_CAT, IC_UFO, IC_BOT, IC_SEAL,
+                                             IC_BEES, IC_GAME, IC_ZAP, IC_LEAD};
     uint32_t i, k;
     char s[2] = {0, 0};
     g_text(&TW_DISPLAY, 0, 0, "SONGS", K_TEXT);
     for (i = 0; i < NSONG; i++) {
         int32_t x = 2 + (int32_t)(i % 4u) * 60, y = 36 + (int32_t)(i / 4u) * 92;
-        uint32_t open = i == prefs.cur, n = open ? song.chain_len : shelf[i].len;
+        uint32_t open = i == prefs.cur, n = open ? song.chain_len : shelf[i].len, pic = open ? song.pic : shelf[i].pic;
         const uint8_t *c = open ? song.chain : shelf[i].chain;
         s[0] = (char)('1' + i);
         if (open || shelf[i].used) {
             g_block(x, y, 56, 86, K_SURFACE, 2);
             if (open) g_block(x + 4, y + 4, 48, 32, K_TEXT, 2);     /* white is you: the one that is open */
-            g_text_c(&TW_DISPLAY, x + 28, y + 4, s, open ? K_GROUND : K_TEXT_2);
+            if (pic % NSPIC) {                  /* its picture, and its number small at the top left */
+                g_bits(x + 16, y + 8, TW_ICON[SPIC_ICON[pic % NSPIC]], 24, 24, open ? K_GROUND : K_TEXT_2);
+                g_text(&TW_TINY, x + 7, y + 7, s, open ? K_GROUND : K_TEXT_2);
+            } else g_text_c(&TW_DISPLAY, x + 28, y + 4, s, open ? K_GROUND : K_TEXT_2);
             for (k = 0; k < n && k < CHAIN_MAX; k++)
                 g_rect(x + 5 + (int32_t)(k % 4u) * 12, y + 42 + (int32_t)(k / 4u) * 10, 10, 8, PCOL[c[k] % NPAT]);
         } else {

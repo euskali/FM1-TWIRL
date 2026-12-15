@@ -27,7 +27,7 @@ run "Twirl's wave pictures: the firmware's and the prototype's are what tools/wa
 run "Twirl's table waves (MUTE, REED, AAH, CLAV): the firmware's tables and the prototype's overtones are what tools/tab_waves.py gives" python3 tools/tab_waves.py --check
 run "Twirl's look, drawn: the screens that stand still (tests/scripts/look.txt)" sh tests/run_host.sh tests/scripts/look.txt
 run "Twirl's look, held: those screens against design/screens, dot for dot" python3 tests/look_test.py
-for s in lesson beat songl soundl recl mine bassl tunel songs rec new fullbeat chords stay take scale swing siren kit accent sndpics mute grooves along long; do   # the eight lessons gone through, every step done as it asks;
+for s in lesson beat songl soundl recl mine bassl tunel songs rec new fullbeat chords stay take scale swing siren kit accent sndpics mute songpic grooves along long; do   # the eight lessons gone through, every step done as it asks;
                                                            # the songs; the count-in; back to new
     run "Twirl, tests/scripts/$s.txt: gone through on the host" sh tests/run_host.sh tests/scripts/$s.txt
     run "Twirl, tests/scripts/$s.txt: what it shows on the way against design/screens, dot for dot" python3 tests/look_test.py $s

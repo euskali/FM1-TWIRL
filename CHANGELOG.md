@@ -5,6 +5,10 @@ Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history
 
 ## Unreleased
 
+- **A picture for each song.** On the songs' screen KNOB 1 gives the open song a picture: a star, a heart, the
+  moon, a flower, a cat, a UFO, a robot, a seal, a bee, a gamepad, a zap or a note. It stands on the song's tile, so
+  eight songs are told apart at a glance. Songs kept before have none and show their number, as ever.
+
 - **Level 0 mutes.** KNOB 4 down to 0: BASS MUTED, the track goes grey, and its keys are silent too (BASS IS
   MUTED). The other levels are now 2.5 dB apart, so level 1 is still clearly heard and the top steps differ more.
 

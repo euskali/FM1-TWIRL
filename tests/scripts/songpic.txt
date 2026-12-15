@@ -1,0 +1,17 @@
+# A picture for each song. GLO ends the first lesson; LFO shows the songs (the demo in 1, open). KNOB 1 two on: HEART,
+# on the tile in place of its big number. SELECT to 3, LFO makes a new song there; LFO, KNOB 1 five on: CAT (and song
+# 1 keeps its heart, grey). SELECT back to 1, KNOB 1: OPEN IT FIRST. Compared dot for dot by tests/look_test.py songpic.
+# (buttons: 5 LFO, 7 GLO; encoders: 0 SELECT, 2 KNOB 1)
+300 btn 7
+1600 btn 5
+1800 enc 2 2
+3200 shot
+3300 enc 0 2
+3400 btn 5
+3700 btn 5
+3800 enc 2 5
+5200 shot
+5300 enc 0 -2
+5400 enc 2 1
+5500 shot
+6000 end

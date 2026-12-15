@@ -192,6 +192,15 @@ SET = """(name) => {
     ui.view = 'sound'; f.sndPick(2, {'sndpic-ufo':8, 'sndpic-bot':22, 'sndpic-seal':20, 'sndpic-new':20}[name]);
     if (name === 'sndpic-new') f.turn('SELECT', -1);
   }
+  // a picture for each song (tests/scripts/songpic.txt): KNOB 1 gives the open song 1 a heart; a new song in 3 gets a
+  // cat; KNOB 1 on song 1 while 3 is open: OPEN IT FIRST
+  if (name === 'songpic') { song.pic = 2; ui.view = 'songs'; ui.sng = 0; }
+  if (name === 'songpic-two' || name === 'songpic-warn') {
+    const one = f.demoSong(), three = f.newSong();
+    one.pic = 2; three.pic = 5; shelf.songs[0] = one; shelf.cur = 2; f.song = three;
+    Object.assign(ui, {view:'songs', sng:name === 'songpic-two' ? 2 : 0});
+    if (name === 'songpic-warn') o.toast = ['OPEN IT FIRST', 'warn'];
+  }
   // level 0, a mute (tests/scripts/mute.txt): BASS selected and muted; the toast, then without; a key on it
   if (name === 'mute' || name === 'mute-toast' || name === 'mute-key') {
     ui.tr = 1; song.lvl[1] = 0;
@@ -289,7 +298,7 @@ NAMES = ["boot", "tracks", "notes-pitched", "notes-drum", "empty", "song", "toas
          "sound", "soundl-1", "soundl-2", "soundl-4", "soundl-11", "soundl-done", "lessons-soundl",
          "songs", "songs-new", "song-new", "songs-two", "song-1", "songs-erased", "songs-back", "songs-open-1", "songs-copied",
          "recl-1", "recl-2", "recl-count", "recl-5", "recl-done", "lessons-recl",
-         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "kit", "mute", "mute-toast", "mute-key", "sndpic-ufo", "sndpic-bot", "sndpic-seal", "sndpic-new", "accent-drums", "accent-lead", "groove-rock", "groove-funk", "groove-undo",
+         "rec-armed", "count-1", "count-3", "rec-step-3", "like-new", "fullbeat-1", "fullbeat-2", "chord-1", "chord-2", "stay-1", "stay-2", "take-ask", "take-toss", "scale-song", "scale-edit", "swing-song", "siren", "siren-quick", "kit", "mute", "mute-toast", "mute-key", "songpic", "songpic-two", "songpic-warn", "sndpic-ufo", "sndpic-bot", "sndpic-seal", "sndpic-new", "accent-drums", "accent-lead", "groove-rock", "groove-funk", "groove-undo",
          "lessons-along", "tunes", "along-count", "along-caught", "along-3", "along-miss", "tunes-twinkle", "tunes-done",
          "long-song", "long-edit", "long-tracks", "long-playing",
          "mine-1", "mine-3", "mine-5", "mine-7", "mine-8", "lessons-mine",
