@@ -2,10 +2,10 @@
 
 **A friendly music tracker for the M-VAVE FM-1 pocket synth.**
 
-Twirl turns the FM-1 into a four-track song maker that a child can read. Tracks run left to right as coloured
+Twirl turns the FM-1 into a five-track song maker that a child can read. Tracks run left to right as coloured
 lanes, notes are blocks you drop in with the keys, and patterns chain into a song.
 
-> **Status: runs on a real FM-1.** Release 0.1 (2026-12-06) is on the [Firmware Hub](https://thefirmwarehub.com/firmware/twirl/),
+> **Status: runs on a real FM-1.** Release 0.2 (2026-12-15) is on the [Firmware Hub](https://thefirmwarehub.com/firmware/twirl/),
 > tried on an FM-1 with the newer flash chip, from the official V15. The tracker runs and wears its own look: the
 > screens, note entry, recording with a count-in, eight songs, sounds to shape, a drum kit, lessons and a play-along
 > game. The screens below are the firmware's own, from its host run on a computer. What comes next is in
