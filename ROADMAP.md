@@ -84,7 +84,7 @@ Done when: the demo song sounds like something one would want to add to.
 - [x] A new, empty song: any free place. Erasing a song (ARP held), and FX to bring it back.
 - [ ] On an FM-1: open, erase and bring back songs and listen for how long the sound stops (a song is four sectors
       of flash, some 0.2 s to write); switch off and on and find the open song open. (S)
-- [ ] A song's own colour or picture, if numbers and bars are not enough to tell eight apart. (S)
+- [x] A song's own picture, picked with KNOB 1 on the songs' screen (Eric chose a picture over a colour). (2026-12-15)
 - [x] Copy a song into a free place, to try something on a copy: SEL on the songs' screen.
 - [x] The songs off the FM-1: Twirl for MustacheOS (`android/`) uses the kit's backup over USB MIDI.
 - [ ] On a real FM-1 and the G7: plug in, back up, erase a song, put it back; does the G7's USB-C work as a host,

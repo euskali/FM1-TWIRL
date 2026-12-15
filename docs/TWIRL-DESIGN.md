@@ -81,6 +81,7 @@ tracks and in the editor alike. The firmware's still screens are held to `design
 | SELECT | Moves: the lane (tracks), the step (editor; it stops at 1 and 16), the slot (song), the lesson, the song (songs' screen) |
 | ALGORITHM | Changes the track; up and down the lessons and the songs' screen; in the song, as PRESETS |
 | PRESETS | Changes the pattern; in the song, changes or adds the slot; on the sound's screen, picks a sound; on the lessons' and songs' screens, nothing |
+| KNOB 1 on the songs' screen | The open song's picture |
 | KNOB 1 to 4 | Note length (1, 2, 4, 8, 16 steps), tempo, sound, track level. In the editor on a pitched track KNOB 4 is the chord instead, on the drums a ready-made beat (below); on the song's screen, the song's scale (below), and KNOB 3 its swing (below) |
 | ENV | The selected track's sound, to shape (below); again: back to the tracks. On the drums: NOT FOR THE DRUMS |
 | GLO | The lessons; again: starts the one under the cursor; while one runs: ends it |
@@ -441,6 +442,11 @@ screens; `recl.txt` keeps one with SAVE.
 - Erasing is ARP held for 0.7 s on the songs' screen. The song goes to a spare place in memory first, and FX on
   the songs' screen puts it back (SONG 3 IS BACK), until another song is erased, something new is made where it
   was, or the FM-1 is switched off. The open song can be erased too: a new one takes its place.
+- A song can have a picture, so eight are told apart at a glance: KNOB 1 on the songs' screen turns through them
+  for the open song (NO PICTURE, STAR, HEART, MOON, FLOWER, CAT, UFO, ROBOT, SEAL, BEE, GAME, ZAP, NOTE; the toast
+  says which). It stands on the song's tile in place of its big number, which goes small at the top left. KNOB 1 on
+  another song: OPEN IT FIRST (or MAKE IT FIRST on a free place), as picking it would write the flash. The picture is
+  a byte of the song (`pic`) that was padding, so the layout is still version 7's and older songs have none.
 - All of this writes the flash, which stalls the sound: the music is stopped and every voice cut first, and the
   write happens on the pass when all is silent (`job_ask`, `job_do` in `twirl.c`).
 - On the first day the demo song is in place 1 and is kept by itself after two quiet seconds.
@@ -474,11 +480,6 @@ From Dinghy's [API.md](API.md) and [RULES.md](RULES.md):
 - `kit_clock.h` has the tempo, the transport and the MIDI clock.
 - The screen draws filled rectangles, lines, pixels and 1-bit text. Twirl draws a view whole into a 240 x 240
   canvas (113 KB of the pool) and sends it; whether that is quick enough on the chip is not yet known.
-
-## Not decided
-
-- Whether a song should have more to tell it by than its number and its bars' colours: a colour or a picture of
-  its own.
 
 What comes next is in [../ROADMAP.md](../ROADMAP.md).
 

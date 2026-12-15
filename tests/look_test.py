@@ -73,6 +73,8 @@ SHOTS = {            # tests/scripts/<name>.txt: the time of a shot -> the scree
     "sndpics": {1700: "sndpic-ufo", 1900: "sndpic-bot", 2100: "sndpic-seal", 2300: "sndpic-new"},
     # level 0, a mute: BASS MUTED; the tracks, BASS grey; a key on it: BASS IS MUTED
     "mute": {1900: "mute-toast", 3200: "mute", 3600: "mute-key"},
+    # a picture for each song: a heart on song 1; a new song 3 with a cat; KNOB 1 on 1 while 3 is open
+    "songpic": {3200: "songpic", 5200: "songpic-two", 5500: "songpic-warn"},
     "along": {1600: "lessons-along", 1900: "tunes", 2300: "along-count", 5700: "along-caught", 6900: "along-3",
               7400: "along-miss", 7700: "tunes-twinkle", 49000: "tunes-done"},
     # six tracks and long patterns: A two bars; PAD's second bar, a note put in; the tracks on that bar; playing it;
