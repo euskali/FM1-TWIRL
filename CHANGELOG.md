@@ -3,7 +3,9 @@
 Every Twirl release. Identity: FM-1_928Y for release 0.Y. The base's own history is in
 [docs/DINGHY-CHANGELOG.md](docs/DINGHY-CHANGELOG.md).
 
-## Unreleased
+## 0.2
+
+The second release (2026-12-15).
 
 - **A picture for each song.** On the songs' screen KNOB 1 gives the open song a picture: a star, a heart, the
   moon, a flower, a cat, a UFO, a robot, a seal, a bee, a gamepad, a zap or a note. It stands on the song's tile, so

@@ -139,7 +139,7 @@ where Twirl stands (checked against the hub's knowledge base and submission page
 | An update loader in the package | Yes, the base's. |
 | An identity starting `FM-1_` that no other firmware uses | `FM-1_928N` (0.1: `FM-1_9281`). Not in the hub's catalogue on 2026-12-06 (Monohull is `FM-1_928`: a different number; the catalogue already has such pairs, e.g. `FM-1_910` and `FM-1_91061`). |
 | Both flash chips accepted, in the app and the loader | Yes, the base's (0x856014 and 0xB36014). |
-| `fmhub.json` in the root of the default branch | Ready ([fmhub.json](fmhub.json)): card text (274 of 300 characters), `author`, `sounds: own`; `verify` is added after the hub's e-mail. |
+| `fmhub.json` in the root of the default branch | Ready ([fmhub.json](fmhub.json)): card text (284 of 300 characters), `author`, `sounds: own`; `verify` is added after the hub's e-mail. |
 | A square picture, 240 to 1024, under 300 KB | [docs/card.png](docs/card.png) (960 x 960, 8 KB). |
 | Sounds you may share | `sounds: own`: every sound is made by code, there are no samples. |
 | The README says what happens to saved work | Yes ("Your saved work"). |
@@ -165,6 +165,7 @@ Then:
 - [x] Releases through the hub's shared workflow (`zvenson/fm1-build@v1`, `hub-release.yml`), for the hub's
       "Built from source on GitHub" key.
 - [x] Tag `v0.1` (2026-12-06): released `twirl.fwsc`, attested by `zvenson/fm1-build@v1`.
+- [x] Tag `v0.2` (2026-12-15): five tracks, the bigger kit, new sounds, swing, accents, song pictures, eight lessons.
 - [x] Send the form at thefirmwarehub.com/submit (2026-12-06); `verify` (hub-f7a4a211) in `fmhub.json`. Eric still
       opens the confirmation link in the hub's e-mail: the check starts only then.
 - [ ] Nice to have on the card: the quick-reference card as `cheat`, the prototype hosted somewhere public as
