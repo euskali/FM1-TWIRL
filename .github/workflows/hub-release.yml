@@ -4,7 +4,7 @@
 # only for packages attested by that workflow. Every board is built and the host tests run first, as release.yml does
 # on every push (the tests expect the FM-1's dev build last); then the release build of the FM-1, identity FM-1_928Y.
 # The package is released as twirl.fwsc every time: the same asset name, so the hub's Install button updates it.
-# Check a package: gh attestation verify twirl.fwsc --repo euskali/FM1-TWIRL \
+# Check a package: gh attestation verify twirl.fwsc --repo eviandalestudios/FM1-TWIRL \
 #   --signer-workflow zvenson/fm1-build/.github/workflows/build.yml
 name: hub-release
 
